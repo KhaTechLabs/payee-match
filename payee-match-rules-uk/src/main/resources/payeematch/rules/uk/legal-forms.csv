@@ -1,0 +1,8 @@
+# canonical,variant,variant...   Longest variant wins. Variants are matched at the end of a name.
+ltd,ltd,limited
+plc,plc,public limited company
+llp,llp,limited liability partnership
+lp,lp,limited partnership
+cic,cic,community interest company
+cio,cio,charitable incorporated organisation
+llc,llc,limited liability company

@@ -1,0 +1,3 @@
+# Markers separating a legal name from a trading name.
+t/a
+trading as
