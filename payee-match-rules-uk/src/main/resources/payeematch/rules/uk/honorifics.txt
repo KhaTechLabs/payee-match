@@ -1,0 +1,19 @@
+# Leading honorifics ignored for personal accounts.
+# Ambiguous words that are also common given names or surnames (Major, Father, Master,
+# Colonel...) are deliberately excluded.
+mr
+mrs
+ms
+miss
+mx
+dr
+prof
+professor
+sir
+dame
+lord
+lady
+rev
+reverend
+cllr
+hon
