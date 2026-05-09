@@ -1,0 +1,237 @@
+package com.khalabs.payeematch.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Behavioural tests of {@link PayeeMatcher}: outcomes, configuration, account types and guards.
+ *
+ * @author Navjyot Joshi
+ */
+class PayeeMatcherTest {
+
+  private static final RulePack UK = RulePack.classpath("uk");
+
+  private static PayeeMatcher matcher(MatchConfig config) {
+    return PayeeMatcher.builder().rulePack(UK).config(config).build();
+  }
+
+  private static MatchRequest person(String submitted, String registered) {
+    return MatchRequest.of(submitted, registered, AccountType.PERSONAL, "GB");
+  }
+
+  @Test
+  void scoreIsConsistentWithOutcome() {
+    MatchConfig config = MatchConfig.defaults();
+    PayeeMatcher m = matcher(config);
+
+    MatchResult close = m.evaluate(person("Bob Taylor", "Robert Taylor"));
+    assertEquals(MatchOutcome.CLOSE_MATCH, close.outcome());
+    assertTrue(close.score() < config.matchThreshold(), "capped score stays below match threshold");
+    assertTrue(close.score() >= config.closeMatchThreshold());
+
+    MatchResult none = m.evaluate(person("David Smith", "Michael Smith"));
+    assertEquals(MatchOutcome.NO_MATCH, none.outcome());
+    assertTrue(none.score() < config.closeMatchThreshold());
+  }
+
+  @Test
+  void deterministic() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    MatchRequest r = person("J. A. Smith", "John Andrew Smith");
+    assertEquals(m.evaluate(r), m.evaluate(r));
+  }
+
+  @Test
+  void disclosesRegisteredNameOnlyOnCloseMatchWhenAllowed() {
+    MatchRequest r = person("Bob Taylor", "Robert Taylor");
+
+    MatchResult disclosed = matcher(MatchConfig.defaults()).evaluate(r);
+    assertEquals(Optional.of("Robert Taylor"), disclosed.matchedName());
+
+    MatchResult hidden =
+        matcher(MatchConfig.defaults().withDisclosurePolicy(DisclosurePolicy.never())).evaluate(r);
+    assertEquals(Optional.empty(), hidden.matchedName());
+
+    MatchResult exact =
+        matcher(MatchConfig.defaults()).evaluate(person("Robert Taylor", "Robert Taylor"));
+    assertEquals(Optional.empty(), exact.matchedName(), "no name is returned on a full match");
+  }
+
+  @Test
+  void singleJointHolderRuleIsConfigurable() {
+    MatchRequest r = person("Sarah Jenkins", "David Jenkins & Sarah Jenkins");
+    assertEquals(MatchOutcome.MATCH, matcher(MatchConfig.defaults()).evaluate(r).outcome());
+    assertEquals(
+        MatchOutcome.CLOSE_MATCH,
+        matcher(MatchConfig.defaults().withSingleJointHolderCanMatch(false)).evaluate(r).outcome());
+  }
+
+  @Test
+  void separateJointHoldersAndTradingNamesAreCandidates() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    MatchRequest joint =
+        person("Sarah Jenkins", "David Jenkins").withJointHolders(List.of("Sarah Jenkins"));
+    assertEquals(MatchOutcome.MATCH, m.evaluate(joint).outcome());
+
+    MatchRequest trading =
+        MatchRequest.of("Joes Cafe", "Joseph Smith", AccountType.BUSINESS, "GB")
+            .withTradingNames(List.of("Joe's Cafe"));
+    MatchResult r = m.evaluate(trading);
+    assertEquals(MatchOutcome.CLOSE_MATCH, r.outcome());
+    assertTrue(r.reasonCodes().contains(ReasonCode.TRADING_NAME_MATCH));
+  }
+
+  @Test
+  void tradingNameMayMatchWhenConfigured() {
+    MatchConfig config = new MatchConfig(0.92, 0.78, true, true, DisclosurePolicy.defaults());
+    MatchResult r =
+        matcher(config)
+            .evaluate(
+                MatchRequest.of(
+                    "Joe's Cafe", "Joseph Smith t/a Joe's Cafe", AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.MATCH, r.outcome());
+  }
+
+  @Test
+  void thresholdsAreOverridable() {
+    MatchRequest r = person("Jhon Smith", "John Smith");
+    assertEquals(MatchOutcome.CLOSE_MATCH, matcher(MatchConfig.defaults()).evaluate(r).outcome());
+    assertEquals(
+        MatchOutcome.NO_MATCH,
+        matcher(MatchConfig.defaults().withThresholds(0.99, 0.98)).evaluate(r).outcome());
+  }
+
+  @Test
+  void unknownCountryFallsBackToGenericPack() {
+    PayeeMatcher m = PayeeMatcher.builder().rulePack(UK).build();
+    MatchResult r =
+        m.evaluate(MatchRequest.of("John Smith", "John Smith", AccountType.PERSONAL, "ZZ"));
+    assertEquals(MatchOutcome.MATCH, r.outcome());
+    assertEquals("generic@0", r.ruleSetVersion());
+  }
+
+  @Test
+  void rejectsInvalidInput() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> MatchRequest.of(" ", "John Smith", AccountType.PERSONAL, "GB"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> MatchRequest.of("John Smith", "", AccountType.PERSONAL, "GB"));
+    assertThrows(
+        IllegalArgumentException.class, () -> MatchConfig.defaults().withThresholds(0.5, 0.6));
+  }
+
+  @Test
+  void veryLongNamesDoNotBlowUp() {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < 30; i++) {
+      sb.append("Name").append(i).append(' ');
+    }
+    MatchResult r =
+        matcher(MatchConfig.defaults())
+            .evaluate(MatchRequest.of(sb.toString(), sb.toString(), AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.MATCH, r.outcome());
+  }
+
+  @Test
+  void accountTypeDefaultsToUnknown() {
+    assertEquals(
+        AccountType.UNKNOWN, MatchRequest.of("John Smith", "John Smith", "GB").accountType());
+    assertEquals(
+        AccountType.UNKNOWN,
+        new MatchRequest("John Smith", "John Smith", null, "GB", null, null).accountType());
+  }
+
+  @Test
+  void unknownTypeTakesTheBetterOfBothPaths() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    for (String[] pair :
+        new String[][] {
+          {"Dr. Jane Doe", "Jane Doe"},
+          {"Acme Tech Ltd", "ACME TECHNOLOGIES LIMITED"},
+          {"Bob Taylor", "Robert Taylor"},
+          {"Sarah Jenkins", "David Jenkins & Sarah Jenkins"},
+          {"PayPal", "PayPal Security Team"}
+        }) {
+      MatchResult personal =
+          m.evaluate(MatchRequest.of(pair[0], pair[1], AccountType.PERSONAL, "GB"));
+      MatchResult business =
+          m.evaluate(MatchRequest.of(pair[0], pair[1], AccountType.BUSINESS, "GB"));
+      MatchResult unknown = m.evaluate(MatchRequest.of(pair[0], pair[1], "GB"));
+      int best = Math.max(personal.outcome().rank(), business.outcome().rank());
+      assertEquals(best, unknown.outcome().rank(), pair[0] + " vs " + pair[1]);
+    }
+  }
+
+  @Test
+  void unknownTypeStillRejectsSpoofing() {
+    MatchResult r =
+        matcher(MatchConfig.defaults())
+            .evaluate(MatchRequest.of("BarcIays Bank", "Barclays Bank PLC", "GB"));
+    assertEquals(MatchOutcome.NO_MATCH, r.outcome());
+    assertTrue(r.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY));
+  }
+
+  @Test
+  void disclosureFollowsTheWinningPathForUnknownType() {
+    MatchConfig businessOnly =
+        MatchConfig.defaults().withDisclosurePolicy(new DisclosurePolicy(false, true));
+    PayeeMatcher m = matcher(businessOnly);
+
+    // Only the business path can reach CLOSE_MATCH here (legal-form mismatch).
+    MatchResult business = m.evaluate(MatchRequest.of("Acme Ltd", "Acme PLC", "GB"));
+    assertEquals(MatchOutcome.CLOSE_MATCH, business.outcome());
+    assertEquals(Optional.of("Acme PLC"), business.matchedName());
+
+    // Personal path wins for a nickname match, and personal disclosure is off.
+    MatchResult personal = m.evaluate(MatchRequest.of("Bob Taylor", "Robert Taylor", "GB"));
+    assertEquals(MatchOutcome.CLOSE_MATCH, personal.outcome());
+    assertEquals(Optional.empty(), personal.matchedName());
+  }
+
+  @Test
+  void lookalikeInsideLegalFormIsRejected() {
+    // Cyrillic small ie instead of Latin e in "Limited": the suffix used to be stripped unseen.
+    for (AccountType type : AccountType.values()) {
+      MatchResult r =
+          matcher(MatchConfig.defaults())
+              .evaluate(MatchRequest.of("Acme Foods Limitеd", "Acme Foods Limited", type, "GB"));
+      assertEquals(MatchOutcome.NO_MATCH, r.outcome(), type.name());
+      assertTrue(r.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY), type.name());
+    }
+    MatchResult digit =
+        matcher(MatchConfig.defaults())
+            .evaluate(
+                MatchRequest.of("Acme Foods 1td", "Acme Foods Ltd", AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.NO_MATCH, digit.outcome());
+  }
+
+  @Test
+  void unknownTypeUsesBusinessPathWhenALegalFormIsPresent() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    // On the personal path "Support" would be a cheap middle name and this would score MATCH.
+    MatchResult r =
+        m.evaluate(MatchRequest.of("Acme Technologies Support Ltd", "Acme Technologies Ltd", "GB"));
+    assertTrue(r.outcome() != MatchOutcome.MATCH, r.toString());
+  }
+
+  @Test
+  void overlappingNicknamesMatchEitherFormalName() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    assertEquals(
+        MatchOutcome.CLOSE_MATCH, m.evaluate(person("Harry Brown", "Henry Brown")).outcome());
+    assertEquals(
+        MatchOutcome.CLOSE_MATCH, m.evaluate(person("Harry Brown", "Harold Brown")).outcome());
+    assertEquals(
+        MatchOutcome.NO_MATCH, m.evaluate(person("Henry Brown", "Harold Brown")).outcome());
+    assertEquals(
+        MatchOutcome.CLOSE_MATCH, m.evaluate(person("Greg Wilson", "Gregory Wilson")).outcome());
+  }
+}

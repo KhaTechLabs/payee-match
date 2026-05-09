@@ -1,0 +1,36 @@
+category;submitted;registered;type;outcome;requiredReasons
+exact-case-whitespace;  JOHN   SMITH ;John Smith;PERSONAL;MATCH;EXACT_NORMALIZED
+honorific;Dr. Jane Doe;Jane Doe;PERSONAL;MATCH;TITLE_STRIPPED
+honorific-both;Mr John Smith;Dr John Smith;PERSONAL;MATCH;TITLE_STRIPPED
+initial-expansion;J. A. Smith;John Andrew Smith;PERSONAL;CLOSE_MATCH;INITIAL_EXPANSION
+nickname;Bob Taylor;Robert Taylor;PERSONAL;CLOSE_MATCH;NICKNAME_MATCH
+nickname-reverse;Robert Taylor;Bob Taylor;PERSONAL;CLOSE_MATCH;NICKNAME_MATCH
+middle-name-omitted;John Smith;John Andrew Smith;PERSONAL;MATCH;MIDDLE_NAME_OMITTED
+transposition-typo;Jhon Smith;John Smith;PERSONAL;CLOSE_MATCH;EDIT_DIST_1
+surname-typo;John Smyth;John Smith;PERSONAL;CLOSE_MATCH;EDIT_DIST_1
+word-order;Smith John;John Smith;PERSONAL;CLOSE_MATCH;WORD_ORDER_DIFFERENT
+joint-holder;Sarah Jenkins;David Jenkins & Sarah Jenkins;PERSONAL;MATCH;JOINT_HOLDER_MATCH
+joint-shared-surname;David Jenkins;David and Sarah Jenkins;PERSONAL;MATCH;JOINT_HOLDER_MATCH
+joint-both-submitted;David and Sarah Jenkins;David Jenkins & Sarah Jenkins;PERSONAL;MATCH;JOINT_HOLDER_MATCH
+joint-honorific-only-part;Mr J Smith;Mr & Mrs J Smith;PERSONAL;MATCH;TITLE_STRIPPED
+uk-suffix;Acme Tech Ltd;ACME TECHNOLOGIES LIMITED;BUSINESS;MATCH;SUFFIX_NORMALIZED
+suffix-one-side-only;Acme;Acme Ltd;BUSINESS;MATCH;SUFFIX_NORMALIZED
+long-form-plc;Barclays Bank PLC;Barclays Bank Public Limited Company;BUSINESS;MATCH;SUFFIX_NORMALIZED
+legal-form-mismatch;Acme Ltd;Acme PLC;BUSINESS;CLOSE_MATCH;LEGAL_FORM_MISMATCH
+leading-the;The Acme Co Ltd;Acme Company Limited;BUSINESS;MATCH;SUFFIX_NORMALIZED
+ampersand;Smith & Sons Ltd;Smith and Sons Limited;BUSINESS;MATCH;SUFFIX_NORMALIZED
+trading-as;Joe's Cafe;Joseph Smith t/a Joe's Cafe;BUSINESS;CLOSE_MATCH;TRADING_NAME_MATCH
+polish-letter;Łukasz Kowalski;Lukasz Kowalski;PERSONAL;MATCH;DIACRITIC_FOLDED
+accent;José García;Jose Garcia;PERSONAL;MATCH;DIACRITIC_FOLDED
+homoglyph-capital-i;BarcIays Bank;Barclays Bank PLC;BUSINESS;NO_MATCH;HOMOGLYPH_PENALTY
+homoglyph-cyrillic;Рaypal;Paypal;BUSINESS;NO_MATCH;HOMOGLYPH_PENALTY
+distinct-first-name;David Smith;Michael Smith;PERSONAL;NO_MATCH;BELOW_THRESHOLD
+impersonation;Jonathon Smyth;John Smith;PERSONAL;NO_MATCH;BELOW_THRESHOLD
+prefix-stuffing;PayPal;PayPal Security Team;BUSINESS;NO_MATCH;BELOW_THRESHOLD
+surname-only;Smith;John Smith;PERSONAL;NO_MATCH;BELOW_THRESHOLD
+different-business;Acme Ltd;Apex Ltd;BUSINESS;NO_MATCH;BELOW_THRESHOLD
+unknown-person;Dr. Jane Doe;Jane Doe;UNKNOWN;MATCH;TITLE_STRIPPED
+unknown-business;Acme Tech Ltd;ACME TECHNOLOGIES LIMITED;UNKNOWN;MATCH;SUFFIX_NORMALIZED
+unknown-joint;Sarah Jenkins;David Jenkins & Sarah Jenkins;UNKNOWN;MATCH;JOINT_HOLDER_MATCH
+unknown-homoglyph;BarcIays Bank;Barclays Bank PLC;UNKNOWN;NO_MATCH;HOMOGLYPH_PENALTY
+unknown-distinct;David Smith;Michael Smith;UNKNOWN;NO_MATCH;BELOW_THRESHOLD
