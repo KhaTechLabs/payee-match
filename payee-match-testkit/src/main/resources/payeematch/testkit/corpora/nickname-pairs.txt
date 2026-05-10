@@ -1,0 +1,36 @@
+# SOURCE: authored by the project from general knowledge for synthetic testing.
+# Not derived from, and not a sample of, any third-party dataset or real customers.
+# Origin groups are rough naming-tradition labels used only to compare error rates.
+# Formal|short form. Some pairs are deliberately NOT in the UK rule pack, to expose dictionary gaps.
+Robert|Bob
+William|Bill
+Richard|Dick
+James|Jim
+John|Jack
+Margaret|Maggie
+Elizabeth|Liz
+Katherine|Kate
+Thomas|Tom
+Christopher|Chris
+Michael|Mike
+Joseph|Joe
+Samuel|Sam
+Stephen|Steve
+Andrew|Andy
+Timothy|Tim
+Harold|Harry
+Theodore|Theo
+Jacqueline|Jackie
+Francis|Frank
+Gregory|Greg
+Philip|Phil
+Eleanor|Ellie
+Rosemary|Rosie
+Lawrence|Larry
+Raymond|Ray
+Ronald|Ron
+Terence|Terry
+Abigail|Abby
+Gabrielle|Gabby
+Nathaniel|Nat
+Victoria|Vicky
