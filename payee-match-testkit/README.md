@@ -1,0 +1,261 @@
+# payee-match-testkit
+
+Measures how accurate the `payee-match-core` engine is on a labelled dataset, and fails the build
+when accuracy gets worse. It is **dataset-agnostic**: the same runner works on the bundled
+synthetic data, on your own CSV file, or on a dataset you plug in from Java.
+
+> **Read this first.** The bundled synthetic data is written by the project, and its labels come
+> from the mutation rules that generate each pair, not from human review. Passing the gates on it
+> shows the engine handles those mutation types. It does **not** prove real-world accuracy. For
+> that, run your own labelled data (see [Recipes](#recipes-for-different-kinds-of-data)).
+
+## What is in here
+
+| Part | Purpose |
+|---|---|
+| `LabeledPair`, `Expectation`, `PairDataset` | The data model: a pair of names plus what the right answer is |
+| `SyntheticDataset` | Seeded generator of labelled pairs from small bundled name lists |
+| `CsvPairDataset` | Reads and writes any dataset as CSV |
+| `AccuracyRunner` / `AccuracyReport` | Runs a matcher over a dataset and computes the metrics |
+| `Gates` | Pass/fail limits, plus a per-category regression check against a stored baseline |
+| `ThresholdSweep` | Shows how false acceptance and rejection move with the match threshold |
+| `AccuracyCli` | Command line runner for any CSV or synthetic dataset |
+
+The bundled name lists are in `src/main/resources/payeematch/testkit/corpora/`. Each file states
+its source: authored by the project from general knowledge, not derived from any third-party
+dataset or real customers.
+
+## The metrics
+
+Every pair carries an **expectation**:
+
+| Expectation | Meaning | Counted as a failure when the engine returns |
+|---|---|---|
+| `MATCH_REQUIRED` | Same entity, trivial difference (case, spacing, title, `Ltd`/`Limited`) | anything but `MATCH` |
+| `MATCH_OR_CLOSE` | Same entity, real variation (typo, initial, nickname, word order) | `NO_MATCH` |
+| `NEVER_MATCH` | Different entities | `MATCH` (`CLOSE_MATCH` and `NO_MATCH` are acceptable) |
+| `NO_MATCH_REQUIRED` | Spoof or impersonation | anything but `NO_MATCH` |
+
+From those the report derives:
+
+| Metric | Definition | Default gate |
+|---|---|---|
+| **FAR** (false acceptance) | share of `NEVER_MATCH` and spoof pairs returned as `MATCH` | < 0.1% |
+| **FRR** (false rejection) | share of same-entity pairs returned as `NO_MATCH` | < 1.5% |
+| **Spoof leak** | share of spoof pairs not returned as `NO_MATCH` | 0% |
+| **Trivial miss** | share of trivial-difference pairs not returned as `MATCH` | < 1% |
+| **Friction** | share of same-entity pairs that were not a clean `MATCH` (a warning or a rejection) | reported only |
+| **Origin FRR gap** | largest gap between one origin group's FRR and the overall FRR | reported only |
+| **Empty reason codes** | results with no explanation | must be 0 |
+
+Friction is high by design: initials, typos and word-order changes are meant to return
+`CLOSE_MATCH`. Judge it against the thresholds you chose, not against zero.
+
+## Quick start
+
+### 1. The built-in gate test (synthetic data)
+
+From the repository root:
+
+```bash
+mvn -pl payee-match-testkit -am verify
+```
+
+This runs 20,000 synthetic pairs in two modes (account types as labelled, and forced `UNKNOWN`),
+enforces the gates, and writes to `payee-match-testkit/target/accuracy/`:
+
+- `synthetic-seed42-n20000.csv` - every generated pair, so you can read exactly what is tested
+- `synthetic-seed42-n20000-labelled.md` and `...-unknown.md` - the reports
+
+For a heavier run, for example 100,000 pairs:
+
+```bash
+mvn -pl payee-match-testkit -am verify -Daccuracy.pairs=100000
+```
+
+The stored baseline is only compared when the run uses the default 20,000 pairs.
+
+### 2. The command line runner (any dataset)
+
+Build once, then run the CLI. The testkit and core have no third-party runtime dependencies, so
+the classpath is just the compiled output of three modules:
+
+```bash
+mvn -DskipTests package
+
+# Classpath separator: ';' on Windows, ':' on Linux and macOS
+CP="payee-match-core/target/classes;payee-match-rules-uk/target/classes;payee-match-testkit/target/classes"
+
+java -cp "$CP" com.khalabs.payeematch.testkit.AccuracyCli \
+  --dataset my-pairs.csv --pack uk --out reports
+```
+
+The recipes below reuse `$CP`.
+
+Options:
+
+| Option | Meaning |
+|---|---|
+| `--dataset FILE.csv` | Your labelled file (format below) |
+| `--synthetic N` `[--seed S]` | Use the synthetic generator instead (default seed 42) |
+| `--pack ID` | Rule pack on the classpath; default `uk` |
+| `--type labelled` \| `unknown` | Use each pair's own account type (default), or force `UNKNOWN` for every pair |
+| `--out DIR` | Where the Markdown report is written; default `target/accuracy` |
+| `--examples` | Include names and failure samples in the report. **Off by default**, see [Privacy](#privacy-with-real-data) |
+| `--gates` | Exit with status 1 if any gate fails, so CI can stop on it |
+
+The CLI applies the default gates without a baseline. Once the engine is published, use its jars
+instead of `target/classes` in the classpath.
+
+## Dataset format
+
+CSV with a header row. Fields are comma separated; quote any field containing a comma, quote or
+leading or trailing space, and double any quote inside a quoted field. One record per line.
+
+```csv
+id,submitted,registered,type,country,expectation,category,origin,source
+1,"J. Smith","John Smith",PERSONAL,GB,MATCH_OR_CLOSE,initial,BRITISH_IRISH,bank-sample
+2,"Acme Ltd","ACME LIMITED",BUSINESS,GB,MATCH_REQUIRED,legal-form,BUSINESS,bank-sample
+3,"David Jones","Daniel Jones",PERSONAL,GB,NEVER_MATCH,different-person,BRITISH_IRISH,bank-sample
+4,"BarcIays","Barclays Bank PLC",BUSINESS,GB,NO_MATCH_REQUIRED,spoof,BUSINESS,bank-sample
+```
+
+| Column | Required | Notes |
+|---|---|---|
+| `submitted` | yes | The name the payer typed |
+| `registered` | yes | The name the bank holds. May embed a trading name (`A t/a B`) or joint holders (`A & B`) |
+| `expectation` | yes | One of the four values above |
+| `type` | no | `PERSONAL`, `BUSINESS` or `UNKNOWN`; blank means `UNKNOWN` |
+| `country` | no | ISO code that selects the rule pack; blank means `GB` |
+| `id` | no | Defaults to the row number |
+| `category` | no | Free text. The report groups results by it, so name your scenarios |
+| `origin` | no | Free text group label (for example naming tradition or region). Drives the fairness table |
+| `source` | no | Where the pair came from, for your own traceability |
+
+## Recipes for different kinds of data
+
+### A. Synthetic data of a different size or seed
+
+```bash
+java -cp "$CP" com.khalabs.payeematch.testkit.AccuracyCli --synthetic 100000 --seed 7 --gates
+```
+
+Different seeds give different pairs from the same name lists. Useful for catching an engine change
+that only breaks on rare combinations.
+
+### B. Your own hand-curated cases
+
+Write the cases you care about in the CSV format and run the CLI. This is the best way to add a
+regression case after a customer complaint: add the pair, confirm it fails, fix the engine, confirm
+it passes.
+
+### C. Outcomes from a bank's own history (the most valuable)
+
+Pairs where the right answer is known from what happened next:
+
+- payer saw a close match, **confirmed** the payment, and it was not later disputed: same entity,
+  `MATCH_OR_CLOSE`
+- payment was **reported as fraud or misdirected**: different entity, `NEVER_MATCH`
+- confirmed lookalike or impersonation attempts: `NO_MATCH_REQUIRED`
+
+Run it on your side, keep the file outside the repository, and leave `--examples` off. If you can
+share only aggregate numbers (the Markdown report without examples), that is enough to compare
+engine versions. Use the same file for every version so changes are comparable.
+
+### D. Public datasets (after you have downloaded and approved them)
+
+The testkit does not download anything. If you convert a public dataset to the CSV format, be
+careful that **the label is true**:
+
+| Source | Safe use | Careful |
+|---|---|---|
+| Companies House free snapshot (company names, previous names) | Random pairs of unrelated companies as `NEVER_MATCH` after filtering out near-duplicate names | A company's *previous name* is often a rename to a completely different name. Only label it `MATCH_OR_CLOSE` after filtering to pairs that are textually similar, otherwise you are asserting the engine should match unrelated names |
+| ONS baby names, US Census surnames | Realistic given-name and surname frequency to feed your own generator | These are name lists, not pairs. They carry no labels by themselves |
+| Wikidata aliases (CC0) | Alias of the same person as `MATCH_OR_CLOSE` | Aliases can be unrelated (pen names, other-script names). Filter to Latin-script aliases for the UK engine |
+
+Do not use sanctions lists with non-commercial licences, or officer and beneficial-owner data
+about real individuals, as test data.
+
+### E. Scheme conformance cases
+
+If you are a licensed Pay.UK or EPC participant, convert the cases in your own scheme test
+documentation yourself and keep them in your private repository. The project never includes
+restricted scheme material.
+
+### F. A different rule pack or country
+
+`--pack` selects a pack on the classpath and `country` in each row selects which pack handles that
+row (a pack declares its countries in `pack.properties`). Phase 1 ships only `uk`; rows with another
+country use the generic pack (no honorifics, legal forms or nicknames) until an EU pack exists.
+
+### G. Plug in a source from Java
+
+Implement `PairDataset` to read from a database, a Parquet file or any other store:
+
+```java
+class MyDataset implements PairDataset {
+  public String name() { return "my-bank-2026-q4"; }
+  public String provenance() { return "Reviewed disputes export, Q4 2026"; }
+  public List<LabeledPair> pairs() { /* build the list */ }
+}
+
+PayeeMatcher matcher = PayeeMatcher.builder()
+    .rulePack(RulePack.classpath("uk"))
+    .build();
+AccuracyReport report = AccuracyRunner.run(matcher, new MyDataset(), null);
+
+System.out.println(report.toMarkdown(false));        // false: no names in the report
+List<String> problems = Gates.defaults().check(report, null);
+```
+
+Use your own limits with `new Gates(maxFar, maxFrr, maxSpoofLeak, maxTrivialMiss, maxOriginFrrGap,
+regressionTolerance)`. Set `maxOriginFrrGap` to a number such as `0.02` to enforce the fairness
+check; the default `Double.POSITIVE_INFINITY` only reports it.
+
+## Tuning thresholds
+
+The match and close-match thresholds (defaults 0.92 and 0.78) are starting points. To see the
+trade-off on your data:
+
+```java
+String table = ThresholdSweep.run(
+    cfg -> PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).config(cfg).build(),
+    dataset, /* closeThreshold */ 0.78, 0.88, 0.90, 0.92, 0.94, 0.96);
+System.out.println(table);   // FAR, FRR and friction per match threshold
+```
+
+Raising the match threshold lowers FAR and raises friction. Pick the point your risk owners accept,
+set it in `MatchConfig`, and record the decision with the report.
+
+## Regression baseline
+
+`AccuracyGateTest` compares each category's failure rate with
+`src/test/resources/baselines/uk-synthetic-labelled.properties` and fails if any category is worse
+than its baseline by more than 0.5 percentage points. After an **intended** accuracy change,
+rewrite the baseline and review the diff before committing:
+
+```bash
+mvn -pl payee-match-testkit -am verify -Daccuracy.updateBaseline=src/test/resources/baselines/uk-synthetic-labelled.properties
+```
+
+The path is relative to the `payee-match-testkit` directory. For your own datasets, keep a baseline
+per dataset the same way, or compare report files between releases.
+
+## Privacy with real data
+
+- Leave `--examples` off (the default) and `toMarkdown(false)`. The report then contains only
+  counts and rates, no names.
+- Keep real datasets and any report built with examples outside the repository and out of CI logs.
+- Real payee names are personal data. Check your own data-protection rules before copying them
+  anywhere, including to a laptop.
+
+## Limitations
+
+- Synthetic labels are rule-derived. Several mutation types mirror behaviour the engine was
+  designed for, so a perfect score on them is expected and not impressive.
+- Name lists are small and authored in one cultural frame; only British nicknames are modelled, so
+  the origin table says little about fairness across naming traditions.
+- Phase 1 covers Latin-script UK matching only. Cross-script (Greek, Cyrillic) and German `ue`/`ü`
+  equivalence belong to the EU rule pack and are not tested here.
+- Gates catch regressions on the data you give them. A new kind of real-world name variation that is
+  not in the data will not be caught.
