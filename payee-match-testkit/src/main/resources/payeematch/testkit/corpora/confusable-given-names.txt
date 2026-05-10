@@ -1,0 +1,20 @@
+# SOURCE: authored by the project from general knowledge for synthetic testing.
+# Not derived from, and not a sample of, any third-party dataset or real customers.
+# Origin groups are rough naming-tradition labels used only to compare error rates.
+# Different people whose given names look alike. Same surname + these must never be a MATCH.
+David|Daniel
+Michael|Michelle
+John|Joan
+George|Gregory
+Paul|Paula
+Robert|Roberta
+Daniel|Danielle
+Julian|Julia
+Christian|Christina
+Alan|Allen
+Peter|Petra
+Steven|Stephanie
+Karim|Kamil
+Omar|Omer
+Anna|Hanna
+Marek|Marta

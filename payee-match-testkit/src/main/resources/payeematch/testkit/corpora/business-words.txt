@@ -1,0 +1,56 @@
+# SOURCE: authored by the project from general knowledge for synthetic testing.
+# Not derived from, and not a sample of, any third-party dataset or real customers.
+# Origin groups are rough naming-tradition labels used only to compare error rates.
+# Distinctive first words, then descriptor words, in separate sections.
+[distinctive]
+Acme
+Northern
+Atlas
+Summit
+Pioneer
+Harbour
+Crescent
+Evergreen
+Falcon
+Granite
+Horizon
+Ironbridge
+Juniper
+Kingsway
+Lakeside
+Meridian
+Nova
+Orchard
+Pennine
+Quantum
+Redwood
+Sterling
+Thames
+Union
+Vantage
+Westbury
+Yorkshire
+Zenith
+Albion
+Beacon
+[descriptor]
+Technologies
+Solutions
+Logistics
+Consulting
+Holdings
+Engineering
+Services
+International
+Management
+Systems
+Catering
+Plumbing
+Construction
+Partners
+Associates
+Group
+Foods
+Motors
+Properties
+Media
