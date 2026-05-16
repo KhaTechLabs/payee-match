@@ -234,4 +234,15 @@ class PayeeMatcherTest {
     assertEquals(
         MatchOutcome.CLOSE_MATCH, m.evaluate(person("Greg Wilson", "Gregory Wilson")).outcome());
   }
+
+  @Test
+  void lookalikeIsCaughtEvenWhenSimilarWordsPairUpCrosswise() {
+    // Karim and Karam are one edit apart, so the aligner pairs the words crosswise and the
+    // spoofed word never stays unmatched. The lookalike must still be detected.
+    MatchResult r =
+        matcher(MatchConfig.defaults())
+            .evaluate(person("Karim Kar" + (char) 0x430 + "m", "Karim Karam"));
+    assertEquals(MatchOutcome.NO_MATCH, r.outcome(), r.toString());
+    assertTrue(r.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY));
+  }
 }
