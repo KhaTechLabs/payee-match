@@ -1,6 +1,7 @@
 package com.khalabs.payeematch.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -202,7 +203,9 @@ class PayeeMatcherTest {
     for (AccountType type : AccountType.values()) {
       MatchResult r =
           matcher(MatchConfig.defaults())
-              .evaluate(MatchRequest.of("Acme Foods Limitеd", "Acme Foods Limited", type, "GB"));
+              .evaluate(
+                  MatchRequest.of(
+                      "Acme Foods Limit" + (char) 0x435 + "d", "Acme Foods Limited", type, "GB"));
       assertEquals(MatchOutcome.NO_MATCH, r.outcome(), type.name());
       assertTrue(r.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY), type.name());
     }
@@ -244,5 +247,88 @@ class PayeeMatcherTest {
             .evaluate(person("Karim Kar" + (char) 0x430 + "m", "Karim Karam"));
     assertEquals(MatchOutcome.NO_MATCH, r.outcome(), r.toString());
     assertTrue(r.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY));
+  }
+
+  @Test
+  void runTogetherHyphenatedSurnameIsOneEdit() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    for (String[] pair :
+        new String[][] {
+          {"Salma SmithJones", "Salma Smith-Jones"},
+          {"Salma Smith-Jones", "Salma SmithJones"},
+          {"Hannah Amelia SmithJones", "Hannah Amelia Smith-Jones"},
+        }) {
+      MatchResult r = m.evaluate(person(pair[0], pair[1]));
+      assertEquals(MatchOutcome.CLOSE_MATCH, r.outcome(), pair[0] + " | " + r);
+      assertTrue(r.reasonCodes().contains(ReasonCode.EDIT_DIST_1), r.toString());
+    }
+    MatchResult business =
+        m.evaluate(
+            MatchRequest.of(
+                "RollsRoyce Motors Ltd", "Rolls-Royce Motors Ltd", AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.CLOSE_MATCH, business.outcome(), business.toString());
+  }
+
+  @Test
+  void identicalHyphenatedNamesStillMatchCleanly() {
+    MatchResult r =
+        matcher(MatchConfig.defaults()).evaluate(person("Anna Smith-Jones", "Anna Smith-Jones"));
+    assertEquals(MatchOutcome.MATCH, r.outcome());
+    assertFalse(r.reasonCodes().contains(ReasonCode.EDIT_DIST_1));
+  }
+
+  private static MatchRequest business(String submitted, String registered) {
+    return MatchRequest.of(submitted, registered, AccountType.BUSINESS, "GB");
+  }
+
+  @Test
+  void legalFormMismatchPolicyIsConfigurable() {
+    MatchRequest r = business("Acme Trading Ltd", "Acme Trading PLC");
+    MatchResult byDefault = matcher(MatchConfig.defaults()).evaluate(r);
+    assertEquals(MatchOutcome.CLOSE_MATCH, byDefault.outcome());
+    assertTrue(byDefault.reasonCodes().contains(ReasonCode.LEGAL_FORM_MISMATCH));
+
+    MatchResult strict =
+        matcher(MatchConfig.defaults().withLegalFormMismatch(MatchOutcome.NO_MATCH)).evaluate(r);
+    assertEquals(MatchOutcome.NO_MATCH, strict.outcome());
+    assertTrue(strict.score() < MatchConfig.defaults().closeMatchThreshold());
+
+    MatchResult lax =
+        matcher(MatchConfig.defaults().withLegalFormMismatch(MatchOutcome.MATCH)).evaluate(r);
+    assertEquals(MatchOutcome.MATCH, lax.outcome());
+    assertTrue(lax.reasonCodes().contains(ReasonCode.LEGAL_FORM_MISMATCH));
+  }
+
+  @Test
+  void unmatchedBusinessWordsPolicyIsConfigurable() {
+    MatchRequest r = business("Quantum Construction Verification", "Quantum Construction");
+    assertEquals(MatchOutcome.CLOSE_MATCH, matcher(MatchConfig.defaults()).evaluate(r).outcome());
+
+    MatchConfig strict = MatchConfig.defaults().withUnmatchedBusinessWords(MatchOutcome.NO_MATCH);
+    assertEquals(MatchOutcome.NO_MATCH, matcher(strict).evaluate(r).outcome());
+
+    MatchRequest longer =
+        business("Northern Building Services Group", "Northern Building Services");
+    assertEquals(
+        MatchOutcome.CLOSE_MATCH,
+        matcher(MatchConfig.defaults().withUnmatchedBusinessWords(MatchOutcome.CLOSE_MATCH))
+            .evaluate(longer)
+            .outcome());
+  }
+
+  @Test
+  void unmatchedBusinessWordsPolicyDoesNotAffectPersonalNames() {
+    MatchConfig strict = MatchConfig.defaults().withUnmatchedBusinessWords(MatchOutcome.NO_MATCH);
+    MatchResult r = matcher(strict).evaluate(person("John Smith", "John Andrew Smith"));
+    assertEquals(MatchOutcome.MATCH, r.outcome(), r.toString());
+  }
+
+  @Test
+  void policiesRejectNull() {
+    assertThrows(
+        IllegalArgumentException.class, () -> MatchConfig.defaults().withLegalFormMismatch(null));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> MatchConfig.defaults().withUnmatchedBusinessWords(null));
   }
 }

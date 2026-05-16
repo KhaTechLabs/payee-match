@@ -31,14 +31,41 @@ public final class PayeeMatcher {
     JOINT_HOLDER
   }
 
-  private record Candidate(String display, Kind kind) {}
+  /** A registered name, parsed once so it is not re-tokenised for every submitted part. */
+  private record Candidate(String display, Kind kind, ParsedName parsed) {}
 
   private record Scored(
       double score,
       MatchOutcome ceiling,
       EnumSet<ReasonCode> reasons,
-      Candidate candidate,
+      String display,
       MatchOutcome outcome) {}
+
+  /** Parses each distinct text once per request and path; one instance per evaluation. */
+  private static final class Parses {
+    private final RulePack pack;
+    private Map<String, ParsedName> personal;
+    private Map<String, ParsedName> business;
+
+    Parses(RulePack pack) {
+      this.pack = pack;
+    }
+
+    ParsedName get(String text, boolean forPersonal) {
+      Map<String, ParsedName> cache;
+      if (forPersonal) {
+        cache = personal == null ? (personal = new HashMap<>(8)) : personal;
+      } else {
+        cache = business == null ? (business = new HashMap<>(8)) : business;
+      }
+      ParsedName parsed = cache.get(text);
+      if (parsed == null) {
+        parsed = NameParser.parse(text, forPersonal, pack);
+        cache.put(text, parsed);
+      }
+      return parsed;
+    }
+  }
 
   private final MatchConfig config;
   private final Map<String, RulePack> packsByCountry;
@@ -57,17 +84,19 @@ public final class PayeeMatcher {
 
   /** Compares the submitted name with the registered name(s) of the request. */
   public MatchResult evaluate(MatchRequest request) {
+    checkLimits(request);
     RulePack pack =
         packsByCountry.getOrDefault(request.country().toUpperCase(Locale.ROOT), fallback);
+    Parses parses = new Parses(pack);
     return switch (request.accountType()) {
-      case PERSONAL -> toResult(run(request, pack, true), AccountType.PERSONAL, pack);
-      case BUSINESS -> toResult(run(request, pack, false), AccountType.BUSINESS, pack);
+      case PERSONAL -> toResult(run(request, pack, parses, true), AccountType.PERSONAL, pack);
+      case BUSINESS -> toResult(run(request, pack, parses, false), AccountType.BUSINESS, pack);
       case UNKNOWN -> {
-        if (carriesLegalForm(request, pack)) {
-          yield toResult(run(request, pack, false), AccountType.BUSINESS, pack);
+        if (carriesLegalForm(request, pack, parses)) {
+          yield toResult(run(request, pack, parses, false), AccountType.BUSINESS, pack);
         }
-        Scored personal = run(request, pack, true);
-        Scored business = run(request, pack, false);
+        Scored personal = run(request, pack, parses, true);
+        Scored business = run(request, pack, parses, false);
         boolean businessWins = better(business, personal);
         yield businessWins
             ? toResult(business, AccountType.BUSINESS, pack)
@@ -76,22 +105,59 @@ public final class PayeeMatcher {
     };
   }
 
+  /** Rejects oversize requests before any matching work. Messages never contain names. */
+  private void checkLimits(MatchRequest request) {
+    MatchLimits limits = config.limits();
+    checkName("submittedName", request.submittedName(), limits);
+    checkName("registeredName", request.registeredName(), limits);
+    checkList("tradingNames", request.tradingNames(), limits);
+    checkList("jointHolders", request.jointHolders(), limits);
+  }
+
+  private void checkHolders(String field, List<String> holders) {
+    if (holders.size() > config.limits().maxListSize()) {
+      throw new RequestLimitExceededException(
+          field + " lists more than " + config.limits().maxListSize() + " holders");
+    }
+  }
+
+  private static void checkList(String field, List<String> names, MatchLimits limits) {
+    if (names.size() > limits.maxListSize()) {
+      throw new RequestLimitExceededException(
+          field + " has more than " + limits.maxListSize() + " entries");
+    }
+    for (String name : names) {
+      checkName(field + " entry", name, limits);
+    }
+  }
+
+  private static void checkName(String field, String name, MatchLimits limits) {
+    if (name.length() > limits.maxNameLength()) {
+      throw new RequestLimitExceededException(
+          field + " is longer than " + limits.maxNameLength() + " characters");
+    }
+    if (TextNormalizer.countWords(TextNormalizer.nfkc(name)) > limits.maxTokens()) {
+      throw new RequestLimitExceededException(
+          field + " has more than " + limits.maxTokens() + " words");
+    }
+  }
+
   /**
    * A recognised legal form (Ltd, PLC...) on either name marks the account as a business. Without
    * this, extra words in a company name would be weighed as low-value middle names on the personal
    * path and could slip through.
    */
-  private static boolean carriesLegalForm(MatchRequest request, RulePack pack) {
+  private static boolean carriesLegalForm(MatchRequest request, RulePack pack, Parses parses) {
     String registeredLegal = splitTrading(request.registeredName(), pack).get(0);
-    return NameParser.parse(registeredLegal, false, pack).legalForm() != null
-        || NameParser.parse(request.submittedName(), false, pack).legalForm() != null;
+    return parses.get(registeredLegal, false).legalForm() != null
+        || parses.get(request.submittedName(), false).legalForm() != null;
   }
 
-  private Scored run(MatchRequest request, RulePack pack, boolean personal) {
-    List<Candidate> candidates = candidates(request, pack, personal);
+  private Scored run(MatchRequest request, RulePack pack, Parses parses, boolean personal) {
+    List<Candidate> candidates = candidates(request, pack, parses, personal);
     Scored best = null;
     for (String variant : submittedVariants(request.submittedName(), pack)) {
-      Scored scored = scoreVariant(variant, candidates, request, pack, personal);
+      Scored scored = scoreVariant(variant, candidates, request, pack, parses, personal);
       if (best == null || better(scored, best)) {
         best = scored;
       }
@@ -120,41 +186,52 @@ public final class PayeeMatcher {
       List<Candidate> candidates,
       MatchRequest request,
       RulePack pack,
+      Parses parses,
       boolean personal) {
     List<String> parts = personal ? jointParts(variant, pack) : List.of(variant);
+    checkHolders("submittedName", parts);
     if (parts.size() < 2) {
-      return bestAgainst(parts.get(0), candidates, pack, personal);
+      return bestAgainst(parts.get(0), candidates, pack, parses, personal);
     }
     double min = 1.0;
     MatchOutcome ceiling = MatchOutcome.MATCH;
     EnumSet<ReasonCode> reasons = EnumSet.noneOf(ReasonCode.class);
     for (String part : parts) {
-      Scored s = bestAgainst(part, candidates, pack, true);
+      Scored s = bestAgainst(part, candidates, pack, parses, true);
       min = Math.min(min, s.score());
       ceiling = MatchOutcome.weaker(ceiling, s.ceiling());
       reasons.addAll(s.reasons());
     }
     reasons.add(ReasonCode.JOINT_HOLDER_MATCH);
-    Candidate whole = new Candidate(request.registeredName(), Kind.LEGAL);
-    return finish(min, ceiling, reasons, whole);
+    return finish(min, ceiling, reasons, request.registeredName());
   }
 
   private Scored bestAgainst(
-      String submitted, List<Candidate> candidates, RulePack pack, boolean personal) {
-    ParsedName s = NameParser.parse(submitted, personal, pack);
+      String submitted,
+      List<Candidate> candidates,
+      RulePack pack,
+      Parses parses,
+      boolean personal) {
+    ParsedName s = parses.get(submitted, personal);
     Scored best = null;
     for (Candidate cand : candidates) {
-      ParsedName c = NameParser.parse(cand.display(), personal, pack);
+      ParsedName c = cand.parsed();
       NameComparator.Result r = NameComparator.compare(s, c, personal, pack);
       MatchOutcome ceiling = r.ceiling();
-      EnumSet<ReasonCode> reasons = r.reasons().clone();
+      EnumSet<ReasonCode> reasons = r.reasons();
+      if (reasons.contains(ReasonCode.LEGAL_FORM_MISMATCH)) {
+        ceiling = MatchOutcome.weaker(ceiling, config.legalFormMismatch());
+      }
+      if (!personal && reasons.contains(ReasonCode.TOKENS_UNMATCHED)) {
+        ceiling = MatchOutcome.weaker(ceiling, config.unmatchedBusinessWords());
+      }
       if (cand.kind() == Kind.JOINT_HOLDER && !config.singleJointHolderCanMatch()) {
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       }
       if (cand.kind() == Kind.TRADING && !config.tradingNameCanMatch()) {
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       }
-      Scored scored = finish(r.score(), ceiling, reasons, cand);
+      Scored scored = finish(r.score(), ceiling, reasons, cand.display());
       if (scored.outcome() != MatchOutcome.NO_MATCH) {
         if (cand.kind() == Kind.JOINT_HOLDER) {
           scored.reasons().add(ReasonCode.JOINT_HOLDER_MATCH);
@@ -170,7 +247,7 @@ public final class PayeeMatcher {
   }
 
   private Scored finish(
-      double score, MatchOutcome ceiling, EnumSet<ReasonCode> reasons, Candidate cand) {
+      double score, MatchOutcome ceiling, EnumSet<ReasonCode> reasons, String display) {
     MatchOutcome mapped =
         score >= config.matchThreshold()
             ? MatchOutcome.MATCH
@@ -178,7 +255,7 @@ public final class PayeeMatcher {
                 ? MatchOutcome.CLOSE_MATCH
                 : MatchOutcome.NO_MATCH;
     MatchOutcome outcome = MatchOutcome.weaker(mapped, ceiling);
-    return new Scored(score, ceiling, reasons, cand, outcome);
+    return new Scored(score, ceiling, reasons, display, outcome);
   }
 
   private MatchResult toResult(Scored best, AccountType effectiveType, RulePack pack) {
@@ -198,34 +275,40 @@ public final class PayeeMatcher {
     }
     Optional<String> disclosed =
         config.disclosurePolicy().allows(outcome, effectiveType)
-            ? Optional.of(best.candidate().display())
+            ? Optional.of(best.display())
             : Optional.empty();
     double rounded = Math.round(score * 10000.0) / 10000.0;
     return new MatchResult(outcome, rounded, reasons, disclosed, pack.ruleSetVersion());
   }
 
+  private static Candidate candidate(String display, Kind kind, Parses parses, boolean personal) {
+    return new Candidate(display, kind, parses.get(display, personal));
+  }
+
   /** Candidate registered names: legal name, embedded and separate trading names, joint holders. */
-  private List<Candidate> candidates(MatchRequest request, RulePack pack, boolean personal) {
+  private List<Candidate> candidates(
+      MatchRequest request, RulePack pack, Parses parses, boolean personal) {
     List<Candidate> out = new ArrayList<>();
     List<String> split = splitTrading(request.registeredName(), pack);
     String legal = split.get(0);
     if (personal) {
       List<String> holders = jointParts(legal, pack);
+      checkHolders("registeredName", holders);
       Kind kind = holders.size() > 1 ? Kind.JOINT_HOLDER : Kind.LEGAL;
       for (String holder : holders) {
-        out.add(new Candidate(holder, kind));
+        out.add(candidate(holder, kind, parses, personal));
       }
     } else {
-      out.add(new Candidate(legal, Kind.LEGAL));
+      out.add(candidate(legal, Kind.LEGAL, parses, personal));
     }
     for (int i = 1; i < split.size(); i++) {
-      out.add(new Candidate(split.get(i), Kind.TRADING));
+      out.add(candidate(split.get(i), Kind.TRADING, parses, personal));
     }
     for (String trading : request.tradingNames()) {
-      out.add(new Candidate(trading, Kind.TRADING));
+      out.add(candidate(trading, Kind.TRADING, parses, personal));
     }
     for (String holder : request.jointHolders()) {
-      out.add(new Candidate(holder, Kind.JOINT_HOLDER));
+      out.add(candidate(holder, Kind.JOINT_HOLDER, parses, personal));
     }
     return out;
   }
@@ -259,6 +342,10 @@ public final class PayeeMatcher {
    * names. Parts that are only honorifics ("Mr", "Mrs") are dropped.
    */
   private static List<String> jointParts(String name, RulePack pack) {
+    if (!mayContainJoint(name)) {
+      String single = name.strip();
+      return List.of(single.isEmpty() ? name : single);
+    }
     List<String> parts = new ArrayList<>();
     int start = 0;
     Matcher m = JOINT.matcher(name);
@@ -296,6 +383,17 @@ public final class PayeeMatcher {
     }
     completed.add(last);
     return completed;
+  }
+
+  /** Cheap test that lets names without "and" or an ampersand skip the joint-holder regex. */
+  private static boolean mayContainJoint(String name) {
+    for (int i = 0; i < name.length(); i++) {
+      char ch = name.charAt(i);
+      if (ch == '&' || ((ch == 'a' || ch == 'A') && name.regionMatches(true, i, "and", 0, 3))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Builder for {@link PayeeMatcher}. */

@@ -34,3 +34,15 @@ unknown-business;Acme Tech Ltd;ACME TECHNOLOGIES LIMITED;UNKNOWN;MATCH;SUFFIX_NO
 unknown-joint;Sarah Jenkins;David Jenkins & Sarah Jenkins;UNKNOWN;MATCH;JOINT_HOLDER_MATCH
 unknown-homoglyph;BarcIays Bank;Barclays Bank PLC;UNKNOWN;NO_MATCH;HOMOGLYPH_PENALTY
 unknown-distinct;David Smith;Michael Smith;UNKNOWN;NO_MATCH;BELOW_THRESHOLD
+compound-hyphen-vs-space;Anna Smith-Jones;Anna Smith Jones;PERSONAL;MATCH;EXACT_NORMALIZED
+compound-whole-name;Smith-Jones;Smith Jones;PERSONAL;MATCH;EXACT_NORMALIZED
+compound-spaced-dash;Anna Smith - Jones;Anna Smith-Jones;PERSONAL;MATCH;EXACT_NORMALIZED
+compound-given-name;Mary Jane Watson;Mary-Jane Watson;PERSONAL;MATCH;EXACT_NORMALIZED
+compound-first-part-dropped;Anna Jones;Anna Smith-Jones;PERSONAL;CLOSE_MATCH;COMPOUND_SURNAME_PARTIAL
+compound-second-part-dropped;Anna Smith;Anna Smith-Jones;PERSONAL;CLOSE_MATCH;COMPOUND_SURNAME_PARTIAL
+compound-part-added;Anna Smith-Jones;Anna Jones;PERSONAL;CLOSE_MATCH;COMPOUND_SURNAME_PARTIAL
+compound-swapped;Jones-Smith;Smith-Jones;PERSONAL;CLOSE_MATCH;WORD_ORDER_DIFFERENT
+compound-typo;Anna Smith-Jonse;Anna Smith-Jones;PERSONAL;CLOSE_MATCH;EDIT_DIST_1
+compound-different-part;Anna Brown-Jones;Anna Smith-Jones;PERSONAL;NO_MATCH;BELOW_THRESHOLD
+unhyphenated-extra-word-is-middle-name;Anna Smith Jones;Anna Jones;PERSONAL;MATCH;TOKENS_UNMATCHED
+business-hyphen;Rolls-Royce Motors Ltd;Rolls Royce Motors Limited;BUSINESS;MATCH;SUFFIX_NORMALIZED

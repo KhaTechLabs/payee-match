@@ -15,6 +15,9 @@ final class TextNormalizer {
   private TextNormalizer() {}
 
   static String nfkc(String s) {
+    if (isAscii(s)) {
+      return s;
+    }
     return Normalizer.normalize(s, Normalizer.Form.NFKC);
   }
 
@@ -27,6 +30,9 @@ final class TextNormalizer {
    * Unicode does not decompose (l-stroke, o-stroke, sharp s, ligatures and similar).
    */
   static String fold(String lower) {
+    if (isAscii(lower)) {
+      return lower;
+    }
     String decomposed = Normalizer.normalize(lower, Normalizer.Form.NFD);
     StringBuilder sb = new StringBuilder(decomposed.length());
     int i = 0;
@@ -44,6 +50,39 @@ final class TextNormalizer {
       }
     }
     return sb.toString();
+  }
+
+  /** ASCII text is unchanged by NFKC, decomposition and the fold table. */
+  private static boolean isAscii(String s) {
+    for (int i = 0; i < s.length(); i++) {
+      if (s.charAt(i) >= 0x80) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Number of words {@link #pieces} would return, without building them. */
+  static int countWords(String text) {
+    int count = 0;
+    boolean inWord = false;
+    int i = 0;
+    while (i < text.length()) {
+      int cp = text.codePointAt(i);
+      i += Character.charCount(cp);
+      if (Character.isLetterOrDigit(cp)) {
+        if (!inWord) {
+          count++;
+          inWord = true;
+        }
+      } else if (!isApostrophe(cp)) {
+        inWord = false;
+        if (cp == '&') {
+          count++;
+        }
+      }
+    }
+    return count;
   }
 
   private static String special(int cp) {
@@ -69,29 +108,55 @@ final class TextNormalizer {
    */
   static List<String> tokenize(String text) {
     List<String> out = new ArrayList<>();
+    for (Piece piece : pieces(text)) {
+      out.add(piece.text());
+    }
+    return out;
+  }
+
+  /** A word and whether a hyphen directly joined it to the previous word. */
+  record Piece(String text, boolean joinedToPrevious) {}
+
+  /** Like {@link #tokenize} but remembers hyphen joins: "Smith-Jones" gives two joined pieces. */
+  static List<Piece> pieces(String text) {
+    List<Piece> out = new ArrayList<>();
     StringBuilder cur = new StringBuilder();
+    boolean curJoined = false;
+    boolean pendingJoin = false;
     int i = 0;
     while (i < text.length()) {
       int cp = text.codePointAt(i);
       i += Character.charCount(cp);
       if (Character.isLetterOrDigit(cp)) {
+        if (cur.length() == 0) {
+          curJoined = pendingJoin;
+          pendingJoin = false;
+        }
         cur.appendCodePoint(cp);
       } else if (!isApostrophe(cp)) {
-        flush(cur, out);
-        if (cp == '&') {
-          out.add("and");
+        boolean endedWord = cur.length() > 0;
+        if (endedWord) {
+          out.add(new Piece(cur.toString(), curJoined));
+          cur.setLength(0);
+        }
+        if (isHyphen(cp)) {
+          pendingJoin = endedWord || pendingJoin;
+        } else {
+          pendingJoin = false;
+          if (cp == '&') {
+            out.add(new Piece("and", false));
+          }
         }
       }
     }
-    flush(cur, out);
+    if (cur.length() > 0) {
+      out.add(new Piece(cur.toString(), curJoined));
+    }
     return out;
   }
 
-  private static void flush(StringBuilder cur, List<String> out) {
-    if (cur.length() > 0) {
-      out.add(cur.toString());
-      cur.setLength(0);
-    }
+  private static boolean isHyphen(int cp) {
+    return cp == '-' || (cp >= 0x2010 && cp <= 0x2013);
   }
 
   private static boolean isApostrophe(int cp) {
@@ -112,6 +177,31 @@ final class TextNormalizer {
    * digit one and Cyrillic or Greek lookalikes map to the Latin letter they imitate.
    */
   static String skeleton(String rawToken) {
+    return skeleton(rawToken, lower(rawToken));
+  }
+
+  /**
+   * As {@link #skeleton(String)} when the caller already holds the lower-cased token, which is the
+   * skeleton itself for plain ASCII words without confusable characters.
+   */
+  static String skeleton(String rawToken, String lowerToken) {
+    if (isAscii(rawToken)) {
+      if (!hasAsciiConfusable(rawToken)) {
+        return lowerToken;
+      }
+      char[] out = rawToken.toCharArray();
+      for (int k = 0; k < out.length; k++) {
+        char ch = out[k];
+        if (ch == 'I' || ch == '1' || ch == '|') {
+          out[k] = 'l';
+        } else if (ch == '0') {
+          out[k] = 'o';
+        } else if (ch >= 'A' && ch <= 'Z') {
+          out[k] = (char) (ch + 32);
+        }
+      }
+      return new String(out);
+    }
     StringBuilder sb = new StringBuilder(rawToken.length());
     int i = 0;
     while (i < rawToken.length()) {
@@ -129,6 +219,16 @@ final class TextNormalizer {
       sb.append(lookalike(lc));
     }
     return fold(lower(sb.toString()));
+  }
+
+  private static boolean hasAsciiConfusable(String s) {
+    for (int i = 0; i < s.length(); i++) {
+      char ch = s.charAt(i);
+      if (ch == 'I' || ch == '1' || ch == '|' || ch == '0') {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static String lookalike(int lc) {

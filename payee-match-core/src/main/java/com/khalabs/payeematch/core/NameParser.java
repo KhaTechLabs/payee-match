@@ -14,11 +14,14 @@ final class NameParser {
 
   static ParsedName parse(String text, boolean personal, RulePack pack) {
     List<Token> tokens = new ArrayList<>();
-    for (String raw : TextNormalizer.tokenize(TextNormalizer.nfkc(text))) {
+    for (TextNormalizer.Piece piece : TextNormalizer.pieces(TextNormalizer.nfkc(text))) {
+      String raw = piece.text();
       String lower = TextNormalizer.lower(raw);
       String norm = TextNormalizer.fold(lower);
       String canon = personal ? norm : pack.abbreviationCanonical(norm);
-      tokens.add(new Token(lower, norm, canon, TextNormalizer.skeleton(raw)));
+      tokens.add(
+          new Token(
+              lower, norm, canon, TextNormalizer.skeleton(raw, lower), piece.joinedToPrevious()));
     }
 
     boolean honorificStripped = false;
