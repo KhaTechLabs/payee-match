@@ -134,9 +134,7 @@ final class NameComparator {
       }
     }
 
-    if (submitted.homoglyphSuspect()
-        || registered.homoglyphSuspect()
-        || homoglyphPresent(s, c, usedS, usedC)) {
+    if (submitted.homoglyphSuspect() || registered.homoglyphSuspect() || homoglyphPresent(s, c)) {
       reasons.add(ReasonCode.HOMOGLYPH_PENALTY);
       ceiling = MatchOutcome.NO_MATCH;
     }
@@ -178,16 +176,15 @@ final class NameComparator {
     return MatchOutcome.MATCH;
   }
 
-  private static boolean homoglyphPresent(
-      List<Token> s, List<Token> c, boolean[] usedS, boolean[] usedC) {
-    for (int i = 0; i < s.size(); i++) {
-      if (usedS[i]) {
-        continue;
-      }
-      for (int j = 0; j < c.size(); j++) {
-        if (!usedC[j]
-            && !s.get(i).norm().equals(c.get(j).norm())
-            && s.get(i).skel().equals(c.get(j).skel())) {
+  /**
+   * Whether any submitted word looks identical to a registered word without being equal. Checked
+   * over all word pairs, not only unmatched ones: a spoofed word can otherwise be paired with a
+   * different but similar word (Karim, Karam) and escape notice.
+   */
+  private static boolean homoglyphPresent(List<Token> s, List<Token> c) {
+    for (Token a : s) {
+      for (Token b : c) {
+        if (!a.norm().equals(b.norm()) && a.skel().equals(b.skel())) {
           return true;
         }
       }
