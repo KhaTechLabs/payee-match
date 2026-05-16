@@ -16,6 +16,8 @@ import java.util.Properties;
  * @param maxOriginFrrGap maximum gap between any origin's FRR and the overall FRR; use {@link
  *     Double#POSITIVE_INFINITY} to report without enforcing
  * @param regressionTolerance how much a category's failure rate may exceed its baseline
+ * @param maxFalseClose maximum share of different-entity pairs returned as CLOSE_MATCH; use {@link
+ *     Double#POSITIVE_INFINITY} to report without enforcing
  * @author Navjyot Joshi
  */
 public record Gates(
@@ -24,11 +26,13 @@ public record Gates(
     double maxSpoofLeak,
     double maxTrivialMiss,
     double maxOriginFrrGap,
-    double regressionTolerance) {
+    double regressionTolerance,
+    double maxFalseClose) {
 
   /** FAR below 0.1%, FRR below 1.5%, no spoof leaks, fairness reported but not enforced. */
   public static Gates defaults() {
-    return new Gates(0.001, 0.015, 0.0, 0.01, Double.POSITIVE_INFINITY, 0.005);
+    return new Gates(
+        0.001, 0.015, 0.0, 0.01, Double.POSITIVE_INFINITY, 0.005, Double.POSITIVE_INFINITY);
   }
 
   /** Returns a human-readable list of violated gates; empty means pass. */
@@ -39,6 +43,7 @@ public record Gates(
     limit(violations, "Spoof leak", report.spoofLeak(), maxSpoofLeak);
     limit(violations, "Trivial miss", report.trivialMiss(), maxTrivialMiss);
     limit(violations, "Origin FRR gap", report.maxOriginFrrGap(), maxOriginFrrGap);
+    limit(violations, "False close", report.falseClose(), maxFalseClose);
     if (report.emptyReasonCount() > 0) {
       violations.add(report.emptyReasonCount() + " results had empty reason codes");
     }
