@@ -33,6 +33,8 @@ public enum ReasonCode {
   WORD_ORDER_DIFFERENT,
   /** A middle name present on one side only was ignored. */
   MIDDLE_NAME_OMITTED,
+  /** Part of a hyphenated (double-barrelled) surname was dropped or added. */
+  COMPOUND_SURNAME_PARTIAL,
   /** One or more words found no counterpart on the other side. */
   TOKENS_UNMATCHED,
   /** The name matched one holder of a joint account. */

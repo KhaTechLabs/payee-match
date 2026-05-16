@@ -33,10 +33,11 @@ class PrimitivesTest {
 
   @Test
   void foldHandlesUndecomposableLetters() {
-    assertEquals("lukasz", TextNormalizer.fold("łukasz"));
-    assertEquals("bjorn", TextNormalizer.fold("björn"));
-    assertEquals("strasse", TextNormalizer.fold("straße"));
-    assertEquals("jose garcia", TextNormalizer.fold("josé garcía"));
+    assertEquals("lukasz", TextNormalizer.fold((char) 0x142 + "ukasz"));
+    assertEquals("bjorn", TextNormalizer.fold("bj" + (char) 0xf6 + "rn"));
+    assertEquals("strasse", TextNormalizer.fold("stra" + (char) 0xdf + "e"));
+    assertEquals(
+        "jose garcia", TextNormalizer.fold("jos" + (char) 0xe9 + " garc" + (char) 0xed + "a"));
   }
 
   @Test
@@ -50,7 +51,9 @@ class PrimitivesTest {
   @Test
   void skeletonMapsLookalikes() {
     assertEquals(TextNormalizer.skeleton("Barclays"), TextNormalizer.skeleton("BarcIays"));
-    assertEquals(TextNormalizer.skeleton("paypal"), TextNormalizer.skeleton("рaypal"));
+    assertEquals(
+        TextNormalizer.skeleton("paypal"),
+        TextNormalizer.skeleton(String.valueOf((char) 0x440) + "aypal"));
   }
 
   @Test
@@ -76,5 +79,24 @@ class PrimitivesTest {
     ParsedName person = NameParser.parse("Dr. Jane Doe", true, uk);
     assertTrue(person.honorificStripped());
     assertEquals(List.of("jane", "doe"), person.tokens().stream().map(Token::norm).toList());
+  }
+
+  @Test
+  void piecesRememberHyphenJoins() {
+    assertEquals(
+        List.of(
+            new TextNormalizer.Piece("Mary", false),
+            new TextNormalizer.Piece("Jane", true),
+            new TextNormalizer.Piece("Smith", false),
+            new TextNormalizer.Piece("Jones", true)),
+        TextNormalizer.pieces("Mary-Jane Smith-Jones"));
+    assertEquals(
+        List.of(new TextNormalizer.Piece("Smith", false), new TextNormalizer.Piece("Jones", false)),
+        TextNormalizer.pieces("Smith - Jones"));
+    assertEquals(
+        List.of(new TextNormalizer.Piece("Smith", false)), TextNormalizer.pieces("-Smith"));
+    assertEquals(
+        List.of(new TextNormalizer.Piece("A", false), new TextNormalizer.Piece("B", true)),
+        TextNormalizer.pieces("A" + new String(Character.toChars(0x2010)) + "B"));
   }
 }

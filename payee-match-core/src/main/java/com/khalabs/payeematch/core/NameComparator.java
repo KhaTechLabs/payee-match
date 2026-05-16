@@ -31,33 +31,105 @@ final class NameComparator {
 
   private record TokenMatch(Kind kind, double value) {}
 
+  // Shared instances: a word pair costs no allocation to classify.
   private static final TokenMatch NO_MATCH = new TokenMatch(Kind.NONE, 0.0);
-  private static final double INITIAL_VALUE = 0.85;
-  private static final double NICKNAME_VALUE = 0.90;
-  private static final double EDIT1_VALUE = 0.85;
-  private static final double EDIT2_VALUE = 0.75;
-  private static final double SIMILAR_VALUE = 0.70;
+  private static final TokenMatch EXACT = new TokenMatch(Kind.EXACT, 1.0);
+  private static final TokenMatch ABBREVIATION = new TokenMatch(Kind.ABBREVIATION, 1.0);
+  private static final TokenMatch HOMOGLYPH = new TokenMatch(Kind.HOMOGLYPH, 0.0);
+  private static final TokenMatch INITIAL = new TokenMatch(Kind.INITIAL, 0.85);
+  private static final TokenMatch NICKNAME = new TokenMatch(Kind.NICKNAME, 0.90);
+  private static final TokenMatch EDIT1 = new TokenMatch(Kind.EDIT1, 0.85);
+  private static final TokenMatch EDIT2 = new TokenMatch(Kind.EDIT2, 0.75);
+  private static final TokenMatch SIMILAR = new TokenMatch(Kind.SIMILAR, 0.70);
   private static final double SIMILAR_MIN_JW = 0.94;
-  private static final int EXACT_SEARCH_LIMIT = 12;
+  // Jaro-Winkler >= 0.94 needs Jaro >= 0.9, which needs shorter/longer length >= 0.7.
+  private static final int SIMILAR_LENGTH_RATIO_PERCENT = 70;
+  private static final int EXACT_SEARCH_LIMIT = 10;
 
   private static final double SURNAME_WEIGHT = 2.0;
   private static final double FIRST_WEIGHT = 1.5;
   private static final double MIDDLE_WEIGHT = 0.5;
+  private static final double COMPOUND_PART_WEIGHT = 1.5;
 
   private NameComparator() {}
 
+  /**
+   * Compares two names. A hyphenated word that one side wrote run together (SmithJones for
+   * Smith-Jones) is retried with hyphenated words merged; if that scores better it counts as one
+   * edit, so at most a close match.
+   */
   static Result compare(ParsedName submitted, ParsedName registered, boolean personal, RulePack p) {
+    Result base = compareTokens(submitted, registered, personal, p);
+    ParsedName mergedSubmitted = mergeHyphenated(submitted);
+    ParsedName mergedRegistered = mergeHyphenated(registered);
+    if (mergedSubmitted == null && mergedRegistered == null) {
+      return base;
+    }
+    Result merged =
+        compareTokens(
+            mergedSubmitted == null ? submitted : mergedSubmitted,
+            mergedRegistered == null ? registered : mergedRegistered,
+            personal,
+            p);
+    if (merged.score() <= base.score()) {
+      return base;
+    }
+    EnumSet<ReasonCode> reasons = merged.reasons().clone();
+    reasons.add(ReasonCode.EDIT_DIST_1);
+    return new Result(
+        merged.score(), MatchOutcome.weaker(merged.ceiling(), MatchOutcome.CLOSE_MATCH), reasons);
+  }
+
+  /** Joins words that a hyphen connected into single words; returns null if there are none. */
+  private static ParsedName mergeHyphenated(ParsedName name) {
+    boolean any = false;
+    for (Token t : name.tokens()) {
+      any |= t.joinedToPrevious();
+    }
+    if (!any) {
+      return null;
+    }
+    List<Token> out = new ArrayList<>();
+    for (Token t : name.tokens()) {
+      if (t.joinedToPrevious() && !out.isEmpty()) {
+        Token prev = out.remove(out.size() - 1);
+        out.add(
+            new Token(
+                prev.lower() + t.lower(),
+                prev.norm() + t.norm(),
+                prev.canon() + t.canon(),
+                prev.skel() + t.skel(),
+                prev.joinedToPrevious()));
+      } else {
+        out.add(t);
+      }
+    }
+    if (out.size() == name.tokens().size()) {
+      return null;
+    }
+    return new ParsedName(
+        List.copyOf(out),
+        name.honorificStripped(),
+        name.legalForm(),
+        name.legalFormText(),
+        name.homoglyphSuspect());
+  }
+
+  private static Result compareTokens(
+      ParsedName submitted, ParsedName registered, boolean personal, RulePack p) {
     List<Token> s = submitted.tokens();
     List<Token> c = registered.tokens();
-    double[] ws = weights(s.size(), personal);
-    double[] wc = weights(c.size(), personal);
+    double[] ws = weights(s, personal);
+    double[] wc = weights(c, personal);
 
-    TokenMatch[][] matches = new TokenMatch[s.size()][c.size()];
-    double[][] gain = new double[s.size()][c.size()];
+    int cols = c.size();
+    TokenMatch[] matches = new TokenMatch[s.size() * cols];
+    double[] gain = new double[s.size() * cols];
     for (int i = 0; i < s.size(); i++) {
-      for (int j = 0; j < c.size(); j++) {
-        matches[i][j] = tokenMatch(s.get(i), c.get(j), personal, p);
-        gain[i][j] = (ws[i] + wc[j]) / 2.0 * matches[i][j].value();
+      for (int j = 0; j < cols; j++) {
+        TokenMatch m = tokenMatch(s.get(i), c.get(j), personal, p);
+        matches[i * cols + j] = m;
+        gain[i * cols + j] = (ws[i] + wc[j]) / 2.0 * m.value();
       }
     }
 
@@ -75,12 +147,12 @@ final class NameComparator {
         continue;
       }
       usedC[j] = true;
-      matched += gain[i][j];
+      matched += gain[i * cols + j];
       if (j < lastJ) {
         inOrder = false;
       }
       lastJ = Math.max(lastJ, j);
-      TokenMatch m = matches[i][j];
+      TokenMatch m = matches[i * cols + j];
       switch (m.kind()) {
         case EXACT -> {
           if (!s.get(i).lower().equals(c.get(j).lower())) {
@@ -122,14 +194,28 @@ final class NameComparator {
     for (int i = 0; i < s.size(); i++) {
       usedS[i] = assignment[i] >= 0;
     }
+    int compoundS = personal ? compoundStart(s) : s.size();
+    int compoundC = personal ? compoundStart(c) : c.size();
     for (int j = 0; j < c.size(); j++) {
-      if (!usedC[j]) {
+      if (usedC[j]) {
+        continue;
+      }
+      if (j >= compoundC) {
+        reasons.add(ReasonCode.COMPOUND_SURNAME_PARTIAL);
+        ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
+      } else {
         boolean middle = personal && c.size() > 2 && j > 0 && j < c.size() - 1;
         reasons.add(middle ? ReasonCode.MIDDLE_NAME_OMITTED : ReasonCode.TOKENS_UNMATCHED);
       }
     }
     for (int i = 0; i < s.size(); i++) {
-      if (!usedS[i]) {
+      if (usedS[i]) {
+        continue;
+      }
+      if (i >= compoundS) {
+        reasons.add(ReasonCode.COMPOUND_SURNAME_PARTIAL);
+        ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
+      } else {
         reasons.add(ReasonCode.TOKENS_UNMATCHED);
       }
     }
@@ -142,7 +228,7 @@ final class NameComparator {
     if (submitted.honorificStripped() || registered.honorificStripped()) {
       reasons.add(ReasonCode.TITLE_STRIPPED);
     }
-    ceiling = MatchOutcome.weaker(ceiling, legalFormEffect(submitted, registered, reasons));
+    legalFormEffect(submitted, registered, reasons);
 
     double total = 0.0;
     for (double w : ws) {
@@ -155,25 +241,24 @@ final class NameComparator {
     return new Result(score, ceiling, reasons);
   }
 
-  private static MatchOutcome legalFormEffect(
+  /**
+   * Records how the legal forms relate. Any cap for a mismatch is applied by the matcher, because
+   * it is configurable.
+   */
+  private static void legalFormEffect(
       ParsedName submitted, ParsedName registered, EnumSet<ReasonCode> reasons) {
     String a = submitted.legalForm();
     String b = registered.legalForm();
     if (a == null && b == null) {
-      return MatchOutcome.MATCH;
+      return;
     }
     if (a == null || b == null) {
       reasons.add(ReasonCode.SUFFIX_NORMALIZED);
-      return MatchOutcome.MATCH;
-    }
-    if (!a.equals(b)) {
+    } else if (!a.equals(b)) {
       reasons.add(ReasonCode.LEGAL_FORM_MISMATCH);
-      return MatchOutcome.CLOSE_MATCH;
-    }
-    if (!submitted.legalFormText().equals(registered.legalFormText())) {
+    } else if (!submitted.legalFormText().equals(registered.legalFormText())) {
       reasons.add(ReasonCode.SUFFIX_NORMALIZED);
     }
-    return MatchOutcome.MATCH;
   }
 
   /**
@@ -193,8 +278,12 @@ final class NameComparator {
   }
 
   /** Surname-like last word weighs most, first name next, middle names least. */
-  private static double[] weights(int n, boolean personal) {
+  private static double[] weights(List<Token> tokens, boolean personal) {
+    int n = tokens.size();
     double[] w = new double[n];
+    if (n == 0) {
+      return w;
+    }
     if (!personal) {
       Arrays.fill(w, 1.0);
     } else if (n == 1) {
@@ -203,41 +292,62 @@ final class NameComparator {
       Arrays.fill(w, MIDDLE_WEIGHT);
       w[0] = FIRST_WEIGHT;
       w[n - 1] = SURNAME_WEIGHT;
+      // Every part of a double-barrelled surname weighs the same, so dropping either half is
+      // penalised alike.
+      for (int k = compoundStart(tokens); k < n; k++) {
+        w[k] = COMPOUND_PART_WEIGHT;
+      }
     }
     return w;
   }
 
+  /**
+   * Index where the trailing hyphenated group of a personal name starts (Smith-Jones), or the token
+   * count when the last word is not hyphenated. Such a group is a double-barrelled surname.
+   */
+  private static int compoundStart(List<Token> tokens) {
+    int n = tokens.size();
+    int g = n - 1;
+    while (g > 0 && tokens.get(g).joinedToPrevious()) {
+      g--;
+    }
+    return n - g > 1 ? g : n;
+  }
+
   private static TokenMatch tokenMatch(Token a, Token b, boolean personal, RulePack p) {
     if (a.norm().equals(b.norm())) {
-      return new TokenMatch(Kind.EXACT, 1.0);
+      return EXACT;
     }
     if (a.canon().equals(b.canon())) {
-      return new TokenMatch(Kind.ABBREVIATION, 1.0);
+      return ABBREVIATION;
     }
     if (a.skel().equals(b.skel())) {
-      return new TokenMatch(Kind.HOMOGLYPH, 0.0);
+      return HOMOGLYPH;
     }
     String x = a.norm();
     String y = b.norm();
     if (personal) {
       if ((x.length() == 1 && y.length() > 1 && y.startsWith(x))
           || (y.length() == 1 && x.length() > 1 && x.startsWith(y))) {
-        return new TokenMatch(Kind.INITIAL, INITIAL_VALUE);
+        return INITIAL;
       }
       if (p.sharesNicknameGroup(x, y)) {
-        return new TokenMatch(Kind.NICKNAME, NICKNAME_VALUE);
+        return NICKNAME;
       }
     }
     int longest = Math.max(x.length(), y.length());
-    int distance = EditDistance.distance(x, y);
+    int distance = EditDistance.distance(x, y, 2);
     if (distance == 1 && longest >= 4) {
-      return new TokenMatch(Kind.EDIT1, EDIT1_VALUE);
+      return EDIT1;
     }
     if (distance == 2 && longest >= 8) {
-      return new TokenMatch(Kind.EDIT2, EDIT2_VALUE);
+      return EDIT2;
     }
-    if (longest >= 6 && JaroWinkler.similarity(x, y) >= SIMILAR_MIN_JW) {
-      return new TokenMatch(Kind.SIMILAR, SIMILAR_VALUE);
+    int shortest = Math.min(x.length(), y.length());
+    if (longest >= 6
+        && shortest * 100 >= longest * SIMILAR_LENGTH_RATIO_PERCENT
+        && JaroWinkler.similarity(x, y) >= SIMILAR_MIN_JW) {
+      return SIMILAR;
     }
     return NO_MATCH;
   }
@@ -247,7 +357,7 @@ final class NameComparator {
    * search for typical names, greedy fallback for unusually long ones. Returns, per submitted word,
    * the registered index or -1.
    */
-  private static int[] assign(double[][] gain, int n, int m) {
+  private static int[] assign(double[] gain, int n, int m) {
     int[] result = new int[n];
     Arrays.fill(result, -1);
     if (n == 0 || m == 0) {
@@ -261,17 +371,17 @@ final class NameComparator {
     return result;
   }
 
-  private static void greedy(double[][] gain, int n, int m, int[] result) {
+  private static void greedy(double[] gain, int n, int m, int[] result) {
     List<int[]> pairs = new ArrayList<>();
     for (int i = 0; i < n; i++) {
       for (int j = 0; j < m; j++) {
-        if (gain[i][j] > 0) {
+        if (gain[i * m + j] > 0) {
           pairs.add(new int[] {i, j});
         }
       }
     }
     pairs.sort(
-        Comparator.<int[]>comparingDouble(pair -> -gain[pair[0]][pair[1]])
+        Comparator.<int[]>comparingDouble(pair -> -gain[pair[0] * m + pair[1]])
             .thenComparingInt(pair -> pair[0])
             .thenComparingInt(pair -> pair[1]));
     boolean[] usedC = new boolean[m];
@@ -285,12 +395,12 @@ final class NameComparator {
 
   /** Dynamic programme over submitted index and a bitmask of used registered words. */
   private static final class ExactSolver {
-    private final double[][] gain;
+    private final double[] gain;
     private final int n;
     private final int m;
     private final double[] memo;
 
-    ExactSolver(double[][] gain, int n, int m) {
+    ExactSolver(double[] gain, int n, int m) {
       this.gain = gain;
       this.n = n;
       this.m = m;
@@ -308,8 +418,8 @@ final class NameComparator {
       }
       double best = best(i + 1, mask);
       for (int j = 0; j < m; j++) {
-        if ((mask & (1 << j)) == 0 && gain[i][j] > 0) {
-          best = Math.max(best, gain[i][j] + best(i + 1, mask | (1 << j)));
+        if ((mask & (1 << j)) == 0 && gain[i * m + j] > 0) {
+          best = Math.max(best, gain[i * m + j] + best(i + 1, mask | (1 << j)));
         }
       }
       memo[key] = best;
@@ -324,8 +434,8 @@ final class NameComparator {
         if (best(i + 1, mask) < target) {
           for (int j = 0; j < m && chosen < 0; j++) {
             if ((mask & (1 << j)) == 0
-                && gain[i][j] > 0
-                && Math.abs(gain[i][j] + best(i + 1, mask | (1 << j)) - target) < 1e-12) {
+                && gain[i * m + j] > 0
+                && Math.abs(gain[i * m + j] + best(i + 1, mask | (1 << j)) - target) < 1e-12) {
               chosen = j;
             }
           }
