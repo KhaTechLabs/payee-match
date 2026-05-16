@@ -127,6 +127,15 @@ public final class AccuracyReport {
     return sameTotal() == 0 ? 0.0 : 1.0 - (double) clean / sameTotal();
   }
 
+  /**
+   * Share of different-entity pairs returned as CLOSE_MATCH. A close match can disclose the
+   * registered name, so this is the rate at which a wrong account may reveal who owns it.
+   */
+  public double falseClose() {
+    Stats s = exp(Expectation.NEVER_MATCH);
+    return s.total() == 0 ? 0.0 : s.rate(s.close());
+  }
+
   /** Share of spoof pairs that were not NO_MATCH. */
   public double spoofLeak() {
     Stats s = exp(Expectation.NO_MATCH_REQUIRED);
@@ -158,6 +167,7 @@ public final class AccuracyReport {
     p.setProperty("far", fmt(far()));
     p.setProperty("frr", fmt(frr()));
     p.setProperty("friction", fmt(friction()));
+    p.setProperty("falseClose", fmt(falseClose()));
     for (Map.Entry<String, Stats> e : byCategory.entrySet()) {
       p.setProperty("bad." + e.getKey(), fmt(e.getValue().rate(e.getValue().failures())));
     }
@@ -191,6 +201,9 @@ public final class AccuracyReport {
     sb.append("| False rejection (FRR) | ").append(pct(frr())).append(" |\n");
     sb.append("| Friction (same entity, not clean MATCH) | ")
         .append(pct(friction()))
+        .append(" |\n");
+    sb.append("| False close (different entity returned CLOSE_MATCH) | ")
+        .append(pct(falseClose()))
         .append(" |\n");
     sb.append("| Spoof leak (spoof not NO_MATCH) | ").append(pct(spoofLeak())).append(" |\n");
     sb.append("| Trivial miss (trivial diff not MATCH) | ")

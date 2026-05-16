@@ -42,6 +42,7 @@ From those the report derives:
 |---|---|---|
 | **FAR** (false acceptance) | share of `NEVER_MATCH` and spoof pairs returned as `MATCH` | < 0.1% |
 | **FRR** (false rejection) | share of same-entity pairs returned as `NO_MATCH` | < 1.5% |
+| **False close** | share of `NEVER_MATCH` pairs returned as `CLOSE_MATCH` (a close match can disclose the registered name) | reported only |
 | **Spoof leak** | share of spoof pairs not returned as `NO_MATCH` | 0% |
 | **Trivial miss** | share of trivial-difference pairs not returned as `MATCH` | < 1% |
 | **Friction** | share of same-entity pairs that were not a clean `MATCH` (a warning or a rejection) | reported only |
@@ -102,6 +103,7 @@ Options:
 | `--type labelled` \| `unknown` | Use each pair's own account type (default), or force `UNKNOWN` for every pair |
 | `--out DIR` | Where the Markdown report is written; default `target/accuracy` |
 | `--examples` | Include names and failure samples in the report. **Off by default**, see [Privacy](#privacy-with-real-data) |
+| `--sweep` | Also print a match-threshold and a close-threshold sweep (FAR, FRR, false close, friction) |
 | `--gates` | Exit with status 1 if any gate fails, so CI can stop on it |
 
 The CLI applies the default gates without a baseline. Once the engine is published, use its jars
@@ -209,8 +211,8 @@ List<String> problems = Gates.defaults().check(report, null);
 ```
 
 Use your own limits with `new Gates(maxFar, maxFrr, maxSpoofLeak, maxTrivialMiss, maxOriginFrrGap,
-regressionTolerance)`. Set `maxOriginFrrGap` to a number such as `0.02` to enforce the fairness
-check; the default `Double.POSITIVE_INFINITY` only reports it.
+regressionTolerance, maxFalseClose)`. Set `maxOriginFrrGap` or `maxFalseClose` to a number such as `0.02` to enforce the fairness
+or false-close check; the default `Double.POSITIVE_INFINITY` only reports them.
 
 ## Tuning thresholds
 
