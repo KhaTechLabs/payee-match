@@ -14,11 +14,57 @@
   <name>payee-match-bench</name>
   <description>JMH and load benchmarks (not published)</description>
 
+  <properties>
+    <jmh.version>1.37</jmh.version>
+    <!-- JMH generates harness code that trips ThreadPriorityCheck; every other check stays on. -->
+    <errorprone.flags>-Xep:ThreadPriorityCheck:OFF</errorprone.flags>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>com.khalabs</groupId>
       <artifactId>payee-match-core</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-testkit</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-rules-uk</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.openjdk.jmh</groupId>
+      <artifactId>jmh-core</artifactId>
+      <version>${jmh.version}</version>
+    </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <annotationProcessorPaths combine.children="append">
+            <path>
+              <groupId>org.openjdk.jmh</groupId>
+              <artifactId>jmh-generator-annprocess</artifactId>
+              <version>${jmh.version}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <configuration>
+          <excludes>**/jmh_generated/**</excludes>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>
