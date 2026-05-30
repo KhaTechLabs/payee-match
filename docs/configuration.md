@@ -1,0 +1,66 @@
+# Configuration guide
+
+Everything that changes how names are judged is set in one immutable `MatchConfig`. Build it once,
+hand it to the matcher and share the matcher between threads. Each `with...` method returns a
+modified copy.
+
+```java
+MatchConfig config =
+    MatchConfig.defaults()
+        .withThresholds(0.92, 0.78)
+        .withLegalFormMismatch(MatchOutcome.NO_MATCH)
+        .withUnmatchedBusinessWords(MatchOutcome.CLOSE_MATCH)
+        .withDisclosurePolicy(new DisclosurePolicy(false, false))
+        .withSingleJointHolderCanMatch(false);
+
+PayeeMatcher matcher =
+    PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).config(config).build();
+
+MatchResult result =
+    matcher.evaluate(MatchRequest.of("Acme Ltd", "Acme PLC", AccountType.BUSINESS, "GB"));
+```
+
+## Settings
+
+| Setting | Method | Default | What it does |
+|---|---|---|---|
+| Match threshold | `withThresholds(match, close)` | 0.92 | Score at or above this gives `MATCH`. |
+| Close-match threshold | `withThresholds(match, close)` | 0.78 | Score at or above this (and below the match threshold) gives `CLOSE_MATCH`; below it, `NO_MATCH`. Must satisfy `0 < close < match <= 1`. |
+| Legal form mismatch | `withLegalFormMismatch(outcome)` | `CLOSE_MATCH` | Best outcome when both business names carry a legal form and the forms differ (`Ltd` vs `PLC`). `NO_MATCH` rejects them; `MATCH` ignores the difference. A legal form on only one side is not a mismatch. |
+| Unmatched business words | `withUnmatchedBusinessWords(outcome)` | `MATCH` | Best outcome when a business name has a word the other lacks (`Quantum Construction Verification` vs `Quantum Construction`). `MATCH` means the score alone decides. `CLOSE_MATCH` or `NO_MATCH` caps any such pair. Has no effect on personal names. |
+| Disclosure | `withDisclosurePolicy(policy)` | disclose on close match, personal and business | Whether the registered name is returned on a `CLOSE_MATCH`. See below. |
+| Single joint holder | `withSingleJointHolderCanMatch(bool)` | `true` | When `false`, matching only one holder of a joint account gives at most `CLOSE_MATCH`. |
+| Trading name | constructor argument `tradingNameCanMatch` | `false` | When `true`, matching a trading name can give `MATCH`; otherwise at most `CLOSE_MATCH`. |
+| Request limits | `withLimits(new MatchLimits(chars, words, listSize))` | 256 / 32 / 8 | Requests above a limit throw `RequestLimitExceededException` before any matching. |
+
+Caps and thresholds work together: a cap lowers the outcome and the returned score is clamped just
+below the threshold of the outcome it ended at, so score and outcome never disagree.
+
+## Disclosure of the registered name
+
+```java
+DisclosurePolicy.defaults();                 // disclose on close match, both account types
+DisclosurePolicy.never();                    // never disclose
+new DisclosurePolicy(true, false);           // personal yes, business no
+```
+
+The name is only ever returned on `CLOSE_MATCH`, never on `MATCH` or `NO_MATCH`. Whether disclosure
+is allowed is a legal and scheme decision for the adopting institution; get data-protection advice
+before enabling it. If you disclose nothing, `MatchResult.matchedName()` is empty.
+
+## Account types
+
+`MatchRequest.of(submitted, registered, accountType, country)` takes `PERSONAL`, `BUSINESS` or
+`UNKNOWN`. `UNKNOWN` (also used when the type is `null`) treats the account as a business if either
+name has a legal form and otherwise keeps the better of the personal and business results.
+
+## Rule packs
+
+`RulePack.classpath("uk")` loads UK honorifics, legal forms, nicknames and abbreviations. A country
+without a registered pack uses the generic pack (normalisation and scoring only). Register several
+packs with repeated `.rulePack(...)` calls; the request's country picks one.
+
+## Calibrating
+
+Run the testkit on your own labelled data to see the effect of any setting before using it; see the
+[testkit README](../payee-match-testkit/README.md), including its `--sweep` option.
