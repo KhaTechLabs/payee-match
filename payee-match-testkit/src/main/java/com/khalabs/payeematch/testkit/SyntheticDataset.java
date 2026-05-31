@@ -20,8 +20,8 @@ public final class SyntheticDataset implements PairDataset {
 
   private static final String SOURCE = "synthetic";
   private static final String BUSINESS_ORIGIN = "BUSINESS";
-  private static final String CYRILLIC_A = "а";
-  private static final String CYRILLIC_E = "е";
+  private static final String CYRILLIC_A = String.valueOf((char) 0x430);
+  private static final String CYRILLIC_E = String.valueOf((char) 0x435);
   private static final String[] HONORIFICS = {"Mr", "Mrs", "Ms", "Miss", "Dr", "Prof"};
   private static final String[] LEGAL_FORMS = {"Ltd", "Limited", "PLC", "LLP"};
   private static final String[] STUFFING = {"Security Team", "Support", "Verification", "Refunds"};
@@ -145,7 +145,7 @@ public final class SyntheticDataset implements PairDataset {
     Expectation expectation;
     if (roll < 0.40) {
       expectation = Expectation.MATCH_REQUIRED;
-      switch (r.nextInt(5)) {
+      switch (r.nextInt(6)) {
         case 0 -> {
           submitted = registered.toUpperCase(Locale.ROOT);
           category = "case";
@@ -162,6 +162,13 @@ public final class SyntheticDataset implements PairDataset {
           submitted = pick(List.of(HONORIFICS), r) + " " + registered;
           category = "honorific";
         }
+        case 4 -> {
+          if (!p.surname().contains("-")) {
+            return null;
+          }
+          submitted = registered.replace('-', ' ');
+          category = "hyphen-as-space";
+        }
         default -> {
           submitted = stripAccents(registered);
           category = "diacritics";
@@ -172,7 +179,7 @@ public final class SyntheticDataset implements PairDataset {
       }
     } else if (roll < 0.65) {
       expectation = Expectation.MATCH_OR_CLOSE;
-      switch (r.nextInt(6)) {
+      switch (r.nextInt(7)) {
         case 0 -> {
           String typo = typo(p.surname(), r);
           if (typo == null) {
@@ -207,6 +214,16 @@ public final class SyntheticDataset implements PairDataset {
           }
           submitted = nick + " " + p.surname();
           category = "nickname";
+        }
+        case 6 -> {
+          if (!p.surname().contains("-")) {
+            return null;
+          }
+          int dash = p.surname().indexOf('-');
+          String half =
+              r.nextBoolean() ? p.surname().substring(0, dash) : p.surname().substring(dash + 1);
+          submitted = p.given() + " " + half;
+          category = "compound-partial";
         }
         default -> {
           if (r.nextBoolean()) {
@@ -453,10 +470,10 @@ public final class SyntheticDataset implements PairDataset {
     String stripped =
         decomposed
             .replaceAll("\\p{M}", "")
-            .replace('ł', 'l')
-            .replace('Ł', 'L')
-            .replace('ø', 'o')
-            .replace('Ø', 'O');
+            .replace((char) 0x142, 'l')
+            .replace((char) 0x141, 'L')
+            .replace((char) 0xf8, 'o')
+            .replace((char) 0xd8, 'O');
     return stripped.equals(s) ? null : stripped;
   }
 
