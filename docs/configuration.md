@@ -60,6 +60,50 @@ name has a legal form and otherwise keeps the better of the personal and busines
 without a registered pack uses the generic pack (normalisation and scoring only). Register several
 packs with repeated `.rulePack(...)` calls; the request's country picks one.
 
+## Adding and removing rules
+
+To change a few rules, create your own pack that extends `uk` and lists only the differences. Put
+the files on your application's classpath, for example under `src/main/resources`:
+
+```
+payeematch/rules/acme-uk/
+├── pack.properties          required
+├── nicknames.csv            entries to add
+└── nicknames.remove.csv     entries of the parent to drop
+```
+
+`pack.properties`:
+
+```properties
+extends=uk
+version=1
+# countries=GB   (optional: inherited from the parent)
+```
+
+```java
+PayeeMatcher matcher =
+    PayeeMatcher.builder().rulePack(RulePack.classpath("acme-uk")).build();
+```
+
+Every rule file of a pack can be added to, and has a matching removal file: `nicknames`,
+`abbreviations` and `legal-forms` (`.csv`), and `honorifics`, `noise-words` and `trading-markers`
+(`.txt`).
+
+- **CSV lines** are `canonical,variant,...`. An added line with an existing first word extends that
+  group. A removal line such as `robert,bert` drops one variant; `william` alone drops the group.
+- **Order:** the parent's entries, then your removals, then your additions. To remap an
+  abbreviation or legal form, remove it and add it again.
+- **Errors at load time:** removing an entry that does not exist, or giving one abbreviation or
+  legal form two meanings, throws `IllegalArgumentException`. A removal can therefore fail after a
+  library upgrade that changes the parent.
+- **Misspelled file names are ignored**, so test that each change has the effect you expect.
+- **Single words only** for nicknames and abbreviations.
+- **Versions:** results record both, for example `acme-uk@1+uk@0.1.0`. Raise your `version` with
+  every change.
+
+Each added nickname or abbreviation lets more name pairs through, so check the effect on your own
+labelled data.
+
 ## Calibrating
 
 Run the testkit on your own labelled data to see the effect of any setting before using it; see the
