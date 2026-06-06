@@ -11,6 +11,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,6 +29,10 @@ import java.util.regex.Pattern;
  * noise-words.txt}, {@code trading-markers.txt} (one entry per line), {@code legal-forms.csv}
  * (canonical,variant,...), {@code nicknames.csv} and {@code abbreviations.csv}
  * (canonical,variant,...). Lines starting with {@code #} are comments.
+ *
+ * <p>A pack may set {@code extends=<id>} in {@code pack.properties} to build on another pack. It
+ * then lists only its own entries, plus optional removal files named like {@code
+ * nicknames.remove.csv} or {@code honorifics.remove.txt}.
  *
  * @author Navjyot Joshi
  */
@@ -80,58 +86,31 @@ public final class RulePack {
     return classpath(id, cl != null ? cl : RulePack.class.getClassLoader());
   }
 
-  /** Loads a pack from the given class loader. */
+  /**
+   * Loads a pack from the given class loader. A pack that names a parent in {@code extends} starts
+   * from the parent's entries, drops the ones listed in its {@code .remove} files, then adds its
+   * own.
+   *
+   * @throws IllegalArgumentException if a pack is missing, packs extend each other in a circle, a
+   *     removal names an entry that does not exist, or an entry is ambiguous after merging
+   */
   public static RulePack classpath(String id, ClassLoader loader) {
-    String dir = BASE + id + "/";
-    Properties props = new Properties();
-    try (InputStream in = loader.getResourceAsStream(dir + "pack.properties")) {
-      if (in == null) {
-        throw new IllegalArgumentException("Rule pack not found on classpath: " + id);
-      }
-      props.load(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-    String version = props.getProperty("version", "0");
-    Set<String> countries = new HashSet<>();
-    for (String c : columns(props.getProperty("countries", ""))) {
-      if (!c.isBlank()) {
-        countries.add(c.trim().toUpperCase(Locale.ROOT));
-      }
-    }
-
-    Set<String> honorifics = new HashSet<>();
-    for (String line : lines(loader, dir + "honorifics.txt")) {
-      honorifics.addAll(TextNormalizer.normalizedTokens(line));
-    }
-    Set<String> noise = new HashSet<>();
-    for (String line : lines(loader, dir + "noise-words.txt")) {
-      noise.addAll(TextNormalizer.normalizedTokens(line));
-    }
+    Data data = new Data();
+    read(id, loader, data, new LinkedHashSet<>());
 
     List<LegalForm> forms = new ArrayList<>();
-    for (String line : lines(loader, dir + "legal-forms.csv")) {
-      List<String> cols = columns(line);
-      String canonical = cols.get(0);
-      for (String variant : cols) {
-        List<String> tokens = TextNormalizer.normalizedTokens(variant);
-        if (!tokens.isEmpty()) {
-          forms.add(new LegalForm(canonical, List.copyOf(tokens)));
-        }
-      }
-    }
+    flatten(data.legalForms, "legal form")
+        .forEach(
+            (variant, canonical) ->
+                forms.add(new LegalForm(canonical, List.of(variant.split(" ")))));
     forms.sort(Comparator.comparingInt((LegalForm f) -> f.tokens().size()).reversed());
 
-    Map<String, Set<String>> nicknames = overlappingGroups(lines(loader, dir + "nicknames.csv"));
-    Map<String, String> abbreviations =
-        groups(lines(loader, dir + "abbreviations.csv"), "abbreviations");
-
     StringBuilder alt = new StringBuilder();
-    for (String marker : lines(loader, dir + "trading-markers.txt")) {
+    for (String marker : data.tradingMarkers) {
       if (alt.length() > 0) {
         alt.append('|');
       }
-      alt.append(Pattern.quote(marker.trim()));
+      alt.append(Pattern.quote(marker));
     }
     Pattern trading =
         alt.length() == 0
@@ -142,14 +121,137 @@ public final class RulePack {
 
     return new RulePack(
         id,
-        version,
-        Collections.unmodifiableSet(countries),
-        Collections.unmodifiableSet(honorifics),
-        Collections.unmodifiableSet(noise),
+        String.join("+", data.versions),
+        Collections.unmodifiableSet(data.countries),
+        Collections.unmodifiableSet(data.honorifics),
+        Collections.unmodifiableSet(data.noiseWords),
         List.copyOf(forms),
-        Map.copyOf(nicknames),
-        Collections.unmodifiableMap(abbreviations),
+        Map.copyOf(overlapping(data.nicknames)),
+        Collections.unmodifiableMap(flatten(data.abbreviations, "abbreviation")),
         trading);
+  }
+
+  /** Entries collected across a pack and its parents. Groups map a canonical to its variants. */
+  private static final class Data {
+    // The loaded pack's version first, then each parent as id@version.
+    final List<String> versions = new ArrayList<>();
+    final Set<String> countries = new HashSet<>();
+    final Set<String> honorifics = new HashSet<>();
+    final Set<String> noiseWords = new HashSet<>();
+    final Set<String> tradingMarkers = new LinkedHashSet<>();
+    final Map<String, Set<String>> legalForms = new LinkedHashMap<>();
+    final Map<String, Set<String>> nicknames = new LinkedHashMap<>();
+    final Map<String, Set<String>> abbreviations = new LinkedHashMap<>();
+  }
+
+  private static void read(String id, ClassLoader loader, Data data, Set<String> seen) {
+    if (!seen.add(id)) {
+      throw new IllegalArgumentException("Rule packs extend each other in a circle: " + seen);
+    }
+    String dir = BASE + id + "/";
+    Properties props = new Properties();
+    try (InputStream in = loader.getResourceAsStream(dir + "pack.properties")) {
+      if (in == null) {
+        throw new IllegalArgumentException("Rule pack not found on classpath: " + id);
+      }
+      props.load(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+
+    // The parent is read first so that this pack's removals and additions apply on top of it.
+    String parent = props.getProperty("extends", "").strip();
+    if (!parent.isEmpty()) {
+      read(parent, loader, data, seen);
+    }
+    String version = props.getProperty("version", "0").strip();
+    // The requested id is prefixed later, so that the result reads acme@1+uk@0.1.0.
+    data.versions.add(0, seen.iterator().next().equals(id) ? version : id + "@" + version);
+    // A pack that declares no countries keeps its parent's.
+    List<String> declared = columns(props.getProperty("countries", ""));
+    if (!declared.isEmpty()) {
+      data.countries.clear();
+      declared.forEach(c -> data.countries.add(c.toUpperCase(Locale.ROOT)));
+    }
+
+    mergeWords(data.honorifics, loader, dir + "honorifics");
+    mergeWords(data.noiseWords, loader, dir + "noise-words");
+    mergeMarkers(data.tradingMarkers, loader, dir + "trading-markers");
+    mergeGroups(data.legalForms, loader, dir + "legal-forms");
+    mergeGroups(data.nicknames, loader, dir + "nicknames");
+    mergeGroups(data.abbreviations, loader, dir + "abbreviations");
+  }
+
+  private static void mergeWords(Set<String> words, ClassLoader loader, String path) {
+    for (String line : lines(loader, path + ".remove.txt")) {
+      for (String word : TextNormalizer.normalizedTokens(line)) {
+        if (!words.remove(word)) {
+          throw unknownRemoval(path + ".remove.txt", word);
+        }
+      }
+    }
+    for (String line : lines(loader, path + ".txt")) {
+      words.addAll(TextNormalizer.normalizedTokens(line));
+    }
+  }
+
+  private static void mergeMarkers(Set<String> markers, ClassLoader loader, String path) {
+    for (String line : lines(loader, path + ".remove.txt")) {
+      if (!markers.remove(line.toLowerCase(Locale.ROOT))) {
+        throw unknownRemoval(path + ".remove.txt", line);
+      }
+    }
+    for (String line : lines(loader, path + ".txt")) {
+      markers.add(line.toLowerCase(Locale.ROOT));
+    }
+  }
+
+  /**
+   * Applies one group file and its removals. A removal line naming only the canonical drops the
+   * whole group; otherwise it drops the listed variants from that group.
+   */
+  private static void mergeGroups(
+      Map<String, Set<String>> groups, ClassLoader loader, String path) {
+    String removals = path + ".remove.csv";
+    for (String line : lines(loader, removals)) {
+      List<String> cols = normalizedColumns(line);
+      String canonical = cols.get(0);
+      Set<String> variants = groups.get(canonical);
+      if (variants == null) {
+        throw unknownRemoval(removals, canonical);
+      }
+      if (cols.size() == 1) {
+        groups.remove(canonical);
+        continue;
+      }
+      for (String variant : cols.subList(1, cols.size())) {
+        if (!variants.remove(variant)) {
+          throw unknownRemoval(removals, canonical + "," + variant);
+        }
+      }
+    }
+    for (String line : lines(loader, path + ".csv")) {
+      List<String> cols = normalizedColumns(line);
+      groups.computeIfAbsent(cols.get(0), k -> new LinkedHashSet<>()).addAll(cols);
+    }
+  }
+
+  private static IllegalArgumentException unknownRemoval(String file, String entry) {
+    return new IllegalArgumentException(file + " removes an entry that does not exist: " + entry);
+  }
+
+  private static List<String> normalizedColumns(String line) {
+    List<String> out = new ArrayList<>();
+    for (String col : columns(line)) {
+      String normalized = String.join(" ", TextNormalizer.normalizedTokens(col));
+      if (!normalized.isEmpty()) {
+        out.add(normalized);
+      }
+    }
+    if (out.isEmpty()) {
+      throw new IllegalArgumentException("Rule line has no words: " + line);
+    }
+    return out;
   }
 
   private static List<String> lines(ClassLoader loader, String path) {
@@ -193,34 +295,34 @@ public final class RulePack {
    * Builds variant to groups map for nicknames. A short form may legitimately belong to several
    * formal names (Harry is Henry and Harold), so overlap is allowed.
    */
-  private static Map<String, Set<String>> overlappingGroups(List<String> lines) {
+  private static Map<String, Set<String>> overlapping(Map<String, Set<String>> groups) {
     Map<String, Set<String>> map = new HashMap<>();
-    for (String line : lines) {
-      List<String> cols = columns(line);
-      String group = String.join(" ", TextNormalizer.normalizedTokens(cols.get(0)));
-      for (String variant : cols) {
-        String key = String.join(" ", TextNormalizer.normalizedTokens(variant));
-        map.computeIfAbsent(key, k -> new HashSet<>()).add(group);
-      }
-    }
+    groups.forEach(
+        (canonical, variants) ->
+            variants.forEach(v -> map.computeIfAbsent(v, k -> new HashSet<>()).add(canonical)));
     return map;
   }
 
   /** Builds variant to canonical map; a variant claimed by two canonicals is a pack error. */
-  private static Map<String, String> groups(List<String> lines, String what) {
-    Map<String, String> map = new HashMap<>();
-    for (String line : lines) {
-      List<String> cols = columns(line);
-      String canonical = String.join(" ", TextNormalizer.normalizedTokens(cols.get(0)));
-      for (String variant : cols) {
-        String key = String.join(" ", TextNormalizer.normalizedTokens(variant));
-        String previous = map.put(key, canonical);
-        if (previous != null && !previous.equals(canonical)) {
-          throw new IllegalArgumentException(
-              "Ambiguous " + what + " entry '" + key + "': " + previous + " vs " + canonical);
-        }
-      }
-    }
+  private static Map<String, String> flatten(Map<String, Set<String>> groups, String what) {
+    Map<String, String> map = new LinkedHashMap<>();
+    groups.forEach(
+        (canonical, variants) -> {
+          for (String variant : variants) {
+            String previous = map.put(variant, canonical);
+            if (previous != null && !previous.equals(canonical)) {
+              throw new IllegalArgumentException(
+                  "Ambiguous "
+                      + what
+                      + " entry '"
+                      + variant
+                      + "': "
+                      + previous
+                      + " vs "
+                      + canonical);
+            }
+          }
+        });
     return map;
   }
 
@@ -229,7 +331,7 @@ public final class RulePack {
     return id;
   }
 
-  /** Pack version. */
+  /** Pack version; for an extending pack it also names each parent, as in {@code 1+uk@0.1.0}. */
   public String version() {
     return version;
   }

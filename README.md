@@ -54,9 +54,43 @@ result.matchedName(); // Optional[Robert Taylor]
 By default the registered name is returned on a `CLOSE_MATCH`. Check that this is allowed for
 you, or turn it off with a `DisclosurePolicy`.
 
+## Your own rules
+
+Extend the UK rules instead of copying them. Add a pack to your application that lists only your
+differences, under `src/main/resources/payeematch/rules/acme-uk/`:
+
+`pack.properties`
+
+```properties
+extends=uk
+version=1
+```
+
+`nicknames.csv` (entries to add)
+
+```
+margaret,madge
+```
+
+`nicknames.remove.csv` (UK entries to drop)
+
+```
+robert,bert
+```
+
+Then load your pack in place of `uk`:
+
+```java
+PayeeMatcher matcher =
+    PayeeMatcher.builder().rulePack(RulePack.classpath("acme-uk")).build();
+```
+
+See [adding and removing rules](docs/configuration.md#adding-and-removing-rules) for every file
+that can be extended and the errors to expect.
+
 ## Documentation
 
-- [Configuration guide](docs/configuration.md): thresholds, policies, disclosure and limits
+- [Configuration guide](docs/configuration.md): thresholds, policies, disclosure, limits and rules
 - [Outcomes and reason codes](docs/reason-codes.md)
 - [Testkit](payee-match-testkit/README.md): measure accuracy on your own labelled data
 
