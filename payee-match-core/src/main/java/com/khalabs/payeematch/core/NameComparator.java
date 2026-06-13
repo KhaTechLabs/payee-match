@@ -112,7 +112,7 @@ final class NameComparator {
         name.honorificStripped(),
         name.legalForm(),
         name.legalFormText(),
-        name.homoglyphSuspect());
+        name.lookalikeWords());
   }
 
   private static Result compareTokens(
@@ -220,7 +220,9 @@ final class NameComparator {
       }
     }
 
-    if (submitted.homoglyphSuspect() || registered.homoglyphSuspect() || homoglyphPresent(s, c)) {
+    if (disguised(submitted, registered)
+        || disguised(registered, submitted)
+        || homoglyphPresent(s, c)) {
       reasons.add(ReasonCode.HOMOGLYPH_PENALTY);
       ceiling = MatchOutcome.NO_MATCH;
     }
@@ -262,16 +264,49 @@ final class NameComparator {
   }
 
   /**
+   * Whether a word of {@code name} was only recognised as a legal form, honorific or noise word
+   * through lookalike characters, and the other name does not contain that same word. "Kelvin Ip"
+   * against itself is genuine although "Ip" looks like the legal form "LP"; "Acme Ip" against "Acme
+   * LP" is a disguise.
+   */
+  private static boolean disguised(ParsedName name, ParsedName other) {
+    for (String word : name.lookalikeWords()) {
+      boolean shared = other.lookalikeWords().contains(word);
+      for (Token t : other.tokens()) {
+        shared |= t.lower().equals(word);
+      }
+      if (!shared) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Whether any submitted word looks identical to a registered word without being equal. Checked
    * over all word pairs, not only unmatched ones: a spoofed word can otherwise be paired with a
-   * different but similar word (Karim, Karam) and escape notice.
+   * different but similar word (Karim, Karam) and escape notice. A word with an exact twin on the
+   * other side is genuine, so it is not compared for lookalikes: otherwise "Iv Lv" against itself
+   * would be flagged, because a capital I is treated as a possible l.
    */
   private static boolean homoglyphPresent(List<Token> s, List<Token> c) {
     for (Token a : s) {
+      if (hasExactTwin(a, c)) {
+        continue;
+      }
       for (Token b : c) {
-        if (!a.norm().equals(b.norm()) && a.skel().equals(b.skel())) {
+        if (!hasExactTwin(b, s) && !a.norm().equals(b.norm()) && a.skel().equals(b.skel())) {
           return true;
         }
+      }
+    }
+    return false;
+  }
+
+  private static boolean hasExactTwin(Token t, List<Token> others) {
+    for (Token o : others) {
+      if (o.norm().equals(t.norm())) {
+        return true;
       }
     }
     return false;

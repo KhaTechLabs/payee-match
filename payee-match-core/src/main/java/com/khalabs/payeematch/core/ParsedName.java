@@ -9,8 +9,9 @@ import java.util.List;
  * @param honorificStripped whether a leading honorific was removed
  * @param legalForm canonical legal form removed from the end, or null
  * @param legalFormText the spelling of that legal form as normalised tokens, or null
- * @param homoglyphSuspect whether a legal form, honorific or noise word was only recognised after
- *     mapping lookalike characters (for example a Cyrillic letter inside "Limited")
+ * @param lookalikeWords lower-case words that were only recognised as a legal form, honorific or
+ *     noise word after mapping lookalike characters (for example a Cyrillic letter inside
+ *     "Limited")
  * @author Navjyot Joshi
  */
 record ParsedName(
@@ -18,4 +19,10 @@ record ParsedName(
     boolean honorificStripped,
     String legalForm,
     String legalFormText,
-    boolean homoglyphSuspect) {}
+    List<String> lookalikeWords) {
+
+  /** Copies the list. */
+  ParsedName {
+    lookalikeWords = List.copyOf(lookalikeWords);
+  }
+}
