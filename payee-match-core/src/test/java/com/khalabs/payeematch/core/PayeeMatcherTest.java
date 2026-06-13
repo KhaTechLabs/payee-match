@@ -239,6 +239,29 @@ class PayeeMatcherTest {
   }
 
   @Test
+  void wordsThatOnlyResembleEachOtherWithinOneNameAreNotASpoof() {
+    // A capital I is treated as a possible l, so "Iv" and "Lv" share a skeleton. Each word also
+    // has an exact twin on the other side, so nothing is spoofed. Found by property testing.
+    MatchResult r = matcher(MatchConfig.defaults()).evaluate(person("Iv Lv", "Iv Lv"));
+    assertEquals(MatchOutcome.MATCH, r.outcome(), r.toString());
+  }
+
+  @Test
+  void wordThatOnlyLooksLikeALegalFormIsGenuineWhenBothNamesHaveIt() {
+    // "Ip" (a surname) looks like the legal form "LP". Found by property testing.
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    for (AccountType type : AccountType.values()) {
+      for (String name : new String[] {"Kelvin Ip", "Wong & Ip"}) {
+        MatchResult r = m.evaluate(MatchRequest.of(name, name, type, "GB"));
+        assertEquals(MatchOutcome.MATCH, r.outcome(), name + " " + type + " " + r);
+      }
+      MatchResult disguised = m.evaluate(MatchRequest.of("Acme Ip", "Acme LP", type, "GB"));
+      assertEquals(MatchOutcome.NO_MATCH, disguised.outcome(), type + " " + disguised);
+      assertTrue(disguised.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY));
+    }
+  }
+
+  @Test
   void lookalikeIsCaughtEvenWhenSimilarWordsPairUpCrosswise() {
     // Karim and Karam are one edit apart, so the aligner pairs the words crosswise and the
     // spoofed word never stays unmatched. The lookalike must still be detected.

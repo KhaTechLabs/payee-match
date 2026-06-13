@@ -25,7 +25,7 @@ final class NameParser {
     }
 
     boolean honorificStripped = false;
-    boolean suspect = false;
+    List<String> lookalikes = new ArrayList<>();
     String legalForm = null;
     String legalFormText = null;
 
@@ -36,7 +36,9 @@ final class NameParser {
         if (!exact && !pack.isHonorific(first.skel())) {
           break;
         }
-        suspect |= !exact;
+        if (!exact) {
+          lookalikes.add(first.lower());
+        }
         tokens.remove(0);
         honorificStripped = true;
       }
@@ -48,7 +50,11 @@ final class NameParser {
         }
         boolean exact = endsWith(tokens, form.tokens(), false);
         if (exact || endsWith(tokens, form.tokens(), true)) {
-          suspect |= !exact;
+          if (!exact) {
+            for (int i = tokens.size() - len; i < tokens.size(); i++) {
+              lookalikes.add(tokens.get(i).lower());
+            }
+          }
           legalForm = form.canonical();
           legalFormText = String.join(" ", form.tokens());
           for (int i = 0; i < len; i++) {
@@ -63,12 +69,14 @@ final class NameParser {
         if (!exact && !pack.isNoiseWord(first.skel())) {
           break;
         }
-        suspect |= !exact;
+        if (!exact) {
+          lookalikes.add(first.lower());
+        }
         tokens.remove(0);
       }
     }
     return new ParsedName(
-        List.copyOf(tokens), honorificStripped, legalForm, legalFormText, suspect);
+        List.copyOf(tokens), honorificStripped, legalForm, legalFormText, lookalikes);
   }
 
   /** Whether the tokens end with the given words, compared by folded form or by skeleton. */
