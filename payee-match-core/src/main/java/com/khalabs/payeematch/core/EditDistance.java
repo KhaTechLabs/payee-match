@@ -59,6 +59,6 @@ final class EditDistance {
       previous = current;
       current = reuse;
     }
-    return previous[m];
+    return Math.min(previous[m], limit + 1);
   }
 }
