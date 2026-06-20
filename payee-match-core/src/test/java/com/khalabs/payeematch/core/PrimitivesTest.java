@@ -51,6 +51,7 @@ class PrimitivesTest {
   @Test
   void skeletonMapsLookalikes() {
     assertEquals(TextNormalizer.skeleton("Barclays"), TextNormalizer.skeleton("BarcIays"));
+    assertEquals("barclays", TextNormalizer.skeleton("BarcIays"));
     assertEquals(
         TextNormalizer.skeleton("paypal"),
         TextNormalizer.skeleton(String.valueOf((char) 0x440) + "aypal"));
