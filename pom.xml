@@ -42,6 +42,9 @@
     <maven.compiler.release>${java.release}</maven.compiler.release>
 
     <junit.version>5.11.4</junit.version>
+    <jqwik.version>1.9.2</jqwik.version>
+    <pitest.version>1.17.4</pitest.version>
+    <pitest-junit5.version>1.2.1</pitest-junit5.version>
     <errorprone.version>2.36.0</errorprone.version>
     <!-- Extra Error Prone flags; modules with generated code (JMH) may set this. -->
     <errorprone.flags></errorprone.flags>
@@ -64,6 +67,11 @@
         <version>${junit.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>net.jqwik</groupId>
+        <artifactId>jqwik</artifactId>
+        <version>${jqwik.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

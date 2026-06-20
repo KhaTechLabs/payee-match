@@ -110,12 +110,12 @@ class RulePackTest {
   @Test
   void chainRecordsEveryVersionAndMayReplaceCountries() throws IOException {
     write("group", "pack.properties", "extends=uk", "version=2");
-    write("unit", "pack.properties", "extends=group", "version=3", "countries=gb,im");
+    write("unit", "pack.properties", "extends=group", "version=3", "countries=im");
 
     RulePack pack = load("unit");
 
     assertEquals("unit@3+group@2+uk@0.1.0", pack.ruleSetVersion());
-    assertEquals(Set.of("GB", "IM"), pack.countries());
+    assertEquals(Set.of("IM"), pack.countries());
   }
 
   @Test
