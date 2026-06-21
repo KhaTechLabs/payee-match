@@ -92,6 +92,7 @@ that can be extended and the errors to expect.
 
 - [Configuration guide](docs/configuration.md): thresholds, policies, disclosure, limits and rules
 - [Outcomes and reason codes](docs/reason-codes.md)
+- [UK Confirmation of Payee](docs/uk-confirmation-of-payee.md): responding to requests, writing a codec, modulus checking
 - [Testkit](payee-match-testkit/README.md): measure accuracy on your own labelled data
 
 ## Modules
@@ -101,9 +102,10 @@ that can be extended and the errors to expect.
 | `payee-match-core` | Matching engine | Available |
 | `payee-match-rules-uk` | UK honorifics, legal forms, nicknames and abbreviations | Available |
 | `payee-match-testkit` | Synthetic data, accuracy metrics and gates | Available |
+| `payee-match-protocol` | UK account checks, modulus checking, Confirmation of Payee answers, wire-format interface | Available |
 | `payee-match-bom` | Version alignment | Available |
 | `payee-match-bench` | Benchmarks (not published) | Development only |
-| `payee-match-protocol`, `-security`, `-requester`, `-responder`, `-sandbox` | Scheme integration | Planned, no code yet |
+| `payee-match-security`, `-requester`, `-responder`, `-sandbox` | Scheme integration | Planned, no code yet |
 
 ## Licence
 
