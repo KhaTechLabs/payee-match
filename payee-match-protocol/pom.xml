@@ -20,5 +20,11 @@
       <artifactId>payee-match-core</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-rules-uk</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>
