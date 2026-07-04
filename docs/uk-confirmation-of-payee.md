@@ -58,10 +58,14 @@ return codec.encodeResponse(response);
 - **Account type** counts as different only when both the payer's choice and your record are
   known. If you do not record the type, use `AccountType.UNKNOWN`.
 - **Name disclosure** follows the matcher's `DisclosurePolicy` (see the
-  [configuration guide](configuration.md)). If the policy withholds the name, `MBAM`, `BAMM` and
-  `PAMM` are returned without it. Check what the scheme rules require of you.
-- **Closed accounts** are answered like accounts that do not exist (`AC01`). That is this
-  library's choice; change it in your lookup if your rules differ.
+  [configuration guide](configuration.md)). Public CoP material says the payer is shown the actual
+  account name on a close match, so for UK CoP keep the default, which returns it with `MBAM`,
+  `BAMM` and `PAMM`. A policy that withholds the name makes those answers depart from what the
+  scheme expects; use it only if your scheme rules allow that.
+- **Closed accounts** are answered like accounts that do not exist (`AC01`), which tells the payer
+  not to continue. The public CoP code list has no separate code for a closed account, so this is
+  this library's choice; if your scheme rules say otherwise, change the status your lookup
+  returns.
 - **Oversize names** throw `SchemeException` with a 400 problem. Its message never contains the
   name.
 
