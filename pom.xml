@@ -45,6 +45,8 @@
     <jqwik.version>1.9.2</jqwik.version>
     <pitest.version>1.17.4</pitest.version>
     <pitest-junit5.version>1.2.1</pitest-junit5.version>
+    <nimbus-jose-jwt.version>10.11.1</nimbus-jose-jwt.version>
+    <bouncycastle.version>1.87</bouncycastle.version>
     <errorprone.version>2.36.0</errorprone.version>
     <!-- Extra Error Prone flags; modules with generated code (JMH) may set this. -->
     <errorprone.flags></errorprone.flags>
@@ -72,6 +74,16 @@
         <groupId>net.jqwik</groupId>
         <artifactId>jqwik</artifactId>
         <version>${jqwik.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.nimbusds</groupId>
+        <artifactId>nimbus-jose-jwt</artifactId>
+        <version>${nimbus-jose-jwt.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.bouncycastle</groupId>
+        <artifactId>bcpkix-jdk18on</artifactId>
+        <version>${bouncycastle.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

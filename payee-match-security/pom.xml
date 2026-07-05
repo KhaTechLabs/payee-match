@@ -13,4 +13,16 @@
   <artifactId>payee-match-security</artifactId>
   <name>payee-match-security</name>
   <description>mTLS, OAuth2 private_key_jwt and detached JWS plumbing</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.nimbusds</groupId>
+      <artifactId>nimbus-jose-jwt</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcpkix-jdk18on</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
 </project>
