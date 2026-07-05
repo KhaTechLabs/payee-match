@@ -1,0 +1,119 @@
+# Transport and message security
+
+`payee-match-security` holds the plumbing scheme connections need: mutual TLS, OAuth access tokens
+with a signed client assertion, and detached message signatures. It has one runtime dependency,
+[Nimbus JOSE+JWT](https://connect2id.com/products/nimbus-jose-jwt) (Apache-2.0), which brings no
+further libraries.
+
+```xml
+<dependency>
+  <groupId>com.khalabs</groupId>
+  <artifactId>payee-match-security</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+Header names, claim values and certificate profiles a scheme requires come from that scheme's own
+specification, so they are settings here, not built in.
+
+## Mutual TLS
+
+```java
+TlsSetup tls = TlsContextBuilder.create()
+    .pkcs12(Path.of("transport.p12"), password)     // or .pem(chain, key), or .keyStore(hsmStore, pin)
+    .trustPem(Path.of("scheme-ca.pem"))             // only the scheme's authorities
+    .build();
+
+HttpClient http = HttpClient.newBuilder()
+    .sslContext(tls.context())
+    .sslParameters(tls.parameters())
+    .build();
+```
+
+- **Trust** must be given explicitly. The JDK's default trust store is never used, because scheme
+  connections should trust only the scheme's certificate authorities.
+- **Protocols** are TLS 1.3 and 1.2 by default (`protocols(...)` to change).
+- **Keys** can come from PKCS#12, PEM (unencrypted PKCS#8; convert other forms with
+  `openssl pkcs8 -topk8 -nocrypt`) or any `KeyStore`, including a hardware security module through a
+  PKCS#11 provider.
+- **Servers** built from the same setup demand a client certificate
+  (`requireClientCertificate(false)` to relax).
+
+Check for certificates that expire soon from a scheduled job or health check:
+
+```java
+List<CertificateExpiry.Expiring> soon =
+    CertificateExpiry.within(keyStore, Duration.ofDays(30), Clock.systemUTC());
+```
+
+## Access tokens
+
+```java
+ClientAssertion assertion = new ClientAssertion(
+    signingKey, JwsAlgorithm.PS256, "kid-1", clientId, tokenEndpoint.toString(),
+    Duration.ofMinutes(1), Clock.systemUTC());
+
+ClientCredentialsTokenProvider tokens = ClientCredentialsTokenProvider
+    .builder(tokenEndpoint, assertion, http)
+    .scope("payee-check")
+    .build();
+
+request.header("Authorization", tokens.token().authorizationHeader());
+```
+
+- **Caching:** the token is reused until 60 seconds before it expires (`refreshBefore(...)`), then
+  fetched again by one caller while others wait briefly.
+- **Failures:** if a refresh fails while the current token is still valid, the current token is
+  used. Call `invalidate()` when a resource server rejects a token.
+- **Assertions** are signed JWTs with a fresh `jti` and a short lifetime (RFC 7523).
+- **Endpoint** must be `https` (plain `http` only to the local machine, for tests).
+- **Errors** report the HTTP status and OAuth error code only; never the assertion, the token or the
+  response text. `AccessToken.toString()` hides the token.
+
+## Message signatures
+
+Detached JWS with an unencoded payload (`b64=false`, RFC 7797), as used for HTTP message signatures
+in open banking schemes. Only PS256 and ES256 are accepted.
+
+```java
+DetachedJwsSigner signer = DetachedJwsSigner.builder(signingKey, JwsAlgorithm.PS256, "kid-1")
+    .issuedAtHeader("http://openbanking.org.uk/iat")             // names from your scheme spec
+    .criticalHeader("http://openbanking.org.uk/iss", "org-id/software-id")
+    .build();
+String signature = signer.sign(body);                            // header..signature
+
+DetachedJwsVerifier verifier = DetachedJwsVerifier.builder(kid -> directory.publicKey(kid))
+    .issuedAtHeader("http://openbanking.org.uk/iat")
+    .requiredHeaders("http://openbanking.org.uk/iss")
+    .replayCache(new InMemoryReplayCache(100_000, Clock.systemUTC()))
+    .build();
+VerifiedSignature v = verifier.verify(signature, body);           // throws on any failure
+// Then check v.headers() against the client the TLS certificate identified.
+```
+
+The verifier rejects, among others:
+- algorithms other than PS256 and ES256, including `none`, HMAC and RS256
+- an encoded payload, or `b64` missing from `crit`
+- critical headers it was not told about, and required headers that are missing
+- unknown key identifiers
+- signatures older than 5 minutes or dated in the future (30 seconds clock skew)
+- the same signed content seen before, when a replay cache is set
+
+`InMemoryReplayCache` suits a single instance and refuses new entries when full rather than
+forgetting old ones. With several instances, implement `ReplayCache` on a shared store.
+
+## Choosing per scheme
+
+`MessageSigning` lets requester and responder code stay independent of the scheme's choice:
+
+```java
+MessageSigning uk = MessageSigning.detachedJws(signer, verifier);
+MessageSigning tlsOnly = MessageSigning.none();
+```
+
+## What this module does not do
+
+- Fetch keys from a scheme directory or JWKS endpoint: supply a `PublicKeyResolver`.
+- Bind the signature's issuer to the TLS client certificate: check `VerifiedSignature.headers()`
+  against the certificate in your request handling.
+- Store secrets: load keys from your key store or secret manager.

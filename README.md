@@ -93,6 +93,7 @@ that can be extended and the errors to expect.
 - [Configuration guide](docs/configuration.md): thresholds, policies, disclosure, limits and rules
 - [Outcomes and reason codes](docs/reason-codes.md)
 - [UK Confirmation of Payee](docs/uk-confirmation-of-payee.md): responding to requests, writing a codec, modulus checking
+- [Transport and message security](docs/security.md): mutual TLS, access tokens and message signatures
 - [Testkit](payee-match-testkit/README.md): measure accuracy on your own labelled data
 
 ## Modules
@@ -105,7 +106,8 @@ that can be extended and the errors to expect.
 | `payee-match-protocol` | UK account checks, modulus checking, Confirmation of Payee answers, wire-format interface | Available |
 | `payee-match-bom` | Version alignment | Available |
 | `payee-match-bench` | Benchmarks (not published) | Development only |
-| `payee-match-security`, `-requester`, `-responder`, `-sandbox` | Scheme integration | Planned, no code yet |
+| `payee-match-security` | Mutual TLS, OAuth tokens with signed client assertions, detached message signatures | Available |
+| `payee-match-requester`, `-responder`, `-sandbox` | Scheme integration | Planned, no code yet |
 
 ## Licence
 
