@@ -1,0 +1,61 @@
+package com.khalabs.payeematch.security;
+
+import com.khalabs.payeematch.security.jws.DetachedJwsSigner;
+import com.khalabs.payeematch.security.jws.DetachedJwsVerifier;
+import com.khalabs.payeematch.security.jws.JwsVerificationException;
+import java.util.Optional;
+
+/**
+ * How a scheme protects message bodies, so requester and responder code does not depend on one
+ * scheme's choice. UK Confirmation of Payee signs bodies with a detached JWS; a scheme that relies
+ * on mutual TLS alone uses {@link #none()}.
+ *
+ * @author Navjyot Joshi
+ */
+public interface MessageSigning {
+
+  /** The signature to send with {@code body}, or empty if the scheme does not sign. */
+  Optional<String> sign(byte[] body);
+
+  /**
+   * Checks the signature that came with {@code body}.
+   *
+   * @throws JwsVerificationException if the signature is required and missing, or invalid
+   */
+  void verify(byte[] body, Optional<String> signature) throws JwsVerificationException;
+
+  /** No message signatures; transport security alone protects the message. */
+  static MessageSigning none() {
+    return new MessageSigning() {
+      @Override
+      public Optional<String> sign(byte[] body) {
+        return Optional.empty();
+      }
+
+      @Override
+      public void verify(byte[] body, Optional<String> signature) {
+        // Nothing to check.
+      }
+    };
+  }
+
+  /** Detached JWS: outgoing bodies are signed, incoming ones must carry a valid signature. */
+  static MessageSigning detachedJws(DetachedJwsSigner signer, DetachedJwsVerifier verifier) {
+    if (signer == null || verifier == null) {
+      throw new IllegalArgumentException("signer and verifier are required");
+    }
+    return new MessageSigning() {
+      @Override
+      public Optional<String> sign(byte[] body) {
+        return Optional.of(signer.sign(body));
+      }
+
+      @Override
+      public void verify(byte[] body, Optional<String> signature) throws JwsVerificationException {
+        verifier.verify(
+            signature.orElseThrow(() -> new JwsVerificationException("Signature is missing")),
+            body);
+      }
+    };
+  }
+}
