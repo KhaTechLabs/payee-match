@@ -19,6 +19,12 @@ specification by implementing one interface, `SchemeCodec`.
 The module depends only on `payee-match-core`. It has no JSON library: use your own, or the one
 your framework provides.
 
+## Sending a request (requester)
+
+To check a payee with another institution, use the [requester client](uk-requester.md). It finds
+the institution for the sort code, sends the signed request, checks the signed answer, and retries
+or reports "not possible" when there is no answer.
+
 ## Answering a request (responder)
 
 On Spring Boot, the [responder starter](uk-responder.md) wraps all of this in an HTTP endpoint,
