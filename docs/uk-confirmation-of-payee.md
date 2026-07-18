@@ -21,6 +21,10 @@ your framework provides.
 
 ## Answering a request (responder)
 
+On Spring Boot, the [responder starter](uk-responder.md) wraps all of this in an HTTP endpoint,
+including security, time limits and audit. The rest of this section shows the building blocks it
+uses.
+
 ```java
 PayeeMatcher matcher = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
 UkCopResponder responder = new UkCopResponder(matcher);
