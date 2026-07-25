@@ -12,7 +12,12 @@
 
   <artifactId>payee-match-requester</artifactId>
   <name>payee-match-requester</name>
-  <description>Outbound PayeeVerificationClient with directory routing and caching</description>
+  <description>Client for sending payee name checks to other institutions</description>
+
+  <properties>
+    <!-- Same Jackson 3 line as the responder's Spring Boot version. -->
+    <jackson.version>3.1.8</jackson.version>
+  </properties>
 
   <dependencies>
     <dependency>
@@ -24,6 +29,21 @@
       <groupId>com.khalabs</groupId>
       <artifactId>payee-match-security</artifactId>
       <version>${project.version}</version>
+    </dependency>
+
+    <!-- Only needed for JacksonClientWireCodec. -->
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>${jackson.version}</version>
+      <optional>true</optional>
+    </dependency>
+
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-rules-uk</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>
