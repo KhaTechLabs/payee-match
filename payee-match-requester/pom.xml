@@ -14,11 +14,6 @@
   <name>payee-match-requester</name>
   <description>Client for sending payee name checks to other institutions</description>
 
-  <properties>
-    <!-- Same Jackson 3 line as the responder's Spring Boot version. -->
-    <jackson.version>3.1.8</jackson.version>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>com.khalabs</groupId>
@@ -35,7 +30,6 @@
     <dependency>
       <groupId>tools.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
-      <version>${jackson.version}</version>
       <optional>true</optional>
     </dependency>
 

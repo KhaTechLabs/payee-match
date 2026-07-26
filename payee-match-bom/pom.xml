@@ -23,6 +23,7 @@
       <dependency><groupId>com.khalabs</groupId><artifactId>payee-match-security</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.khalabs</groupId><artifactId>payee-match-requester</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.khalabs</groupId><artifactId>payee-match-responder</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.khalabs</groupId><artifactId>payee-match-responder-spring-boot-starter</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.khalabs</groupId><artifactId>payee-match-testkit</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.khalabs</groupId><artifactId>payee-match-sandbox</artifactId><version>${project.version}</version></dependency>
     </dependencies>
