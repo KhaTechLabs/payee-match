@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Signs a message body as a detached JWS with an unencoded payload (RFC 7515 appendix F and RFC
@@ -31,8 +32,13 @@ import java.util.Set;
  * }</pre>
  *
  * <p>Header names and values a scheme requires are configurable, because they come from the
- * scheme's own specification. Every custom header is listed in {@code crit}. Instances are
- * immutable and thread-safe.
+ * scheme's own specification. Every custom header is listed in {@code crit}.
+ *
+ * <p>Each signature also carries a random {@code jti} header, so two identical messages signed in
+ * the same second still have different signatures and a replay check on the receiving side does not
+ * reject the second one. It is not listed in {@code crit}, so receivers that do not know it ignore
+ * it (RFC 7515 section 4). Turn it off with {@link Builder#uniqueIdHeader} if a scheme forbids
+ * extra headers. Instances are immutable and thread-safe.
  *
  * @author Navjyot Joshi
  */
@@ -42,6 +48,7 @@ public final class DetachedJwsSigner {
   private final JwsAlgorithm algorithm;
   private final String kid;
   private final String issuedAtHeader;
+  private final String uniqueIdHeader;
   private final Map<String, Object> headers;
   private final String type;
   private final Clock clock;
@@ -54,6 +61,7 @@ public final class DetachedJwsSigner {
             : new RSASSASigner(b.key);
     this.kid = b.kid;
     this.issuedAtHeader = b.issuedAtHeader;
+    this.uniqueIdHeader = b.uniqueIdHeader;
     this.headers = Map.copyOf(b.headers);
     this.type = b.type;
     this.clock = b.clock;
@@ -77,6 +85,9 @@ public final class DetachedJwsSigner {
       h.customParam(issuedAtHeader, clock.instant().getEpochSecond());
       crit.add(issuedAtHeader);
     }
+    if (uniqueIdHeader != null) {
+      h.customParam(uniqueIdHeader, UUID.randomUUID().toString());
+    }
     for (Map.Entry<String, Object> e : headers.entrySet()) {
       h.customParam(e.getKey(), e.getValue());
       crit.add(e.getKey());
@@ -98,6 +109,7 @@ public final class DetachedJwsSigner {
     private final JwsAlgorithm algorithm;
     private final String kid;
     private String issuedAtHeader = "iat";
+    private String uniqueIdHeader = "jti";
     private final Map<String, Object> headers = new LinkedHashMap<>();
     private String type;
     private Clock clock = Clock.systemUTC();
@@ -117,6 +129,18 @@ public final class DetachedJwsSigner {
      */
     public Builder issuedAtHeader(String name) {
       this.issuedAtHeader = name;
+      return this;
+    }
+
+    /**
+     * Name of the header carrying a random id that makes every signature unique; default {@code
+     * jti}. It is not listed in {@code crit}. Null leaves it out.
+     */
+    public Builder uniqueIdHeader(String name) {
+      if (name != null && DetachedJws.RESERVED.contains(name)) {
+        throw new IllegalArgumentException(name + " is set by the signer");
+      }
+      this.uniqueIdHeader = name;
       return this;
     }
 

@@ -16,11 +16,14 @@ import com.nimbusds.jose.Payload;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.util.Base64URL;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.PublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -209,12 +212,59 @@ class DetachedJwsTest {
   void alteredEcdsaSignatureOfTheSameMessageIsStillAReplay() throws Exception {
     DetachedJwsVerifier v =
         verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
-    DetachedJwsSigner signer = signer(ec, JwsAlgorithm.ES256, "ec").build();
-    String first = signer.sign(BODY);
-    String second = signer.sign(BODY);
-    assertNotEquals(first, second, "ECDSA signatures differ each time");
+    String first = signer(ec, JwsAlgorithm.ES256, "ec").build().sign(BODY);
+    String altered = malleate(first);
+    assertNotEquals(first, altered);
+    // The altered signature is valid on its own: only the replay check stops it.
+    verifier().build().verify(altered, BODY);
     v.verify(first, BODY);
-    rejected(v, second, BODY, "already used");
+    rejected(v, altered, BODY, "already used");
+  }
+
+  /** ECDSA malleability: (r, s) and (r, n - s) are both valid signatures of the same input. */
+  private static String malleate(String jws) {
+    BigInteger n =
+        new BigInteger("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16);
+    int dot = jws.lastIndexOf('.');
+    byte[] sig = Base64.getUrlDecoder().decode(jws.substring(dot + 1));
+    BigInteger s = new BigInteger(1, Arrays.copyOfRange(sig, 32, 64));
+    byte[] flipped = n.subtract(s).toByteArray();
+    byte[] out = Arrays.copyOf(sig, 64);
+    Arrays.fill(out, 32, 64, (byte) 0);
+    int len = Math.min(flipped.length, 32);
+    System.arraycopy(flipped, flipped.length - len, out, 64 - len, len);
+    return jws.substring(0, dot + 1) + Base64.getUrlEncoder().withoutPadding().encodeToString(out);
+  }
+
+  @Test
+  void sameMessageSignedTwiceInOneSecondIsNotAReplay() throws Exception {
+    DetachedJwsVerifier v =
+        verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
+    DetachedJwsSigner signer = signer(ec, JwsAlgorithm.ES256, "ec").build();
+    v.verify(signer.sign(BODY), BODY);
+    v.verify(signer.sign(BODY), BODY);
+  }
+
+  @Test
+  void withoutTheUniqueIdTheSameMessageInOneSecondIsAReplay() throws Exception {
+    DetachedJwsVerifier v =
+        verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
+    DetachedJwsSigner signer = signer(ec, JwsAlgorithm.ES256, "ec").uniqueIdHeader(null).build();
+    v.verify(signer.sign(BODY), BODY);
+    rejected(v, signer.sign(BODY), BODY, "already used");
+  }
+
+  @Test
+  void uniqueIdIsNotCritical() throws Exception {
+    String jws = signer(ec, JwsAlgorithm.ES256, "ec").build().sign(BODY);
+    JWSHeader header = JWSHeader.parse(new Base64URL(jws.substring(0, jws.indexOf('.'))));
+    assertTrue(header.getCustomParam("jti") instanceof String);
+    assertFalse(header.getCriticalParams().contains("jti"));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            DetachedJwsSigner.builder(ec.getPrivate(), JwsAlgorithm.ES256, "ec")
+                .uniqueIdHeader("kid"));
   }
 
   @Test

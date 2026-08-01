@@ -188,7 +188,12 @@ public class PayeeMatchResponderAutoConfiguration {
       throw new IllegalStateException("No private key in " + s.privateKey().getDescription());
     }
     DetachedJwsSigner.Builder b =
-        DetachedJwsSigner.builder(key, s.algorithm(), s.kid()).issuedAtHeader(issuedAt);
+        DetachedJwsSigner.builder(key, s.algorithm(), s.kid())
+            .issuedAtHeader(issuedAt)
+            .uniqueIdHeader(
+                s.uniqueIdHeader() == null || s.uniqueIdHeader().isBlank()
+                    ? null
+                    : s.uniqueIdHeader());
     for (Map.Entry<String, String> e : s.criticalHeaders().entrySet()) {
       b.criticalHeader(e.getKey(), e.getValue());
     }
