@@ -56,6 +56,8 @@ public record ResponderProperties(
    * @param kid identifier of the signing key, as registered with the scheme directory
    * @param privateKey PKCS#8 PEM file with the signing key, for example {@code file:/keys/jws.pem}
    * @param issuedAtHeader JWS header with the signing time; empty to leave it out
+   * @param uniqueIdHeader JWS header with a random id that makes each signed answer unique, not
+   *     listed in {@code crit}; empty to leave it out
    * @param criticalHeaders further fixed headers on signed answers, listed in {@code crit}
    * @param requiredHeaders headers every request signature must carry in {@code crit}
    * @param optionalHeaders further critical headers that request signatures may carry
@@ -72,6 +74,7 @@ public record ResponderProperties(
       String kid,
       Resource privateKey,
       @DefaultValue("iat") String issuedAtHeader,
+      @DefaultValue("jti") String uniqueIdHeader,
       Map<String, String> criticalHeaders,
       List<String> requiredHeaders,
       List<String> optionalHeaders,
