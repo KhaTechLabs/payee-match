@@ -1,14 +1,15 @@
 # Hosting a UK Confirmation of Payee responder
 
-`payee-match-responder` is a Spring Boot starter that answers Confirmation of Payee requests from
+`payee-match-responder-spring-boot-starter` is a Spring Boot starter that answers Confirmation of Payee requests from
 other institutions. It checks the requester, verifies the message signature, looks the account up
 in your systems, compares the name, and returns a signed answer with the right reason code.
 
 You write one class that looks accounts up and one codec for the scheme's message format. The
 starter does the rest.
 
-It is optional. The core, protocol and security modules do not use Spring. On another framework,
-call `ResponderEngine` directly (see [Without Spring](#without-spring)).
+It is optional. The answering logic is in `payee-match-responder`, which does not use Spring; the
+starter only adds the Spring Boot wiring. On another framework, use `payee-match-responder`
+directly (see [Without Spring](#without-spring)).
 
 ## Requirements
 
@@ -19,13 +20,13 @@ call `ResponderEngine` directly (see [Without Spring](#without-spring)).
 ```xml
 <dependency>
   <groupId>com.khalabs</groupId>
-  <artifactId>payee-match-responder</artifactId>
+  <artifactId>payee-match-responder-spring-boot-starter</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>
 ```
 
-The starter brings `payee-match-core`, `payee-match-rules-uk`, `payee-match-protocol`,
-`payee-match-security` and `spring-boot-starter-webmvc`.
+The starter brings `payee-match-responder` (with `payee-match-core`, `payee-match-rules-uk`,
+`payee-match-protocol` and `payee-match-security`), `spring-boot-starter-webmvc` and Jackson.
 
 ## What happens to a request
 
@@ -154,6 +155,7 @@ payeematch:
       kid: your-key-id
       private-key: file:/run/secrets/jws.pem      # unencrypted PKCS#8 PEM
       issued-at-header: iat           # the scheme's signing-time header
+      unique-id-header: jti           # random id that makes each signature unique; empty for none
       critical-headers:               # fixed headers on your signatures, listed in crit
         "[http://example.org/iss]": your-org-id
       required-headers: []            # headers every request signature must carry
@@ -250,7 +252,17 @@ In direct mode, the responder checks the requester itself. In proxy mode, the ga
 
 ## Without Spring
 
-`ResponderEngine` has no Spring dependency. Build it once and call it from any HTTP server:
+`ResponderEngine` is in `payee-match-responder`, which has no Spring dependency. Jackson and
+Micrometer are optional there: add them only if you use `JacksonWireCodec` or
+`MicrometerResponderListener`. Build the engine once and call it from any HTTP server:
+
+```xml
+<dependency>
+  <groupId>com.khalabs</groupId>
+  <artifactId>payee-match-responder</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
 
 ```java
 ResponderEngine engine = ResponderEngine.builder(
