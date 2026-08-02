@@ -99,6 +99,12 @@ The verifier rejects, among others:
 - signatures older than 5 minutes or dated in the future (30 seconds clock skew)
 - the same signed content seen before, when a replay cache is set
 
+The signer adds a random `jti` header to every signature, so the same body signed twice in one
+second, for example a quick retry, still has different signed content and is not taken for a
+replay. `jti` is not listed in `crit`, so receivers that do not know it ignore it. If a scheme
+forbids extra headers, turn it off with `uniqueIdHeader(null)`; identical messages signed in the
+same second are then rejected as replays.
+
 `InMemoryReplayCache` suits a single instance and refuses new entries when full rather than
 forgetting old ones. With several instances, implement `ReplayCache` on a shared store.
 

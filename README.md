@@ -96,6 +96,7 @@ that can be extended and the errors to expect.
 - [Transport and message security](docs/security.md): mutual TLS, access tokens and message signatures
 - [Hosting a UK responder](docs/uk-responder.md): Spring Boot starter, direct and proxy modes, audit and metrics
 - [Sending UK checks](docs/uk-requester.md): client, directory, retries, circuit breaker and caching
+- [Sandbox](docs/sandbox.md): local responder with test accounts, faults and throwaway keys
 - [Testkit](payee-match-testkit/README.md): measure accuracy on your own labelled data
 
 ## Modules
@@ -109,9 +110,10 @@ that can be extended and the errors to expect.
 | `payee-match-bom` | Version alignment | Available |
 | `payee-match-bench` | Benchmarks (not published) | Development only |
 | `payee-match-security` | Mutual TLS, OAuth tokens with signed client assertions, detached message signatures | Available |
-| `payee-match-responder` | Spring Boot starter that hosts a UK Confirmation of Payee responder (optional) | Available |
+| `payee-match-responder` | Answers UK Confirmation of Payee requests; no framework needed | Available |
+| `payee-match-responder-spring-boot-starter` | Spring Boot starter that hosts the responder (optional) | Available |
 | `payee-match-requester` | Client that sends UK Confirmation of Payee checks to other institutions | Available |
-| `payee-match-sandbox` | Local responder for testing | Planned, no code yet |
+| `payee-match-sandbox` | Local responder with test accounts and faults, JUnit extension, Docker image | Available |
 
 ## Licence
 
