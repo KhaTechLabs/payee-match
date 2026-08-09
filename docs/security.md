@@ -85,7 +85,7 @@ String signature = signer.sign(body);                            // header..sign
 DetachedJwsVerifier verifier = DetachedJwsVerifier.builder(kid -> directory.publicKey(kid))
     .issuedAtHeader("http://openbanking.org.uk/iat")
     .requiredHeaders("http://openbanking.org.uk/iss")
-    .replayCache(new InMemoryReplayCache(100_000, Clock.systemUTC()))
+    .replayCache(new InMemoryReplayCache(250_000, Clock.systemUTC()))
     .build();
 VerifiedSignature v = verifier.verify(signature, body);           // throws on any failure
 // Then check v.headers() against the client the TLS certificate identified.
@@ -106,7 +106,21 @@ forbids extra headers, turn it off with `uniqueIdHeader(null)`; identical messag
 same second are then rejected as replays.
 
 `InMemoryReplayCache` suits a single instance and refuses new entries when full rather than
-forgetting old ones. With several instances, implement `ReplayCache` on a shared store.
+forgetting old ones. A full cache therefore turns every new request away, so size it for your peak:
+at least the requests per second times `maxAge + clockSkew` in seconds. With the defaults, 500
+requests a second need 165,000 entries, about 35 MB. The Spring Boot starter's default is 250,000.
+With several instances, implement `ReplayCache` on a shared store.
+
+The verifier also rejects signatures longer than 8 KB before parsing them, and RSA keys shorter
+than 2048 bits.
+
+### Checking who signed
+
+The verifier proves a request was signed by the key its `kid` names, not that this key belongs to
+the requester the TLS certificate and access token identified. When you call the verifier yourself,
+compare `v.kid()` or `v.headers()` with that requester, using your scheme directory. The responder
+engine does not make this check yet: a participant that holds another participant's signing key
+could sign as them.
 
 ## Choosing per scheme
 

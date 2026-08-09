@@ -201,6 +201,17 @@ class ClientCredentialsTokenProviderTest {
   }
 
   @Test
+  void oversizedResponseIsRejectedWithoutReadingItAll() {
+    String padding = "x".repeat(ClientCredentialsTokenProvider.MAX_RESPONSE_BYTES);
+    reply.set(
+        "{\"access_token\":\"t\",\"token_type\":\"Bearer\",\"expires_in\":300,\"pad\":\""
+            + padding
+            + "\"}");
+    TokenException e = assertThrows(TokenException.class, () -> provider().token());
+    assertEquals("Token response is too large (HTTP 200)", e.getMessage());
+  }
+
+  @Test
   void plainHttpIsRefusedExceptLocally() {
     ClientAssertion a =
         new ClientAssertion(
