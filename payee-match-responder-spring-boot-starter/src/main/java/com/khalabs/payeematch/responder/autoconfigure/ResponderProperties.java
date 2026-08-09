@@ -65,7 +65,8 @@ public record ResponderProperties(
    * @param allowedAlgorithms algorithms accepted on requests; default PS256 and ES256
    * @param maxAge how old a request signature may be
    * @param clockSkew tolerated clock difference
-   * @param replayCacheSize signatures remembered to reject replays
+   * @param replayCacheSize signatures remembered to reject replays; at least the peak requests per
+   *     second times {@code maxAge + clockSkew} in seconds, or new requests are refused
    */
   public record Signing(
       @DefaultValue("true") boolean enabled,
@@ -82,7 +83,7 @@ public record ResponderProperties(
       List<JwsAlgorithm> allowedAlgorithms,
       @DefaultValue("5m") Duration maxAge,
       @DefaultValue("30s") Duration clockSkew,
-      @DefaultValue("100000") int replayCacheSize) {
+      @DefaultValue("250000") int replayCacheSize) {
 
     /** Copies the collections. */
     public Signing {

@@ -280,6 +280,78 @@ class DetachedJwsTest {
   }
 
   @Test
+  void fullReplayCacheDoesNotForgetUnexpiredEntries() {
+    MutableClock clock = new MutableClock(NOW);
+    InMemoryReplayCache cache = new InMemoryReplayCache(3, clock);
+    assertTrue(cache.firstSeen("a", NOW.plusSeconds(10)));
+    assertTrue(cache.firstSeen("b", NOW.plusSeconds(20)));
+    assertTrue(cache.firstSeen("c", NOW.plusSeconds(30)));
+    clock.advance(Duration.ofSeconds(15));
+    // Only "a" has expired: it makes room, and "b" and "c" are still replays.
+    assertTrue(cache.firstSeen("d", NOW.plusSeconds(40)));
+    assertFalse(cache.firstSeen("b", NOW.plusSeconds(40)));
+    assertFalse(cache.firstSeen("c", NOW.plusSeconds(40)));
+    // Full again with b, c and d: anything new is refused until "b" expires.
+    assertFalse(cache.firstSeen("e", NOW.plusSeconds(40)));
+    assertEquals(3, cache.size());
+    clock.advance(Duration.ofSeconds(6));
+    assertTrue(cache.firstSeen("e", NOW.plusSeconds(40)));
+    assertFalse(cache.firstSeen("c", NOW.plusSeconds(40)));
+  }
+
+  @Test
+  void replayCacheKeepsUpWithASteadyRateWhenSizedForIt() {
+    MutableClock clock = new MutableClock(NOW);
+    // 10 a second for 60 seconds, with entries valid for 30 seconds: 300 live at most.
+    InMemoryReplayCache cache = new InMemoryReplayCache(310, clock);
+    for (int s = 0; s < 60; s++) {
+      for (int i = 0; i < 10; i++) {
+        assertTrue(cache.firstSeen(s + "-" + i, clock.instant().plusSeconds(30)), s + "-" + i);
+      }
+      clock.advance(Duration.ofSeconds(1));
+    }
+    assertTrue(cache.size() <= 310, "size " + cache.size());
+  }
+
+  @Test
+  void oversizedSignatureIsRejectedBeforeParsing() {
+    String huge = "a".repeat(DetachedJwsVerifier.MAX_SIGNATURE_LENGTH) + "..b";
+    rejected(huge, "Signature is too long");
+  }
+
+  @Test
+  void shortRsaKeysAreRejected() throws Exception {
+    java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("RSA");
+    g.initialize(1024);
+    KeyPair weak = g.generateKeyPair();
+    JWSHeader header =
+        new JWSHeader.Builder(JWSAlgorithm.PS256)
+            .keyID("weak")
+            .base64URLEncodePayload(false)
+            .criticalParams(Set.of("b64", IAT, ISS))
+            .customParam(IAT, NOW.getEpochSecond())
+            .customParam(ISS, "org-1/software-1")
+            .build();
+    String encoded = header.toBase64URL().toString();
+    // Signed with the JDK directly: the JOSE library refuses keys this short.
+    java.security.Signature pss = java.security.Signature.getInstance("RSASSA-PSS");
+    pss.setParameter(
+        new java.security.spec.PSSParameterSpec(
+            "SHA-256", "MGF1", java.security.spec.MGF1ParameterSpec.SHA256, 32, 1));
+    pss.initSign(weak.getPrivate());
+    pss.update(DetachedJws.signingInput(encoded, BODY));
+    Base64URL sig = Base64URL.encode(pss.sign());
+    String detached = encoded + ".." + sig;
+    DetachedJwsVerifier v =
+        DetachedJwsVerifier.builder(kid -> Optional.of(weak.getPublic()))
+            .issuedAtHeader(IAT)
+            .requiredHeaders(ISS)
+            .clock(new MutableClock(NOW.plusSeconds(10)))
+            .build();
+    rejected(v, detached, BODY, "Signing key is too weak");
+  }
+
+  @Test
   void malformedSignaturesAreRejected() {
     for (String bad : new String[] {"", "abc", "a.b.c", "a..", "..b", "a...b"}) {
       rejected(bad, "");

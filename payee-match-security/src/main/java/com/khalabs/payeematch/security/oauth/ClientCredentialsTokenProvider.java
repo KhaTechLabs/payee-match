@@ -2,6 +2,7 @@ package com.khalabs.payeematch.security.oauth;
 
 import com.nimbusds.jose.util.JSONObjectUtils;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -41,6 +42,9 @@ public final class ClientCredentialsTokenProvider {
 
   private static final String ASSERTION_TYPE =
       "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+
+  /** Largest token response read, in bytes; a token response is normally well under 4 KB. */
+  static final int MAX_RESPONSE_BYTES = 64 * 1024;
 
   private final URI tokenEndpoint;
   private final ClientAssertion assertion;
@@ -120,18 +124,25 @@ public final class ClientCredentialsTokenProvider {
             .POST(HttpRequest.BodyPublishers.ofString(encode(form)))
             .build();
     Instant requested = clock.instant();
-    HttpResponse<String> response;
+    HttpResponse<InputStream> response;
+    byte[] raw;
     try {
-      response = http.send(request, HttpResponse.BodyHandlers.ofString());
+      response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+      try (InputStream in = response.body()) {
+        raw = in.readNBytes(MAX_RESPONSE_BYTES + 1);
+      }
     } catch (IOException e) {
       throw new TokenException("Token endpoint could not be reached", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new TokenException("Interrupted while requesting a token", e);
     }
+    if (raw.length > MAX_RESPONSE_BYTES) {
+      throw new TokenException("Token response is too large (HTTP " + response.statusCode() + ")");
+    }
     Map<String, Object> body;
     try {
-      body = JSONObjectUtils.parse(response.body());
+      body = JSONObjectUtils.parse(new String(raw, StandardCharsets.UTF_8));
     } catch (ParseException e) {
       throw new TokenException("Token response is not JSON (HTTP " + response.statusCode() + ")");
     }

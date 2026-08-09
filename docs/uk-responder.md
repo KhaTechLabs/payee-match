@@ -164,7 +164,7 @@ payeematch:
       allowed-algorithms: [PS256, ES256]
       max-age: 5m
       clock-skew: 30s
-      replay-cache-size: 100000
+      replay-cache-size: 250000       # peak requests a second × (max-age + clock-skew)
     audit:
       log: true
       identifier-key: ${AUDIT_KEY}    # Base64, at least 32 bytes; optional

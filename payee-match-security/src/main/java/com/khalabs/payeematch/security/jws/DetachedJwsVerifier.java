@@ -25,10 +25,11 @@ import java.util.Set;
 /**
  * Verifies a detached JWS with an unencoded payload against the message body it signs.
  *
- * <p>Checks, in order: the form {@code header..signature}; an allowed algorithm; {@code b64=false}
- * listed in {@code crit}; no critical header the verifier does not know; the required headers; a
- * known {@code kid}; the signature; the signing time; and that the signature was not seen before.
- * Any failure throws {@link JwsVerificationException}.
+ * <p>Checks, in order: the length ({@link #MAX_SIGNATURE_LENGTH}); the form {@code
+ * header..signature}; an allowed algorithm; {@code b64=false} listed in {@code crit}; no critical
+ * header the verifier does not know; the required headers; a known {@code kid}; the signature; the
+ * signing time; and that the signature was not seen before. Any failure throws {@link
+ * JwsVerificationException}.
  *
  * <pre>{@code
  * DetachedJwsVerifier verifier = DetachedJwsVerifier.builder(directory::publicKey)
@@ -44,6 +45,15 @@ import java.util.Set;
  * @author Navjyot Joshi
  */
 public final class DetachedJwsVerifier {
+
+  /**
+   * Longest signature accepted, in characters. A detached JWS with a few headers is well under 2
+   * KB; this bounds the work an untrusted header can cause before any check.
+   */
+  public static final int MAX_SIGNATURE_LENGTH = 8 * 1024;
+
+  /** Smallest RSA key accepted for PS256, in bits (NIST SP 800-131A). */
+  public static final int MIN_RSA_KEY_BITS = 2048;
 
   /** A signature that passed every check, with its headers for further checks by the caller. */
   public record VerifiedSignature(
@@ -92,6 +102,9 @@ public final class DetachedJwsVerifier {
   public VerifiedSignature verify(String jws, byte[] payload) throws JwsVerificationException {
     if (jws == null || payload == null) {
       throw new JwsVerificationException("Signature is missing");
+    }
+    if (jws.length() > MAX_SIGNATURE_LENGTH) {
+      throw new JwsVerificationException("Signature is too long");
     }
     int first = jws.indexOf('.');
     int last = jws.lastIndexOf('.');
@@ -200,6 +213,9 @@ public final class DetachedJwsVerifier {
     }
     if (!(key instanceof RSAPublicKey rsa)) {
       throw new JwsVerificationException("Signing key does not suit the algorithm");
+    }
+    if (rsa.getModulus().bitLength() < MIN_RSA_KEY_BITS) {
+      throw new JwsVerificationException("Signing key is too weak");
     }
     return new RSASSAVerifier(rsa, handled);
   }
