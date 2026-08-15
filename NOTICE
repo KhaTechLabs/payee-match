@@ -1,0 +1,13 @@
+payee-match
+Copyright 2026 kha-labs and payee-match contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The UK rule data in payee-match-rules-uk and the scheme knowledge in payee-match-protocol were
+written for this project; their sources are listed in the PROVENANCE.md file of each module.
+No third-party source code or data is bundled in the published artifacts. Dependencies are
+distributed under their own licences; each release lists them in its CycloneDX SBOM.
+
+UK modulus checking follows Vocalink's public specification "Validating account numbers: UK
+modulus checking". Vocalink's weight and substitution tables are not included and are
+downloaded by users from Vocalink.

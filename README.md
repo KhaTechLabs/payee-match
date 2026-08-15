@@ -115,6 +115,12 @@ that can be extended and the errors to expect.
 | `payee-match-requester` | Client that sends UK Confirmation of Payee checks to other institutions | Available |
 | `payee-match-sandbox` | Local responder with test accounts and faults, JUnit extension, Docker image | Available |
 
+## Contributing and security
+
+- [Contributing](CONTRIBUTING.md): what we can accept, the sign-off (DCO), building and testing
+- [Security policy](SECURITY.md): report vulnerabilities privately, never in a public issue
+- [Releasing](RELEASING.md): how versions are published to Maven Central
+
 ## Licence
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE). See also [NOTICE](NOTICE).
