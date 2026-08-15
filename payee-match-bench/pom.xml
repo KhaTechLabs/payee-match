@@ -18,6 +18,13 @@
     <jmh.version>1.37</jmh.version>
     <!-- JMH generates harness code that trips ThreadPriorityCheck; every other check stays on. -->
     <errorprone.flags>-Xep:ThreadPriorityCheck:OFF</errorprone.flags>
+    <!-- Never published: skip the release extras and the API check. -->
+    <maven.source.skip>true</maven.source.skip>
+    <maven.javadoc.skip>true</maven.javadoc.skip>
+    <cyclonedx.skip>true</cyclonedx.skip>
+    <gpg.skip>true</gpg.skip>
+    <japicmp.skip>true</japicmp.skip>
+    <maven.install.skip>true</maven.install.skip>
   </properties>
 
   <dependencies>

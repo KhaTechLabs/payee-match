@@ -1,0 +1,79 @@
+# Releasing payee-match
+
+Releases go to Maven Central under the `com.khalabs` group, with the sandbox image on GitHub
+Container Registry. The [Release workflow](.github/workflows/release.yml) does the work when a
+version tag is pushed. This page lists the one-off setup and the steps for each release.
+
+## One-off setup
+
+1. **Central namespace.** Sign in at <https://central.sonatype.com>, add the namespace
+   `com.khalabs` and verify it with the DNS TXT record it gives you on `khalabs.com`. Then create a
+   user token (**View Account → Generate User Token**).
+2. **Signing key.** Create a GPG key for releases and publish its public key:
+
+   ```
+   gpg --quick-generate-key "payee-match releases" ed25519 sign 2y
+   gpg --keyserver keyserver.ubuntu.com --send-keys <KEY_ID>
+   gpg --armor --export-secret-keys <KEY_ID>      # for the GPG_PRIVATE_KEY secret
+   ```
+
+3. **GitHub environment.** In the repository settings, create an environment named `release`.
+   Restrict it to tags matching `v*`, add yourself as a required reviewer, and add these secrets:
+
+   | Secret | Value |
+   |---|---|
+   | `CENTRAL_USERNAME` | User token name from step 1 |
+   | `CENTRAL_TOKEN` | User token password from step 1 |
+   | `GPG_PRIVATE_KEY` | ASCII-armoured private key from step 2 |
+   | `GPG_PASSPHRASE` | Its passphrase |
+
+4. **Repository settings.** Turn on private vulnerability reporting (**Security → Private
+   vulnerability reporting**), which [SECURITY.md](SECURITY.md) points reporters to, and Dependabot
+   alerts.
+
+## Each release
+
+1. On `develop`, set the release version and commit it:
+
+   ```
+   mvn versions:set -DnewVersion=0.5.0 -DgenerateBackupPoms=false
+   git commit -am "chore(release): 0.5.0"
+   ```
+
+2. Bring the release commits to `main`, push, and wait for CI to pass on `main`.
+3. If there is an earlier release, check the public API against it. Breaking changes are allowed
+   before 1.0, but must be listed in the release notes:
+
+   ```
+   mvn verify -Djapicmp.baseline=0.4.0
+   ```
+
+   Reports are written to `*/target/japicmp/`.
+4. Tag `main` and push the tag:
+
+   ```
+   git tag -s v0.5.0 -m "payee-match 0.5.0"
+   git push origin v0.5.0
+   ```
+
+5. Approve the `release` environment in the workflow run. The workflow checks the tag matches the
+   version, builds and tests, signs, uploads to Central, pushes
+   `ghcr.io/kha-labs/payee-match-sandbox:0.5.0`, and creates a GitHub release with the SBOMs.
+6. At <https://central.sonatype.com/publishing/deployments>, check the deployment and press
+   **Publish**. (Uploads are not published automatically; pass `-Dcentral.autoPublish=true` to
+   change that.) Artifacts reach Maven Central within about 30 minutes.
+7. Update the accuracy and performance reports in `docs/` if matching changed, and set `develop` to
+   the next snapshot, for example `0.6.0-SNAPSHOT`. That commit stays on `develop`.
+
+## What is published
+
+All modules except `payee-match-bench`, each with sources, javadoc, a CycloneDX SBOM
+(`-cyclonedx.json`) and signatures. Import `payee-match-bom` to keep module versions aligned.
+
+## Trying the release build locally
+
+```
+mvn -Prelease -Dgpg.skip -DskipTests package
+```
+
+This builds the sources, javadoc and SBOM without signing or uploading.
