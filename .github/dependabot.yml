@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      spring-boot:
+        patterns: ["org.springframework.boot:*"]
+      build-plugins:
+        patterns: ["org.apache.maven.plugins:*", "com.diffplug.spotless:*", "org.jacoco:*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /payee-match-sandbox
+    target-branch: develop
+    schedule:
+      interval: weekly

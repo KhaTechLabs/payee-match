@@ -21,6 +21,32 @@
     </license>
   </licenses>
 
+  <organization>
+    <name>kha-labs</name>
+    <url>https://github.com/kha-labs</url>
+  </organization>
+
+  <developers>
+    <developer>
+      <id>kha-labs</id>
+      <name>kha-labs maintainers</name>
+      <organization>kha-labs</organization>
+      <organizationUrl>https://github.com/kha-labs</organizationUrl>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/kha-labs/payee-match.git</connection>
+    <developerConnection>scm:git:git@github.com:kha-labs/payee-match.git</developerConnection>
+    <url>https://github.com/kha-labs/payee-match</url>
+    <tag>HEAD</tag>
+  </scm>
+
+  <issueManagement>
+    <system>GitHub Issues</system>
+    <url>https://github.com/kha-labs/payee-match/issues</url>
+  </issueManagement>
+
   <modules>
     <module>payee-match-bom</module>
     <module>payee-match-core</module>
@@ -67,6 +93,20 @@
     <spotless-maven-plugin.version>2.43.0</spotless-maven-plugin.version>
     <jacoco-maven-plugin.version>0.8.12</jacoco-maven-plugin.version>
     <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+    <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
+    <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+    <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+    <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+    <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
+    <japicmp-maven-plugin.version>0.28.0</japicmp-maven-plugin.version>
+
+    <!-- Release: upload to Central and leave the deployment for a manual "Publish" unless set. -->
+    <central.autoPublish>false</central.autoPublish>
+    <!--
+      API compatibility: set to a released version (for example -Djapicmp.baseline=0.5.0) to fail
+      the build on breaking changes to the public API against that release.
+    -->
+    <japicmp.baseline></japicmp.baseline>
   </properties>
 
   <dependencyManagement>
@@ -273,4 +313,137 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!--
+      Release: sources, javadoc, CycloneDX SBOM and signatures, uploaded to Maven Central.
+      Run with "mvn -Prelease deploy"; needs a "central" server in settings.xml and a GPG key.
+      See RELEASING.md.
+    -->
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>${maven-source-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals><goal>jar-no-fork</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>${maven-javadoc-plugin.version}</version>
+            <configuration>
+              <release>${java.release}</release>
+              <doclint>all,-missing</doclint>
+              <quiet>true</quiet>
+            </configuration>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals><goal>jar</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.cyclonedx</groupId>
+            <artifactId>cyclonedx-maven-plugin</artifactId>
+            <version>${cyclonedx-maven-plugin.version}</version>
+            <configuration>
+              <projectType>library</projectType>
+              <includeTestScope>false</includeTestScope>
+              <outputFormat>json</outputFormat>
+            </configuration>
+            <executions>
+              <execution>
+                <id>sbom</id>
+                <phase>package</phase>
+                <goals><goal>makeBom</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>${maven-gpg-plugin.version}</version>
+            <configuration>
+              <bestPractices>true</bestPractices>
+            </configuration>
+            <executions>
+              <execution>
+                <id>sign</id>
+                <phase>verify</phase>
+                <goals><goal>sign</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>${central-publishing-maven-plugin.version}</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>${central.autoPublish}</autoPublish>
+              <waitUntil>validated</waitUntil>
+              <deploymentName>payee-match ${project.version}</deploymentName>
+              <excludeArtifacts>
+                <artifact>payee-match-bench</artifact>
+              </excludeArtifacts>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!--
+      API compatibility against a released version, switched on by -Djapicmp.baseline=X.Y.Z.
+      Fails on binary or source incompatible changes to the public API.
+    -->
+    <profile>
+      <id>api-check</id>
+      <activation>
+        <property><name>japicmp.baseline</name></property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>com.github.siom79.japicmp</groupId>
+            <artifactId>japicmp-maven-plugin</artifactId>
+            <version>${japicmp-maven-plugin.version}</version>
+            <configuration>
+              <oldVersion>
+                <dependency>
+                  <groupId>${project.groupId}</groupId>
+                  <artifactId>${project.artifactId}</artifactId>
+                  <version>${japicmp.baseline}</version>
+                  <type>jar</type>
+                </dependency>
+              </oldVersion>
+              <parameter>
+                <onlyModified>true</onlyModified>
+                <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
+                <breakBuildOnSourceIncompatibleModifications>true</breakBuildOnSourceIncompatibleModifications>
+                <ignoreMissingOldVersion>true</ignoreMissingOldVersion>
+                <skipPomModules>true</skipPomModules>
+              </parameter>
+            </configuration>
+            <executions>
+              <execution>
+                <id>api-check</id>
+                <phase>verify</phase>
+                <goals><goal>cmp</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

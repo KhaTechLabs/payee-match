@@ -5,6 +5,9 @@ on:
     branches: [main, develop]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,3 +23,47 @@ jobs:
           cache: maven
       - name: Build and test
         run: mvn -B -ntp verify
+
+  release-build:
+    # Checks that the release artifacts (sources, javadoc, SBOM) still build, without signing.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Build release artifacts
+        run: mvn -B -ntp -Prelease -Dgpg.skip -DskipTests package
+      - name: Build sandbox image
+        run: docker build -t payee-match-sandbox:ci payee-match-sandbox
+      - name: Start sandbox image and send one check
+        run: |
+          docker run -d --name sandbox -p 18080:8080 payee-match-sandbox:ci \
+            --port 8080 --transport plain-http --no-signing
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null -X POST http://localhost:18080/payee-match/uk/cop \
+              -H 'Content-Type: application/json' \
+              -d '{"sortCode":"112233","accountNumber":"10000001","name":"Jonathan Smith","accountType":"PERSONAL"}' \
+              && break
+            sleep 1
+          done
+          answer=$(curl -sf -X POST http://localhost:18080/payee-match/uk/cop \
+            -H 'Content-Type: application/json' \
+            -d '{"sortCode":"112233","accountNumber":"10000001","name":"Jonathan Smith","accountType":"PERSONAL"}')
+          echo "$answer"
+          echo "$answer" | grep -q '"outcome":"MATCH"'
+      - name: Sandbox logs
+        if: always()
+        run: docker logs sandbox || true
+
+  dependency-review:
+    # Fails a pull request that adds a dependency with a known vulnerability.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate

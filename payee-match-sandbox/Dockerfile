@@ -17,7 +17,13 @@ RUN useradd --system --uid 10001 --home-dir /sandbox sandbox \
 
 WORKDIR /sandbox
 COPY target/lib/ lib/
-COPY target/payee-match-sandbox-*.jar payee-match-sandbox.jar
+# A release build also leaves -sources and -javadoc jars in target; keep only the runnable one.
+COPY target/payee-match-sandbox-*.jar /tmp/jars/
+RUN for f in /tmp/jars/*.jar; do \
+      case "$f" in *-sources.jar|*-javadoc.jar|*-tests.jar) ;; *) cp "$f" payee-match-sandbox.jar ;; esac; \
+    done \
+    && rm -rf /tmp/jars \
+    && test -f payee-match-sandbox.jar
 
 USER sandbox
 EXPOSE 8443
