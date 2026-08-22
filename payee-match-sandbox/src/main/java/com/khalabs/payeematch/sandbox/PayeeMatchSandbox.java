@@ -35,10 +35,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.io.Writer;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
@@ -46,6 +49,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
@@ -258,6 +262,37 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   /** The accounts the sandbox holds. */
   public SandboxAccounts accounts() {
     return accounts;
+  }
+
+  /**
+   * Writes what a requester in another process needs to {@code dir}: the certificates and keys
+   * ({@link SandboxPki#writeTo}), {@code accounts.csv}, and {@code sandbox.properties} with the
+   * check and token addresses, client id and key identifiers. See {@code docs/sandbox.md}.
+   */
+  public void writeTo(Path dir) throws IOException {
+    pki.writeTo(dir);
+    try (Writer w = Files.newBufferedWriter(dir.resolve("accounts.csv"), StandardCharsets.UTF_8)) {
+      accounts.writeCsv(w);
+    }
+    String props =
+        "# Payee Match sandbox: addresses and identifiers for a requester. Test use only.\n"
+            + "check.uri="
+            + checkUri()
+            + "\ntoken.uri="
+            + tokenUri()
+            + "\ntransport="
+            + transport.name().toLowerCase(Locale.ROOT).replace('_', '-')
+            + "\nsigning="
+            + signing
+            + "\nsignature.header=x-jws-signature"
+            + "\nclient.id="
+            + SandboxPki.CLIENT_ID
+            + "\nrequester.kid="
+            + SandboxPki.REQUESTER_KID
+            + "\nresponder.kid="
+            + SandboxPki.RESPONDER_KID
+            + "\n";
+    Files.writeString(dir.resolve("sandbox.properties"), props, StandardCharsets.UTF_8);
   }
 
   /** The sandbox as a participant. */

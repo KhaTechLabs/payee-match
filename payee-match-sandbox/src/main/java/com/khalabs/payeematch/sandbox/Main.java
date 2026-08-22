@@ -4,7 +4,6 @@ import com.khalabs.payeematch.responder.LoggingResponderListener;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,7 +17,7 @@ import java.util.concurrent.CountDownLatch;
  * (certificates, keys, accounts, addresses) to the output folder and runs until stopped.
  *
  * <pre>
- * java -jar payee-match-sandbox.jar [options]
+ * java -cp "payee-match-sandbox.jar:lib/*" com.khalabs.payeematch.sandbox.Main [options]
  *   --port N            port to listen on (default 8443)
  *   --bind HOST         address to listen on (default 127.0.0.1)
  *   --public-host HOST  host name in reported addresses (default: the bind address)
@@ -96,29 +95,7 @@ public final class Main {
 
   /** Writes certificates, keys, accounts and addresses to {@code dir}. */
   static void write(PayeeMatchSandbox sandbox, Path dir) throws IOException {
-    sandbox.pki().writeTo(dir);
-    try (Writer w = Files.newBufferedWriter(dir.resolve("accounts.csv"), StandardCharsets.UTF_8)) {
-      sandbox.accounts().writeCsv(w);
-    }
-    String props =
-        "# Payee Match sandbox: addresses and identifiers for a requester. Test use only.\n"
-            + "check.uri="
-            + sandbox.checkUri()
-            + "\ntoken.uri="
-            + sandbox.tokenUri()
-            + "\ntransport="
-            + sandbox.transport().name().toLowerCase(Locale.ROOT).replace('_', '-')
-            + "\nsigning="
-            + sandbox.signing()
-            + "\nsignature.header=x-jws-signature"
-            + "\nclient.id="
-            + SandboxPki.CLIENT_ID
-            + "\nrequester.kid="
-            + SandboxPki.REQUESTER_KID
-            + "\nresponder.kid="
-            + SandboxPki.RESPONDER_KID
-            + "\n";
-    Files.writeString(dir.resolve("sandbox.properties"), props, StandardCharsets.UTF_8);
+    sandbox.writeTo(dir);
   }
 
   private static String value(List<String> rest, String opt) {
@@ -139,7 +116,7 @@ public final class Main {
 
   private static void usage(PrintStream s) {
     s.println(
-        "Usage: java -jar payee-match-sandbox.jar [--port N] [--bind HOST] [--public-host HOST]\n"
+        "Usage: com.khalabs.payeematch.sandbox.Main [--port N] [--bind HOST] [--public-host HOST]\n"
             + "       [--server-name NAME]... [--transport mutual-tls|tls|http] [--no-signing]\n"
             + "       [--accounts FILE] [--out DIR]");
   }
