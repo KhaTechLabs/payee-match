@@ -29,5 +29,5 @@ USER sandbox
 EXPOSE 8443
 VOLUME /sandbox/out
 
-ENTRYPOINT ["java", "-jar", "payee-match-sandbox.jar", "--bind", "0.0.0.0", "--out", "/sandbox/out"]
+ENTRYPOINT ["java", "-cp", "/sandbox/payee-match-sandbox.jar:/sandbox/lib/*", "com.khalabs.payeematch.sandbox.Main", "--bind", "0.0.0.0", "--out", "/sandbox/out"]
 CMD ["--port", "8443"]
