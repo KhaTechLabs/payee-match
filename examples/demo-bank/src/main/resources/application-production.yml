@@ -1,0 +1,38 @@
+# The shape of a production setup, with --spring.profiles.active=production. Values come from the
+# environment and from files mounted by your secret store. Nothing here is a working endpoint.
+
+management:
+  endpoint:
+    health:
+      show-details: when-authorized
+
+payeematch:
+  responder:
+    mode: proxy                         # or direct, with server.ssl.* and an AccessTokenVerifier bean
+    path: ${COP_RESPONDER_PATH}         # the path in the scheme specification
+    lookup-timeout: 1s
+    signing:
+      enabled: true
+      algorithm: PS256
+      kid: ${COP_SIGNING_KID}
+      private-key: file:/run/secrets/cop-signing.pem
+      issued-at-header: ${COP_IAT_HEADER} # the scheme's signing-time header
+      replay-cache-size: 250000         # peak requests a second x (max-age + clock-skew)
+    audit:
+      identifier-key: ${COP_AUDIT_KEY}  # Base64, at least 32 bytes
+
+# Other participants' keys: replace SchemeKeys with a scheme directory client (no demo.scheme.keys).
+demo:
+  requester:
+    client-id: ${COP_CLIENT_ID}
+    transport:
+      certificate: /run/secrets/transport.crt
+      private-key: /run/secrets/transport.key
+      trust: /run/secrets/scheme-ca.pem
+    signing:
+      algorithm: PS256
+      kid: ${COP_SIGNING_KID}
+      private-key: /run/secrets/cop-signing.pem
+    participants: []                    # replace with a ParticipantDirectory backed by the scheme directory
+    attempt-timeout: 3s
+    deadline: 5s

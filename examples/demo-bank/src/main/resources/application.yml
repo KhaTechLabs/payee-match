@@ -1,0 +1,26 @@
+# Demo Bank. Settings every profile shares. The default profile, local, runs on one machine next to
+# the payee-match sandbox (application-local.yml); application-production.yml shows the shape of a
+# production setup. See README.md.
+
+spring:
+  application:
+    name: demo-bank
+  profiles:
+    default: local
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+# Answering checks from other institutions (the responder starter).
+payeematch:
+  responder:
+    mode: proxy                         # behind an API gateway that does mutual TLS and tokens
+    path: /payee-match/uk/cop
+    proxy:
+      client-id-header: x-client-id     # set by the gateway; used for audit and rate limits

@@ -1,0 +1,41 @@
+# Local profile (the default): Demo Bank on one machine next to the payee-match sandbox, which plays
+# every other institution. Start the sandbox first; see README.md.
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+payeematch:
+  responder:
+    signing:
+      enabled: false                    # local only, so curl can call the responder; production signs
+
+demo:
+  # Folder the sandbox writes its certificates and keys to (its --out option).
+  sandbox-out: ${SANDBOX_OUT:sandbox-out}
+  # Where the sandbox listens.
+  sandbox-url: ${SANDBOX_URL:https://localhost:8443}
+
+  # Other participants' public signing keys, as the scheme directory would publish them.
+  scheme:
+    keys:
+      sandbox-responder: ${demo.sandbox-out}/responder-signing.pub
+
+  # Sending checks. The only other institution is the sandbox, serving sort codes 112233 and 112244.
+  requester:
+    client-id: sandbox-requester
+    transport:
+      certificate: ${demo.sandbox-out}/client.crt
+      private-key: ${demo.sandbox-out}/client.key
+      trust: ${demo.sandbox-out}/ca.crt
+    signing:
+      algorithm: ES256
+      kid: sandbox-requester
+      private-key: ${demo.sandbox-out}/requester-signing.key
+    participants:
+      - id: sandbox
+        endpoint: ${demo.sandbox-url}/payee-match/uk/cop
+        token-uri: ${demo.sandbox-url}/token
+        first-sort-code: "112200"
+        last-sort-code: "112299"
