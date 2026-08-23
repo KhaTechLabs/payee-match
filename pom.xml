@@ -59,6 +59,7 @@
     <module>payee-match-testkit</module>
     <module>payee-match-sandbox</module>
     <module>payee-match-bench</module>
+    <module>examples/demo-bank</module>
   </modules>
 
   <properties>
@@ -395,6 +396,7 @@
               <deploymentName>payee-match ${project.version}</deploymentName>
               <excludeArtifacts>
                 <artifact>payee-match-bench</artifact>
+                <artifact>payee-match-demo-bank</artifact>
               </excludeArtifacts>
             </configuration>
           </plugin>

@@ -30,3 +30,6 @@ target/
 .claude/
 dependency-reduced-pom.xml
 .jqwik-database
+
+# Keys and certificates the sandbox writes when run locally (throwaway, but never commit keys)
+sandbox-out/
