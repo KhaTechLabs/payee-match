@@ -1,0 +1,86 @@
+id,submitted,registered,type,country,expectation,category,origin,source
+G001,john smith,John Smith,PERSONAL,GB,MATCH_REQUIRED,case,,golden
+G002,JOHN SMITH,John Smith,PERSONAL,GB,MATCH_REQUIRED,case,,golden
+G003,Mr John Smith,John Smith,PERSONAL,GB,MATCH_REQUIRED,honorific,,golden
+G004,Dr Priya Shah,Priya Shah,PERSONAL,GB,MATCH_REQUIRED,honorific,,golden
+G005,Mrs. Anne Brown,Anne Brown,PERSONAL,GB,MATCH_REQUIRED,honorific,,golden
+G006," John   Smith ",John Smith,PERSONAL,GB,MATCH_REQUIRED,whitespace,,golden
+G007,Zoe Lefevre,Zoë Lefèvre,PERSONAL,GB,MATCH_REQUIRED,diacritics,,golden
+G008,Mary Jane Watson,Mary-Jane Watson,PERSONAL,GB,MATCH_REQUIRED,hyphen-as-space,,golden
+G009,Sian ONeill,Sian O'Neill,PERSONAL,GB,MATCH_OR_CLOSE,apostrophe,,golden
+G010,J Smith,John Smith,PERSONAL,GB,MATCH_OR_CLOSE,initial,,golden
+G011,J. A. Smith,John Andrew Smith,PERSONAL,GB,MATCH_OR_CLOSE,initial,,golden
+G012,Bob Taylor,Robert Taylor,PERSONAL,GB,MATCH_OR_CLOSE,nickname,,golden
+G013,Liz Walker,Elizabeth Walker,PERSONAL,GB,MATCH_OR_CLOSE,nickname,,golden
+G014,Bill Turner,William Turner,PERSONAL,GB,MATCH_OR_CLOSE,nickname,,golden
+G015,Peggy Morris,Margaret Morris,PERSONAL,GB,MATCH_OR_CLOSE,nickname,,golden
+G016,Jonathon Smith,Jonathan Smith,PERSONAL,GB,MATCH_OR_CLOSE,typo,,golden
+G017,Jonathan Smtih,Jonathan Smith,PERSONAL,GB,MATCH_OR_CLOSE,typo,,golden
+G018,Catherine Jones,Katherine Jones,PERSONAL,GB,MATCH_OR_CLOSE,spelling-variant,,golden
+G019,Smith John,John Smith,PERSONAL,GB,MATCH_OR_CLOSE,word-order,,golden
+G020,Fiona Davies,Fiona Margaret Davies,PERSONAL,GB,MATCH_OR_CLOSE,middle-omitted,,golden
+G021,John Andrew Smith,John Smith,PERSONAL,GB,MATCH_OR_CLOSE,middle-added,,golden
+G022,Amelia Smith,Amelia Smith-Jones,PERSONAL,GB,MATCH_OR_CLOSE,compound-partial,,golden
+G023,Amelia Smith Jones,Amelia Smith-Jones,PERSONAL,GB,MATCH_REQUIRED,hyphen-as-space,,golden
+G024,Sarah Jones,Sarah Jones & David Jones,PERSONAL,GB,MATCH_OR_CLOSE,joint-holder,,golden
+G025,Sarah and David Jones,Sarah Jones & David Jones,PERSONAL,GB,MATCH_OR_CLOSE,joint-holder,,golden
+G026,Steven Clarke,Stephen Clarke,PERSONAL,GB,MATCH_OR_CLOSE,spelling-variant,,golden
+G027,Mohammed Khan,Muhammad Khan,PERSONAL,GB,MATCH_OR_CLOSE,transliteration,,golden
+G028,Siobhan Murphy,Shivaun Murphy,PERSONAL,GB,MATCH_OR_CLOSE,gap-phonetic,,golden
+G029,Wei Li,Li Wei,PERSONAL,GB,MATCH_OR_CLOSE,word-order,,golden
+G030,Olusegun Adeyemi,Olusegun Adeyemi,PERSONAL,GB,MATCH_REQUIRED,exact,,golden
+G031,Nguyen Van An,Nguyen Van An,PERSONAL,GB,MATCH_REQUIRED,exact,,golden
+G032,David Smith,Michael Smith,PERSONAL,GB,NEVER_MATCH,different-first-name,,golden
+G033,Daniel Jones,David Jones,PERSONAL,GB,NEVER_MATCH,different-first-name,,golden
+G034,James Wilson,Jane Wilson,PERSONAL,GB,NEVER_MATCH,different-first-name,,golden
+G035,Thomas Wright,Grace Wright,PERSONAL,GB,NEVER_MATCH,different-first-name,,golden
+G036,Sarah Thompson,Sarah Patel,PERSONAL,GB,NEVER_MATCH,different-surname,,golden
+G037,Emily Clark,Emily Robinson,PERSONAL,GB,NEVER_MATCH,different-surname,,golden
+G038,Oliver Taylor,Harriet Green,PERSONAL,GB,NEVER_MATCH,unrelated-person,,golden
+G039,Robert Brown,Roberta Brown,PERSONAL,GB,NEVER_MATCH,different-first-name,,golden
+G042,ACME TRADING LIMITED,Acme Trading Ltd,BUSINESS,GB,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+G043,Acme Trading,Acme Trading Ltd,BUSINESS,GB,MATCH_REQUIRED,legal-form-dropped,BUSINESS,golden
+G044,Green Grocer Ltd,The Green Grocer Ltd,BUSINESS,GB,MATCH_REQUIRED,the-dropped,BUSINESS,golden
+G045,Brook Farm PLC,Brook Farm Public Limited Company,BUSINESS,GB,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+G046,Hill & Co Accountants LLP,Hill & Co Accountants Limited Liability Partnership,BUSINESS,GB,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+G047,acme trading ltd,ACME TRADING LTD,BUSINESS,GB,MATCH_REQUIRED,case,BUSINESS,golden
+G048,Smith and Sons Ltd,Smith & Sons Ltd,BUSINESS,GB,MATCH_OR_CLOSE,ampersand,BUSINESS,golden
+G049,Acme Tech Ltd,Acme Technologies Ltd,BUSINESS,GB,MATCH_OR_CLOSE,abbreviation,BUSINESS,golden
+G050,Taylor Bros Removals Ltd,Taylor Brothers Removals Ltd,BUSINESS,GB,MATCH_OR_CLOSE,abbreviation,BUSINESS,golden
+G051,ABC Cleaning Ltd,A.B.C. Cleaning Ltd,BUSINESS,GB,MATCH_OR_CLOSE,gap-dotted-initials,BUSINESS,golden
+G052,Riverside Bakes,Riverside Bakery Limited t/a Riverside Bakes,BUSINESS,GB,MATCH_OR_CLOSE,trading-name,BUSINESS,golden
+G053,Patel Plumbing,Priya Patel t/a Patel Plumbing,BUSINESS,GB,MATCH_OR_CLOSE,trading-name,BUSINESS,golden
+G054,Riverside Bakery Ltd,Riverside Bakery Limited t/a Riverside Bakes,BUSINESS,GB,MATCH_REQUIRED,legal-name-with-trading-name,BUSINESS,golden
+G055,Harbour Comunity Trust,Harbour Community Trust,BUSINESS,GB,MATCH_OR_CLOSE,typo,BUSINESS,golden
+G056,Northgate Engineering Services Ltd,Northgate Engineering Ltd,BUSINESS,GB,NEVER_MATCH,suffix-stuffing,BUSINESS,golden
+G057,Acme Support Ltd,Acme Ltd,BUSINESS,GB,NEVER_MATCH,suffix-stuffing,BUSINESS,golden
+G058,Acme PLC,Acme Ltd,BUSINESS,GB,NEVER_MATCH,different-legal-form,BUSINESS,golden
+G059,Riverside Butchers Ltd,Riverside Bakery Ltd,BUSINESS,GB,NEVER_MATCH,different-descriptor,BUSINESS,golden
+G060,Northern Lights Ltd,Southern Lights Ltd,BUSINESS,GB,NEVER_MATCH,different-name,BUSINESS,golden
+G061,Jones & Sons Ltd,Smith & Sons Ltd,BUSINESS,GB,NEVER_MATCH,different-name,BUSINESS,golden
+G062,Kestrel Logistics Ltd,Kestrel Lettings Ltd,BUSINESS,GB,NEVER_MATCH,different-descriptor,BUSINESS,golden
+G063,Bluebell Nursery Ltd,Oakwood Dental Practice Ltd,BUSINESS,GB,NEVER_MATCH,unrelated-company,BUSINESS,golden
+G064,Smith Plumbing Ltd,Smith Ltd,BUSINESS,GB,NEVER_MATCH,suffix-stuffing,BUSINESS,golden
+G065,HoIme Lettings Ltd,Holme Lettings Ltd,BUSINESS,GB,NO_MATCH_REQUIRED,spoof,BUSINESS,golden
+G066,Br0ok Farm Ltd,Brook Farm Ltd,BUSINESS,GB,NO_MATCH_REQUIRED,spoof,BUSINESS,golden
+G067,Аcme Trading Ltd,Acme Trading Ltd,BUSINESS,GB,NO_MATCH_REQUIRED,spoof,BUSINESS,golden
+G068,Kestrel Lеttings Ltd,Kestrel Lettings Ltd,BUSINESS,GB,NO_MATCH_REQUIRED,spoof,BUSINESS,golden
+G069,J0hn Smith,John Smith,PERSONAL,GB,NO_MATCH_REQUIRED,spoof,,golden
+G070,Jоhn Smith,John Smith,PERSONAL,GB,NO_MATCH_REQUIRED,spoof,,golden
+G071,Acme Trading Ltd,Acme Trading Ltd,UNKNOWN,GB,MATCH_REQUIRED,type-unknown,BUSINESS,golden
+G072,John Smith,John Smith,UNKNOWN,GB,MATCH_REQUIRED,type-unknown,,golden
+G073,Westfield Dental Care,Westfield Dental Care Limited,BUSINESS,GB,MATCH_REQUIRED,legal-form-dropped,BUSINESS,golden
+G074,St Mary's Church,Saint Mary's Church,BUSINESS,GB,MATCH_OR_CLOSE,gap-abbreviation-saint,BUSINESS,golden
+G075,1st Choice Builders Ltd,First Choice Builders Ltd,BUSINESS,GB,MATCH_OR_CLOSE,gap-number-word,BUSINESS,golden
+G076,BrickIey Group Ltd,BRICKLEY GROUP LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-against-capitals,BUSINESS,golden
+G077,Dentones Pr0perties Limited,DENTONES PROPERTIES LIMITED,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-against-capitals,BUSINESS,golden
+G078,Manessiа Ltd,MANESSIA LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-against-capitals,BUSINESS,golden
+G079,Jоhn Smith,JOHN SMITH,PERSONAL,GB,NO_MATCH_REQUIRED,spoof-against-capitals,,golden
+G080,Philip Illingworth,PHILIP ILLINGWORTH,PERSONAL,GB,MATCH_REQUIRED,case,,golden
+G081,Hydro Instаll Ltd,HYDRO INSTALL LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-against-capitals,BUSINESS,golden
+G082,Mustafa AI Hashimi,Mustafa Al Hashimi,PERSONAL,GB,NO_MATCH_REQUIRED,spoof,,golden
+G083,Hydro Install Ltd,HYDRO INSTALL LTD,BUSINESS,GB,MATCH_REQUIRED,case,BUSINESS,golden
+G084,ImperiaI Financials Ltd,IMPERIAL FINANCIALS LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-against-capitals,BUSINESS,golden
+G085,Dаvies & Davies Medical Ltd,DAVIES & DAVIES MEDICAL LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-repeated-word,BUSINESS,golden
+G086,Aquamаcs T/A Aquamacs Ltd,AQUAMACS T/A AQUAMACS LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-in-trading-name,BUSINESS,golden
+G087,Davies & Davies Medical Ltd,DAVIES & DAVIES MEDICAL LTD,BUSINESS,GB,MATCH_REQUIRED,case,BUSINESS,golden
