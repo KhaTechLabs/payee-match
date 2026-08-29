@@ -15,6 +15,8 @@ synthetic data, on your own CSV file, or on a dataset you plug in from Java.
 |---|---|
 | `LabeledPair`, `Expectation`, `PairDataset` | The data model: a pair of names plus what the right answer is |
 | `SyntheticDataset` | Seeded generator of labelled pairs from small bundled name lists |
+| `GoldenDataset` | Hand-written cases, each labelled pair by pair, including known gaps |
+| `CompanyNamesSampler` / `CompanyNameDataset` | Reproducible sample of real company names from the Companies House register, and labelled pairs built from it |
 | `CsvPairDataset` | Reads and writes any dataset as CSV |
 | `AccuracyRunner` / `AccuracyReport` | Runs a matcher over a dataset and computes the metrics |
 | `Gates` | Pass/fail limits, plus a per-category regression check against a stored baseline |
@@ -75,6 +77,46 @@ mvn -pl payee-match-testkit -am verify -Daccuracy.pairs=100000
 ```
 
 The stored baseline is only compared when the run uses the default 20,000 pairs.
+
+The same build also checks the **golden cases** (`src/main/resources/payeematch/testkit/golden/`):
+about 90 hand-written pairs, each labelled with the answer a careful reviewer would give, not the
+answer the engine gives today. Every case must be met, except those whose category starts with
+`gap-`. Those are known weaknesses, such as `ABC` against `A.B.C.` or a phonetic spelling. They are
+listed in `target/accuracy/golden-uk.md` as "still open" or "now met", so a fix shows up as
+progress. To add a case after a complaint, add a row; if the engine fails it and the label is right,
+give it a `gap-` category until the engine is fixed.
+
+### Real company names (Companies House)
+
+The register's free snapshot holds about 5.5 million live company names. Draw a sample once, then
+run the gates on it:
+
+```bash
+# Download BasicCompanyDataAsOneFile-YYYY-MM-DD.zip (about 470 MB) from
+# https://download.companieshouse.gov.uk/en_output.html, then:
+java -cp "$CP" com.khalabs.payeematch.testkit.CompanyNamesSampler \
+  BasicCompanyDataAsOneFile-2026-12-16.zip company-names.txt 50000
+
+mvn -pl payee-match-testkit -am verify -Daccuracy.companies=$PWD/company-names.txt
+```
+
+The sample keeps the companies whose company number has the lowest SHA-256 hash, so the same
+snapshot always gives the same sample, and a later snapshot keeps every company still registered.
+`CompanyNameDataset` builds two pairs per name:
+
+- **Different entities**, labelled true by construction: two different registered companies, either
+  unrelated or sharing their first distinctive word (`ACME TRADING` and `ACME LOGISTICS`). The
+  register forbids two companies with the "same" name except within a group, so pairs that are equal
+  once legal forms and common words such as `UK` or `GROUP` are ignored are left out as possibly
+  related.
+- **Same entity**, labelled by the variation applied, as with the synthetic data: case, spacing,
+  legal form, a dropped "The", `&` and "and", dropped punctuation, abbreviations and one typo.
+- **Spoofs**: one letter replaced with a look-alike (a Cyrillic letter, a digit, or a capital I for
+  l).
+
+The report for this dataset never includes names. The project does not commit the sample: Companies
+House places no rules on how register information is used and asks to be credited, but whether to
+keep real company names in a repository is your decision.
 
 ### 2. The command line runner (any dataset)
 
@@ -171,7 +213,7 @@ careful that **the label is true**:
 
 | Source | Safe use | Careful |
 |---|---|---|
-| Companies House free snapshot (company names, previous names) | Random pairs of unrelated companies as `NEVER_MATCH` after filtering out near-duplicate names | A company's *previous name* is often a rename to a completely different name. Only label it `MATCH_OR_CLOSE` after filtering to pairs that are textually similar, otherwise you are asserting the engine should match unrelated names |
+| Companies House free snapshot (company names, previous names) | Built in: see [Real company names](#real-company-names-companies-house). Unrelated and shared-word company pairs as `NEVER_MATCH`, variations as `MATCH_OR_CLOSE` | A company's *previous name* is often a rename to a completely different name. Only label it `MATCH_OR_CLOSE` after filtering to pairs that are textually similar, otherwise you are asserting the engine should match unrelated names |
 | ONS baby names, US Census surnames | Realistic given-name and surname frequency to feed your own generator | These are name lists, not pairs. They carry no labels by themselves |
 | Wikidata aliases (CC0) | Alias of the same person as `MATCH_OR_CLOSE` | Aliases can be unrelated (pen names, other-script names). Filter to Latin-script aliases for the UK engine |
 

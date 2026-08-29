@@ -431,7 +431,7 @@ public final class SyntheticDataset implements PairDataset {
   }
 
   /** One keyboard-style error: swap, delete, duplicate or neighbour substitution. */
-  private static String typo(String s, SplittableRandom r) {
+  static String typo(String s, SplittableRandom r) {
     if (s.length() < 5) {
       return null;
     }
@@ -514,7 +514,7 @@ public final class SyntheticDataset implements PairDataset {
   }
 
   /** Replaces one letter with a lookalike: l to capital I, o to zero, a or e to Cyrillic. */
-  private static String spoof(String name, SplittableRandom r) {
+  static String spoof(String name, SplittableRandom r) {
     List<int[]> options = new ArrayList<>();
     for (int i = 1; i < name.length(); i++) {
       char c = name.charAt(i);
