@@ -177,14 +177,46 @@ final class TextNormalizer {
    * digit one and Cyrillic or Greek lookalikes map to the Latin letter they imitate.
    */
   static String skeleton(String rawToken) {
-    return skeleton(rawToken, lower(rawToken));
+    return skeleton(rawToken, lower(rawToken), false);
+  }
+
+  /** Stands for a capital I in a skeleton pattern: either the letter i or an imitation of l. */
+  static final char CAPITAL_I = '*';
+
+  /**
+   * Whether two skeleton patterns look the same: equal length, and equal at every position, where
+   * {@link #CAPITAL_I} on either side also matches i, l or another capital I.
+   */
+  static boolean looksAlike(String a, String b) {
+    if (a.length() != b.length()) {
+      return false;
+    }
+    for (int k = 0; k < a.length(); k++) {
+      char x = a.charAt(k);
+      char y = b.charAt(k);
+      if (x != y && !(x == CAPITAL_I && isIOrL(y)) && !(y == CAPITAL_I && isIOrL(x))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static boolean isIOrL(char c) {
+    return c == 'i' || c == 'l' || c == CAPITAL_I;
   }
 
   /**
    * As {@link #skeleton(String)} when the caller already holds the lower-cased token, which is the
    * skeleton itself for plain ASCII words without confusable characters.
+   *
+   * <p>A capital I is ambiguous: in {@code BarcIays} it imitates l, but in a name held in capitals
+   * such as {@code BRICKLEY} or {@code INSTALLS} it is just the letter i, and one word can hold
+   * both ({@code ImperiaI}). With {@code capitalIAsWildcard} a capital I becomes {@link
+   * #CAPITAL_I}, which {@link #looksAlike} matches with either i or l at that position.
+   *
+   * @param capitalIAsWildcard write a capital I as {@link #CAPITAL_I} instead of as l
    */
-  static String skeleton(String rawToken, String lowerToken) {
+  static String skeleton(String rawToken, String lowerToken, boolean capitalIAsWildcard) {
     if (isAscii(rawToken)) {
       if (!hasAsciiConfusable(rawToken)) {
         return lowerToken;
@@ -192,7 +224,9 @@ final class TextNormalizer {
       char[] out = rawToken.toCharArray();
       for (int k = 0; k < out.length; k++) {
         char ch = out[k];
-        if (ch == 'I' || ch == '1' || ch == '|') {
+        if (ch == 'I' && capitalIAsWildcard) {
+          out[k] = CAPITAL_I;
+        } else if (ch == 'I' || ch == '1' || ch == '|') {
           out[k] = 'l';
         } else if (ch == '0') {
           out[k] = 'o';
@@ -207,6 +241,10 @@ final class TextNormalizer {
     while (i < rawToken.length()) {
       int cp = rawToken.codePointAt(i);
       i += Character.charCount(cp);
+      if (cp == 'I' && capitalIAsWildcard) {
+        sb.append(CAPITAL_I);
+        continue;
+      }
       if (cp == 'I' || cp == '1' || cp == '|') {
         sb.append('l');
         continue;

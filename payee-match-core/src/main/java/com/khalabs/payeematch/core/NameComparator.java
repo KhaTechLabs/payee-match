@@ -99,6 +99,7 @@ final class NameComparator {
                 prev.norm() + t.norm(),
                 prev.canon() + t.canon(),
                 prev.skel() + t.skel(),
+                prev.pattern() + t.pattern(),
                 prev.joinedToPrevious()));
       } else {
         out.add(t);
@@ -285,28 +286,34 @@ final class NameComparator {
   /**
    * Whether any submitted word looks identical to a registered word without being equal. Checked
    * over all word pairs, not only unmatched ones: a spoofed word can otherwise be paired with a
-   * different but similar word (Karim, Karam) and escape notice. A word with an exact twin on the
-   * other side is genuine, so it is not compared for lookalikes: otherwise "Iv Lv" against itself
-   * would be flagged, because a capital I is treated as a possible l.
+   * different but similar word (Karim, Karam) and escape notice. Words with an exact twin on the
+   * other side are genuine and are paired off first, one to one, so they are not compared for
+   * lookalikes: otherwise "Iv Lv" against itself would be flagged, because a capital I can stand
+   * for l. Pairing one to one matters when a word repeats: in "Davies &amp; Davies" with the first
+   * Davies spelt with a Cyrillic a, the genuine second Davies must not hide the spoofed one.
    */
   private static boolean homoglyphPresent(List<Token> s, List<Token> c) {
-    for (Token a : s) {
-      if (hasExactTwin(a, c)) {
-        continue;
-      }
-      for (Token b : c) {
-        if (!hasExactTwin(b, s) && !a.norm().equals(b.norm()) && a.skel().equals(b.skel())) {
-          return true;
+    boolean[] sTwin = new boolean[s.size()];
+    boolean[] cTwin = new boolean[c.size()];
+    for (int i = 0; i < s.size(); i++) {
+      for (int j = 0; j < c.size(); j++) {
+        if (!cTwin[j] && s.get(i).norm().equals(c.get(j).norm())) {
+          sTwin[i] = true;
+          cTwin[j] = true;
+          break;
         }
       }
     }
-    return false;
-  }
-
-  private static boolean hasExactTwin(Token t, List<Token> others) {
-    for (Token o : others) {
-      if (o.norm().equals(t.norm())) {
-        return true;
+    for (int i = 0; i < s.size(); i++) {
+      if (sTwin[i]) {
+        continue;
+      }
+      Token a = s.get(i);
+      for (int j = 0; j < c.size(); j++) {
+        Token b = c.get(j);
+        if (!cTwin[j] && !a.norm().equals(b.norm()) && a.looksLike(b)) {
+          return true;
+        }
       }
     }
     return false;
@@ -356,7 +363,7 @@ final class NameComparator {
     if (a.canon().equals(b.canon())) {
       return ABBREVIATION;
     }
-    if (a.skel().equals(b.skel())) {
+    if (a.looksLike(b)) {
       return HOMOGLYPH;
     }
     String x = a.norm();

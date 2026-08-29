@@ -180,6 +180,53 @@ class PayeeMatcherTest {
     assertTrue(r.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY));
   }
 
+  /**
+   * Institutions often hold names in capitals. There a capital I is the letter i, so spoofs against
+   * such names must still be caught: a capital I posing as l, a digit posing as a letter, and a
+   * Cyrillic letter, in names with and without an I.
+   */
+  @Test
+  void spoofsAgainstNamesHeldInCapitalsAreCaught() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    String[][] spoofs = {
+      {"BrickIey Group Ltd", "BRICKLEY GROUP LTD"},
+      {"Snowhil1 Autos Ltd", "SNOWHILL AUTOS LTD"},
+      {"Dentones Pr0perties Limited", "DENTONES PROPERTIES LIMITED"},
+      {"Manessi" + (char) 0x430 + " Ltd", "MANESSIA LTD"},
+      {"J" + (char) 0x43E + "hn Smith", "JOHN SMITH"},
+      {"Pr" + (char) 0x456 + "ya Patel", "PRIYA PATEL"},
+      // A title-case word starting with a genuine capital I, spoofed elsewhere.
+      {"Hydro Inst" + (char) 0x430 + "ll Ltd", "HYDRO INSTALL LTD"},
+      {"Logical Imp0rts Ltd", "LOGICAL IMPORTS LTD"},
+      // Capital I posing as l inside a word written in capitals.
+      {"Mustafa AI Hashimi", "Mustafa Al Hashimi"},
+      // A genuine capital I and a capital I posing as l in one word.
+      {"ImperiaI Financials Ltd", "IMPERIAL FINANCIALS LTD"},
+      // A repeated word, spoofed once.
+      {"D" + (char) 0x430 + "vies & Davies Medical Ltd", "DAVIES & DAVIES MEDICAL LTD"},
+      // A spoof in one half of a "t/a" name typed in full.
+      {"Aquam" + (char) 0x430 + "cs T/A Aquamacs Ltd", "AQUAMACS T/A AQUAMACS LTD"},
+    };
+    for (String[] s : spoofs) {
+      MatchResult r = m.evaluate(MatchRequest.of(s[0], s[1], "GB"));
+      assertEquals(MatchOutcome.NO_MATCH, r.outcome(), s[1]);
+      assertTrue(r.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY), s[1]);
+    }
+    // Genuine names in capitals are unaffected, including ones with I and L.
+    assertEquals(
+        MatchOutcome.MATCH,
+        m.evaluate(MatchRequest.of("Brickley Group Ltd", "BRICKLEY GROUP LTD", "GB")).outcome());
+    assertEquals(
+        MatchOutcome.MATCH,
+        m.evaluate(MatchRequest.of("PHILIP ILLINGWORTH", "Philip Illingworth", "GB")).outcome());
+    assertEquals(
+        MatchOutcome.MATCH,
+        m.evaluate(MatchRequest.of("Acme IT Ltd", "ACME IT LTD", "GB")).outcome());
+    assertEquals(
+        MatchOutcome.MATCH,
+        m.evaluate(MatchRequest.of("Hydro Install Ltd", "HYDRO INSTALL LTD", "GB")).outcome());
+  }
+
   @Test
   void disclosureFollowsTheWinningPathForUnknownType() {
     MatchConfig businessOnly =
