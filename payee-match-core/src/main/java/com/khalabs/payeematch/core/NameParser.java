@@ -19,9 +19,9 @@ final class NameParser {
       String lower = TextNormalizer.lower(raw);
       String norm = TextNormalizer.fold(lower);
       String canon = personal ? norm : pack.abbreviationCanonical(norm);
-      tokens.add(
-          new Token(
-              lower, norm, canon, TextNormalizer.skeleton(raw, lower), piece.joinedToPrevious()));
+      String skel = TextNormalizer.skeleton(raw, lower, false);
+      String pattern = raw.indexOf('I') < 0 ? skel : TextNormalizer.skeleton(raw, lower, true);
+      tokens.add(new Token(lower, norm, canon, skel, pattern, piece.joinedToPrevious()));
     }
 
     boolean honorificStripped = false;

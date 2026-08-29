@@ -158,6 +158,11 @@ public final class PayeeMatcher {
     Scored best = null;
     for (String variant : submittedVariants(request.submittedName(), pack)) {
       Scored scored = scoreVariant(variant, candidates, request, pack, parses, personal);
+      // A lookalike in either half of a typed "A t/a B" decides the result: otherwise the clean
+      // half would match and the spoofed half would go unseen.
+      if (scored.reasons().contains(ReasonCode.HOMOGLYPH_PENALTY)) {
+        return scored;
+      }
       if (best == null || better(scored, best)) {
         best = scored;
       }

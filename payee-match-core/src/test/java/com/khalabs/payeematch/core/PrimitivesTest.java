@@ -55,6 +55,20 @@ class PrimitivesTest {
     assertEquals(
         TextNormalizer.skeleton("paypal"),
         TextNormalizer.skeleton(String.valueOf((char) 0x440) + "aypal"));
+    // A capital I can be the letter i (a name in capitals) or an imitation of l, even in one word.
+    assertEquals("*mper*a*", TextNormalizer.skeleton("IMPERIAI", "imperiai", true));
+    assertTrue(TextNormalizer.looksAlike("*mperia*", "imperial"));
+    assertTrue(TextNormalizer.looksAlike("*mper*a*", "*mperial"));
+    assertFalse(TextNormalizer.looksAlike("*mperial", "imperiai"));
+    assertFalse(TextNormalizer.looksAlike("*an", "lane"));
+    assertTrue(TextNormalizer.looksAlike("*an", "ian"));
+    assertFalse(TextNormalizer.looksAlike("*an", "oan"));
+    assertFalse(TextNormalizer.looksAlike("oan", "*an"));
+    // The same in a word with a non-Latin letter, and capitals around a digit.
+    String cyrillic = "I" + (char) 0x430;
+    assertEquals("*a", TextNormalizer.skeleton(cyrillic, TextNormalizer.lower(cyrillic), true));
+    assertEquals("la", TextNormalizer.skeleton(cyrillic, TextNormalizer.lower(cyrillic), false));
+    assertEquals("aoz", TextNormalizer.skeleton("A0Z"));
   }
 
   @Test
