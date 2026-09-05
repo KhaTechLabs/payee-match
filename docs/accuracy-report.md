@@ -1,0 +1,184 @@
+# Accuracy report v1: UK matching
+
+Engine and rule pack `uk@0.1.0`, library `0.1.0-SNAPSHOT`. Date: 2026-12-16. Default thresholds:
+match 0.92, close match 0.78.
+
+This report replaces the first pass on synthetic data
+([calibration-uk-0.1.md](calibration-uk-0.1.md)), whose findings on thresholds and false close it
+updates. Each release gets a new version of this report.
+
+## Read this first
+
+- **What the figures are.** How often the engine gives the answer a pair is labelled with, on three
+  datasets. None of them is a sample of real payments, so none of them is real-world accuracy.
+- **What is new.** Real company names from the Companies House register. For different companies
+  the labels are true by construction, so the false acceptance figure on them is real evidence, not
+  just a regression signal.
+- **What it is still missing.** Real personal names, and outcomes from real payments. Personal-name
+  results come only from synthetic and hand-written data.
+
+## Datasets
+
+| Dataset | Pairs | Names | Labels |
+|---|---|---|---|
+| Synthetic, seed 42 | 20,000 | Written by the project; 70% personal, 30% business | From the variation applied |
+| Golden | 85 | Made up; personal and business | Chosen pair by pair; 4 marked as known gaps |
+| Companies House | 97,829 | 50,000 live company names, snapshot of 16 December 2026 | Different companies: true by construction. Same company: from the variation applied |
+
+On Companies House names, 14 different-company pairs were left out because their names are the same
+once legal forms and common words (`UK`, `GROUP`, `HOLDINGS`) are ignored. Such companies are often
+in one group, so the right answer is unclear.
+
+## Results
+
+Account types as labelled. Forcing `UNKNOWN` gives the same figures to within 0.01 points on both
+generated datasets.
+
+| Metric | Synthetic | Golden (all 85) | Companies House | Gate |
+|---|---|---|---|---|
+| False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
+| False rejection: same entity returned `NO_MATCH` | 0.03% | 7.55% | 1.28% | < 1.5% |
+| Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
+| Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.01% | < 1% |
+| False close: different entity returned `CLOSE_MATCH` | 10.64% | 23.53% | 0.06% | reported |
+| Friction: same entity, not a clean `MATCH` | 23.18% | 39.62% | 17.38% | reported |
+
+Every gate passes:
+- **Synthetic:** gated in every build.
+- **Golden:** gated in every build, apart from the 4 known gaps. All of the golden false rejections are those 4 gaps.
+- **Companies House:** gated when a sample is supplied (see [Reproduce](#reproduce)).
+
+The golden set is small and full of hard cases on purpose, so its rates are not comparable with the
+others.
+
+### Companies House, by category
+
+| Category | Pairs | `MATCH` | `CLOSE_MATCH` | `NO_MATCH` | Broke expectation |
+|---|---|---|---|---|---|
+| Unrelated company | 26,720 | 0.00% | 0.00% | 100.00% | 0.00% |
+| Shares its first word | 9,405 | 0.00% | 0.24% | 99.76% | 0.00% |
+| Spoof | 7,582 | 0.00% | 0.00% | 100.00% | 0.00% |
+| Case | 10,830 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Spacing | 10,875 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Legal form written differently | 10,386 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Legal form left out | 10,555 | 99.95% | 0.01% | 0.04% | 0.05% |
+| Leading "The" left out | 232 | 100.00% | 0.00% | 0.00% | 0.00% |
+| `&` and "and" | 635 | 100.00% | 0.00% | 0.00% | 0.00% |
+| One typo | 8,905 | 0.08% | 97.42% | 2.50% | 2.50% |
+| Punctuation left out | 833 | 78.15% | 3.00% | 18.85% | 18.85% |
+| Abbreviation | 871 | 62.80% | 1.72% | 35.48% | 35.48% |
+
+## Findings
+
+### 1. Spoofs against names held in capitals got through (fixed)
+
+Many institutions hold names in capitals. On the first run against real company names, **36% of
+spoofs were not caught** (they were `CLOSE_MATCH`, and two were `MATCH`). The synthetic data, written in
+mixed case, never showed it. There were three causes, all fixed in this release:
+
+- **Capital I.** A capital I was always read as an imitation of l, as in `BarcIays`. But in
+  `IMPERIAL`, held in capitals, it is the letter i, so the registered name no longer looked like
+  a spoof of it with a Cyrillic a. A capital I now matches either i or l, letter by letter, so one word can
+  hold both (`ImperiaI` against `IMPERIAL`).
+- **Repeated words.** In `Davies & Davies` with a Cyrillic a in the first `Davies`, the genuine second one hid the spoof. Words
+  are now paired one to one before look-alikes are checked.
+- **"t/a" names typed in full.** When the payer typed `A t/a B`, a look-alike in one half was missed
+  if the other half matched. A look-alike in either half now decides the result.
+
+After the fix, all 7,582 Companies House spoofs and every golden spoof return `NO_MATCH`. The
+synthetic figures did not change. Each cause has a regression test in the core module and in the
+golden set.
+
+### 2. Thresholds: the defaults hold on real company names
+
+| Match threshold | FAR | FRR | False close | Friction |
+|---|---|---|---|---|
+| 0.84 | 0.002% | 1.280% | 0.06% | 16.75% |
+| 0.88 | 0.000% | 1.280% | 0.06% | 17.19% |
+| **0.92** | **0.000%** | **1.280%** | **0.06%** | **17.38%** |
+| 0.96 | 0.000% | 1.280% | 0.06% | 17.40% |
+
+| Close threshold | FAR | FRR | False close | Friction |
+|---|---|---|---|---|
+| 0.70 | 0.000% | 1.177% | 0.15% | 17.38% |
+| 0.76 | 0.000% | 1.268% | 0.10% | 17.38% |
+| **0.78** | **0.000%** | **1.280%** | **0.06%** | **17.38%** |
+| 0.82 | 0.000% | 2.132% | 0.01% | 17.38% |
+
+- **Match threshold:** false acceptances first appear at 0.84, so 0.92 keeps a wide margin, as on
+  synthetic data.
+- **Close threshold:** raising it to 0.82 would almost remove false close, but would raise false
+  rejection to 2.1%, above the gate. **Keep 0.92 and 0.78.**
+
+### 3. False close is far lower on real names than the synthetic data suggested
+
+Synthetic data gave 10.64% false close, mostly from made-up business pairs built to share words
+(`Acme Ltd` against `Acme PLC`, or an extra word such as `Acme Support Ltd`). Real different
+companies return `CLOSE_MATCH` only 0.06% of the time, and 0.24% when they share their first word.
+The disclosure risk of a close match on business names is therefore much smaller than the
+calibration report feared.
+
+### 4. Abbreviations the rule pack does not know
+
+A third of abbreviated names were rejected. In the cases inspected, the abbreviation was one the UK
+rule pack does not list, such as `Props` (Properties), `Devs` (Developments) or `Eng` (Engineering).
+The variations come from a short list written for this test, so the 35% says more about which
+abbreviations are missing than about how common they are.
+
+**Recommendation:** add common business abbreviations to `abbreviations.csv` after review. The fix
+belongs in the rule data; the thresholds should not move for it.
+
+### 5. Dotted initials and typos in the legal form
+
+- **Dotted initials.** `ABC Cleaning Ltd` against `A.B.C. Cleaning Ltd` is `NO_MATCH`: the dotted
+  form becomes three one-letter words, the undotted form one word. This explains most of the 18.85%
+  in "punctuation left out". It is a known gap in the golden set.
+- **Typos in the legal form.** A typo in the legal-form word (`Limietd`, `Linited`) stops it being
+  recognised as one. It then counts as an unmatched extra word, which gives `NO_MATCH`. In the cases
+  inspected, this was the main cause of the 2.5% of typos rejected.
+
+**Recommendation:** read dotted initials as one word, and recognise a legal-form word within one
+edit. Both are engine changes for a later release, each with a golden case already waiting.
+
+## Known gaps in the golden set
+
+| Case | Expected | Today |
+|---|---|---|
+| `Siobhan Murphy` against `Shivaun Murphy` (phonetic spelling) | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
+| `ABC Cleaning Ltd` against `A.B.C. Cleaning Ltd` | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
+| `St Mary's Church` against `Saint Mary's Church` | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
+| `1st Choice Builders Ltd` against `First Choice Builders Ltd` | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
+
+One expected gap turned out not to be one: `Mohammed Khan` against `Muhammad Khan` is already a
+close match, by edit distance.
+
+## What is not covered
+
+- **Real personal names.** There is no public list of real personal name pairs with true labels. The
+  personal figures come from project-written names, so the origin (fairness) view says little.
+- **Real outcomes.** Confirmed payments and reported fraud are the best evidence, and only an
+  institution has them. See recipe C in the [testkit README](../payee-match-testkit/README.md).
+- **Same-entity labels.** On company names these still come from variations the project chose. Real
+  payers make other mistakes as well.
+
+## Reproduce
+
+```bash
+mvn -DskipTests install
+# Synthetic and golden gates (every build):
+mvn -pl payee-match-testkit verify
+
+# Companies House: download BasicCompanyDataAsOneFile-2026-12-16.zip from
+# https://download.companieshouse.gov.uk/en_output.html
+CP="payee-match-core/target/classes;payee-match-rules-uk/target/classes;payee-match-testkit/target/classes"
+java -cp "$CP" com.khalabs.payeematch.testkit.CompanyNamesSampler \
+  BasicCompanyDataAsOneFile-2026-12-16.zip company-names.txt 50000
+mvn -pl payee-match-testkit verify -Daccuracy.companies=$PWD/company-names.txt
+```
+
+(Use `:` instead of `;` in the classpath on Linux and macOS.) The Companies House report is written
+to `payee-match-testkit/target/accuracy/` without any names. A later snapshot gives a slightly
+different sample, because companies leave and join the register.
+
+Source of company names: Companies House, Free Company Data Product. Companies House places no
+rules on how register information is used. The sample is not included in the repository.

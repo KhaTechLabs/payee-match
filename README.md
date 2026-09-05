@@ -98,6 +98,7 @@ that can be extended and the errors to expect.
 - [Sending UK checks](docs/uk-requester.md): client, directory, retries, circuit breaker and caching
 - [Sandbox](docs/sandbox.md): local responder with test accounts, faults and throwaway keys
 - [Testkit](payee-match-testkit/README.md): measure accuracy on your own labelled data
+- [Accuracy report](docs/accuracy-report.md) and [performance report](docs/performance-report.md) for this release
 
 ## Modules
 
