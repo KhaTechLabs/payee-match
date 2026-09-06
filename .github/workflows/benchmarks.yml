@@ -1,0 +1,70 @@
+name: Benchmarks
+
+# Started by hand. Benchmarks the chosen branch and a base ref on the same runner, one after the
+# other, and fails if any benchmark got slower than the allowed share beyond the error bars.
+# Figures from different machines are not comparable, so nothing is compared with a stored file.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Ref to compare against
+        default: main
+      max_regression:
+        description: Largest allowed slowdown, as a fraction
+        default: "0.10"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      BASE_REF: ${{ inputs.base }}
+      MAX_REGRESSION: ${{ inputs.max_regression }}
+      JMH_ARGS: -f 2 -wi 3 -i 5 -rf json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: Benchmark this branch
+        run: |
+          mvn -B -ntp -pl payee-match-bench -am install -DskipTests
+          mvn -B -ntp -q -pl payee-match-bench dependency:build-classpath -Dmdep.outputFile="$PWD/bench.cp"
+          java -cp "payee-match-bench/target/classes:$(cat bench.cp)" org.openjdk.jmh.Main $JMH_ARGS -rff "$PWD/head.json"
+          # Keep this branch's tools for the comparison; the base build below replaces the jars.
+          cp -r payee-match-bench/target/classes "$RUNNER_TEMP/head-bench-classes"
+
+      - name: Benchmark the base
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$BASE_REF"
+          cd "$RUNNER_TEMP/base"
+          mvn -B -ntp -pl payee-match-bench -am install -DskipTests
+          mvn -B -ntp -q -pl payee-match-bench dependency:build-classpath -Dmdep.outputFile="$PWD/bench.cp"
+          java -cp "payee-match-bench/target/classes:$(cat bench.cp)" org.openjdk.jmh.Main $JMH_ARGS -rff "$GITHUB_WORKSPACE/base.json"
+
+      - name: Compare
+        run: |
+          java -cp "$RUNNER_TEMP/head-bench-classes:$(cat bench.cp)" \
+            com.khalabs.payeematch.bench.BenchCompare base.json head.json "$MAX_REGRESSION" \
+            | tee comparison.md
+          status=${PIPESTATUS[0]}
+          { echo "## Benchmarks: $BASE_REF vs ${GITHUB_REF_NAME}"; echo; cat comparison.md; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks
+          path: |
+            base.json
+            head.json
+            comparison.md
