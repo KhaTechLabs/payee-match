@@ -43,6 +43,16 @@
       <artifactId>payee-match-rules-uk</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- Responder benchmark and load test: the engine, the sandbox as the server, the client. -->
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-sandbox</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.openjdk.jmh</groupId>
       <artifactId>jmh-core</artifactId>
