@@ -20,6 +20,7 @@ synthetic data, on your own CSV file, or on a dataset you plug in from Java.
 | `CsvPairDataset` | Reads and writes any dataset as CSV |
 | `AccuracyRunner` / `AccuracyReport` | Runs a matcher over a dataset and computes the metrics |
 | `Gates` | Pass/fail limits, plus a per-category regression check against a stored baseline |
+| `OutcomeSnapshot` | Records a matcher's exact answers to fixed pairs and lists every answer that later changes |
 | `ThresholdSweep` | Shows how false acceptance and rejection move with the match threshold |
 | `AccuracyCli` | Command line runner for any CSV or synthetic dataset |
 
@@ -284,6 +285,32 @@ mvn -pl payee-match-testkit -am verify -Daccuracy.updateBaseline=src/test/resour
 
 The path is relative to the `payee-match-testkit` directory. For your own datasets, keep a baseline
 per dataset the same way, or compare report files between releases.
+
+## Answer snapshot
+
+The baseline above checks rates, so a single pair that changes its answer can hide inside the
+0.5-point allowance. `UkOutcomeSnapshotTest` checks every answer instead. It pins the UK engine's
+exact answer (outcome, score, reason codes and disclosed name, with the labelled account type and
+with `UNKNOWN`) to the golden cases and the 20,000 synthetic pairs of seed 42, stored in
+`src/test/resources/snapshots/uk-outcomes.tsv`. Any difference fails the build and is listed pair
+by pair in `target/snapshot/uk-outcomes-diff.txt`, for example:
+
+```text
+S13 [BUSINESS] Atlas Assoc Limited | Atlas Associates Limited
+    was: MATCH 1.0000 ABBREVIATION_EXPANDED
+    now: NO_MATCH 0.5000 TOKENS_UNMATCHED,BELOW_THRESHOLD
+```
+
+The file holds its own inputs, so it keeps working when the generators change. After an
+**intended** change to UK answers, regenerate it and review the diff before committing:
+
+```bash
+mvn -pl payee-match-testkit test -Dtest=UkOutcomeSnapshotTest -Dsnapshot.update=true
+```
+
+`OutcomeSnapshot` is public, so you can pin your own configuration the same way: record your
+labelled pairs once with `OutcomeSnapshot.record(matcher, pairs).write(file, header)`, and in a
+test fail when `OutcomeSnapshot.read(file).compare(matcher)` is not empty.
 
 ## Privacy with real data
 
