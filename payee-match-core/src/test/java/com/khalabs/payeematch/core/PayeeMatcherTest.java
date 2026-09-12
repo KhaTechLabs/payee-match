@@ -394,6 +394,106 @@ class PayeeMatcherTest {
   }
 
   @Test
+  void dottedOrSpacedInitialsOfABusinessReadAsOneWord() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    for (String typed : List.of("ABC Cleaning Ltd", "A B C Cleaning Ltd", "A.B.C Cleaning")) {
+      MatchResult r = m.evaluate(business(typed, "A.B.C. Cleaning Ltd"));
+      assertEquals(MatchOutcome.MATCH, r.outcome(), typed + " " + r);
+    }
+    MatchResult two = m.evaluate(business("AB Cleaning Ltd", "A.B. Cleaning Ltd"));
+    assertEquals(MatchOutcome.MATCH, two.outcome(), two.toString());
+    // Dotted legal forms are recognised too.
+    MatchResult llp = m.evaluate(business("Harbour Law L.L.P.", "Harbour Law LLP"));
+    assertEquals(MatchOutcome.MATCH, llp.outcome(), llp.toString());
+    // Initials of a person stay apart: J R is two initials, not a word.
+    assertEquals(
+        MatchOutcome.CLOSE_MATCH, m.evaluate(person("J R Smith", "John Robert Smith")).outcome());
+    // A lookalike in joined initials is still a spoof.
+    MatchResult spoof = m.evaluate(business("А.B.C. Cleaning Ltd", "ABC Cleaning Ltd"));
+    assertEquals(MatchOutcome.NO_MATCH, spoof.outcome(), spoof.toString());
+    assertTrue(spoof.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY));
+    // Different initials are different names.
+    assertEquals(
+        MatchOutcome.NO_MATCH,
+        m.evaluate(business("A.B.D. Cleaning Ltd", "ABC Cleaning Ltd")).outcome());
+  }
+
+  @Test
+  void aTypoInALongLegalFormWordIsStillTheLegalForm() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    for (String typed :
+        List.of(
+            "Kestrel Bakery Limted",
+            "Kestrel Bakery Limietd",
+            "Kestrel Bakery Linited",
+            "Kestrel Bakery Limited Liability Partnersip")) {
+      MatchResult r = m.evaluate(business(typed, "Kestrel Bakery Limited"));
+      assertTrue(r.outcome() != MatchOutcome.NO_MATCH, typed + " " + r);
+      assertFalse(r.reasonCodes().contains(ReasonCode.TOKENS_UNMATCHED), typed + " " + r);
+    }
+    MatchResult typo = m.evaluate(business("Kestrel Bakery Limted", "Kestrel Bakery Ltd"));
+    assertEquals(MatchOutcome.MATCH, typo.outcome(), typo.toString());
+    assertTrue(typo.reasonCodes().contains(ReasonCode.SUFFIX_NORMALIZED));
+    // Short forms are not guessed: LLC is not a typo of LLP.
+    assertTrue(
+        m.evaluate(business("Harbour Law LLC", "Harbour Law LLP"))
+            .reasonCodes()
+            .contains(ReasonCode.LEGAL_FORM_MISMATCH));
+    // Different typos on the two sides are still a normalised suffix.
+    MatchResult twoTypos = m.evaluate(business("Kestrel Bakery Limted", "Kestrel Bakery Limitd"));
+    assertTrue(twoTypos.reasonCodes().contains(ReasonCode.SUFFIX_NORMALIZED), twoTypos.toString());
+    // A name that is only a misspelt legal form keeps its word.
+    assertEquals(MatchOutcome.MATCH, m.evaluate(business("Limitd", "Limitd")).outcome());
+    // Two typos are too many, also across a longer form, and a letter from another alphabet is
+    // not a typo even one edit away (Cyrillic m): the word stays unmatched.
+    for (String typed :
+        List.of(
+            "Kestrel Bakery Lmtied",
+            "Kestrel Bakery Limіtd",
+            "Kestrel Bakery Liмited",
+            "Kestrel Bakery Limted Liability Partnersip")) {
+      MatchResult r = m.evaluate(business(typed, "Kestrel Bakery Limited"));
+      assertTrue(r.reasonCodes().contains(ReasonCode.TOKENS_UNMATCHED), typed + " " + r);
+    }
+  }
+
+  @Test
+  void commonBusinessAbbreviationsAreExpanded() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    String[][] pairs = {
+      {"Northgate Props Ltd", "Northgate Properties Limited"},
+      {"Riverside Devs Ltd", "Riverside Developments Ltd"},
+      {"Kestrel Eng Ltd", "Kestrel Engineering Ltd"},
+      {"Harbour Comms Ltd", "Harbour Communications Ltd"},
+      {"Oakwood Labs Ltd", "Oakwood Laboratories Ltd"},
+    };
+    for (String[] p : pairs) {
+      MatchResult r = m.evaluate(business(p[0], p[1]));
+      assertEquals(MatchOutcome.MATCH, r.outcome(), p[0] + " " + r);
+      assertTrue(r.reasonCodes().contains(ReasonCode.ABBREVIATION_EXPANDED), p[0] + " " + r);
+    }
+    // Personal names are never expanded: Dev Patel is not a development.
+    assertEquals(
+        MatchOutcome.NO_MATCH, m.evaluate(person("Eng Patel", "Engineering Patel")).outcome());
+  }
+
+  @Test
+  void middleNameOmittedOnlyWhenTheRestOfTheNameLinesUp() {
+    PayeeMatcher m = matcher(MatchConfig.defaults());
+    assertTrue(
+        m.evaluate(person("John Smith", "John Andrew Smith"))
+            .reasonCodes()
+            .contains(ReasonCode.MIDDLE_NAME_OMITTED));
+    MatchResult unrelated = m.evaluate(person("William Oliver White", "Anna Marek Zielinski"));
+    assertFalse(
+        unrelated.reasonCodes().contains(ReasonCode.MIDDLE_NAME_OMITTED), unrelated.toString());
+    assertTrue(unrelated.reasonCodes().contains(ReasonCode.TOKENS_UNMATCHED));
+    MatchResult replaced = m.evaluate(person("John Peter Smith", "John Paul Smith"));
+    assertFalse(
+        replaced.reasonCodes().contains(ReasonCode.MIDDLE_NAME_OMITTED), replaced.toString());
+  }
+
+  @Test
   void policiesRejectNull() {
     assertThrows(
         IllegalArgumentException.class, () -> MatchConfig.defaults().withLegalFormMismatch(null));

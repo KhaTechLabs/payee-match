@@ -31,7 +31,10 @@ public enum ReasonCode {
   SIMILAR_SPELLING,
   /** The same words appear in a different order. */
   WORD_ORDER_DIFFERENT,
-  /** A middle name present on one side only was ignored. */
+  /**
+   * A registered middle name the payer left out was ignored. Reported only when every other word
+   * lines up; otherwise the word is {@link #TOKENS_UNMATCHED}.
+   */
   MIDDLE_NAME_OMITTED,
   /** Part of a hyphenated (double-barrelled) surname was dropped or added. */
   COMPOUND_SURNAME_PARTIAL,

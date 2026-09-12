@@ -192,11 +192,25 @@ final class NameComparator {
     }
 
     boolean[] usedS = new boolean[s.size()];
+    boolean allSubmittedUsed = true;
     for (int i = 0; i < s.size(); i++) {
       usedS[i] = assignment[i] >= 0;
+      allSubmittedUsed &= usedS[i];
     }
     int compoundS = personal ? compoundStart(s) : s.size();
     int compoundC = personal ? compoundStart(c) : c.size();
+    // A middle name counts as omitted only when the rest lines up: every submitted word was
+    // matched, and so were the registered first name and surname (any part of a double-barrelled
+    // one). Otherwise the word is simply unmatched ("John Peter Smith" against "John Paul Smith",
+    // or two unrelated names).
+    boolean middleCanBeOmitted = personal && c.size() > 2 && allSubmittedUsed && usedC[0];
+    if (middleCanBeOmitted) {
+      boolean surnameUsed = false;
+      for (int j = Math.min(compoundC, c.size() - 1); j < c.size(); j++) {
+        surnameUsed |= usedC[j];
+      }
+      middleCanBeOmitted = surnameUsed;
+    }
     for (int j = 0; j < c.size(); j++) {
       if (usedC[j]) {
         continue;
@@ -205,7 +219,7 @@ final class NameComparator {
         reasons.add(ReasonCode.COMPOUND_SURNAME_PARTIAL);
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       } else {
-        boolean middle = personal && c.size() > 2 && j > 0 && j < c.size() - 1;
+        boolean middle = middleCanBeOmitted && j > 0 && j < c.size() - 1;
         reasons.add(middle ? ReasonCode.MIDDLE_NAME_OMITTED : ReasonCode.TOKENS_UNMATCHED);
       }
     }
