@@ -10,11 +10,18 @@ import java.util.List;
  */
 final class NameParser {
 
+  /** Shortest legal-form word in which a one-letter typo is still recognised. */
+  static final int TYPO_MIN_LENGTH = 5;
+
   private NameParser() {}
 
   static ParsedName parse(String text, boolean personal, RulePack pack) {
+    List<TextNormalizer.Piece> pieces = TextNormalizer.pieces(TextNormalizer.nfkc(text));
+    if (!personal) {
+      pieces = joinSingleCharacters(pieces);
+    }
     List<Token> tokens = new ArrayList<>();
-    for (TextNormalizer.Piece piece : TextNormalizer.pieces(TextNormalizer.nfkc(text))) {
+    for (TextNormalizer.Piece piece : pieces) {
       String raw = piece.text();
       String lower = TextNormalizer.lower(raw);
       String norm = TextNormalizer.fold(lower);
@@ -63,6 +70,21 @@ final class NameParser {
           break;
         }
       }
+      if (legalForm == null) {
+        for (RulePack.LegalForm form : pack.legalForms()) {
+          int len = form.tokens().size();
+          if (tokens.size() > len && endsWithTypo(tokens, form.tokens())) {
+            legalForm = form.canonical();
+            List<String> typed = new ArrayList<>();
+            for (int i = 0; i < len; i++) {
+              typed.add(0, tokens.remove(tokens.size() - 1).norm());
+            }
+            // The text as typed, so a typo is reported as a normalised suffix.
+            legalFormText = String.join(" ", typed);
+            break;
+          }
+        }
+      }
       while (tokens.size() > 1) {
         Token first = tokens.get(0);
         boolean exact = pack.isNoiseWord(first.norm());
@@ -77,6 +99,76 @@ final class NameParser {
     }
     return new ParsedName(
         List.copyOf(tokens), honorificStripped, legalForm, legalFormText, lookalikes);
+  }
+
+  /**
+   * Joins each run of two or more one-character words of a business name into one word, so that
+   * initials written with dots or spaces ("A.B.C.", "A B C") read the same as written together
+   * ("ABC"). Personal names keep their initials apart: "J R Smith" has two initials.
+   */
+  static List<TextNormalizer.Piece> joinSingleCharacters(List<TextNormalizer.Piece> pieces) {
+    List<TextNormalizer.Piece> out = new ArrayList<>(pieces.size());
+    int i = 0;
+    while (i < pieces.size()) {
+      int end = i;
+      while (end < pieces.size() && isSingleCharacter(pieces.get(end).text())) {
+        end++;
+      }
+      if (end - i >= 2) {
+        StringBuilder joined = new StringBuilder();
+        for (int k = i; k < end; k++) {
+          joined.append(pieces.get(k).text());
+        }
+        out.add(new TextNormalizer.Piece(joined.toString(), pieces.get(i).joinedToPrevious()));
+        i = end;
+      } else {
+        out.add(pieces.get(i));
+        i++;
+      }
+    }
+    return out;
+  }
+
+  private static boolean isSingleCharacter(String word) {
+    return word.codePointCount(0, word.length()) == 1;
+  }
+
+  /**
+   * Whether the tokens end with the given words with one typo: every word equal except one, of at
+   * least {@link #TYPO_MIN_LENGTH} letters, one edit away ("Limted", "Limietd"). Short forms such
+   * as LTD or LLP must be exact, since one edit turns them into another form.
+   */
+  private static boolean endsWithTypo(List<Token> tokens, List<String> tail) {
+    int offset = tokens.size() - tail.size();
+    int typos = 0;
+    for (int i = 0; i < tail.size(); i++) {
+      String have = tokens.get(offset + i).norm();
+      String want = tail.get(i);
+      if (have.equals(want)) {
+        continue;
+      }
+      if (want.length() < TYPO_MIN_LENGTH
+          || !isAsciiLetters(have)
+          || EditDistance.distance(have, want, 1) != 1) {
+        return false;
+      }
+      typos++;
+    }
+    return typos == 1;
+  }
+
+  /**
+   * Plain a to z only: a word with lookalike characters must not pass as a typo of a legal form,
+   * where it would be dropped without the lookalike being noticed.
+   */
+  private static boolean isAsciiLetters(String word) {
+    for (int i = 0; i < word.length(); i++) {
+      char ch = word.charAt(i);
+      if (ch < 'a' || ch > 'z') {
+        return false;
+      }
+    }
+    return true;
   }
 
   /** Whether the tokens end with the given words, compared by folded form or by skeleton. */

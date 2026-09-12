@@ -11,3 +11,19 @@ systems,sys,systems
 holdings,hldgs,holdings
 corporation,corp,corporation
 partners,ptnrs,partners
+# Only abbreviations with one clear meaning in company names are listed: Dev (also a given name),
+# Ent, Elec and Fin are left out on purpose.
+properties,props,property,properties
+developments,devs,devt,development,developments
+engineering,eng,engg,engineering
+manufacturing,mfg,manufacturing
+maintenance,maint,maintenance
+communications,comms,communication,communications
+telecommunications,telecoms,telecom,telecommunication,telecommunications
+laboratories,labs,lab,laboratory,laboratories
+pharmaceuticals,pharma,pharmaceutical,pharmaceuticals
+department,dept,department
+mechanical,mech,mechanical
+environmental,enviro,environmental
+national,natl,national
+government,govt,government

@@ -47,7 +47,7 @@ G047,acme trading ltd,ACME TRADING LTD,BUSINESS,GB,MATCH_REQUIRED,case,BUSINESS,
 G048,Smith and Sons Ltd,Smith & Sons Ltd,BUSINESS,GB,MATCH_OR_CLOSE,ampersand,BUSINESS,golden
 G049,Acme Tech Ltd,Acme Technologies Ltd,BUSINESS,GB,MATCH_OR_CLOSE,abbreviation,BUSINESS,golden
 G050,Taylor Bros Removals Ltd,Taylor Brothers Removals Ltd,BUSINESS,GB,MATCH_OR_CLOSE,abbreviation,BUSINESS,golden
-G051,ABC Cleaning Ltd,A.B.C. Cleaning Ltd,BUSINESS,GB,MATCH_OR_CLOSE,gap-dotted-initials,BUSINESS,golden
+G051,ABC Cleaning Ltd,A.B.C. Cleaning Ltd,BUSINESS,GB,MATCH_OR_CLOSE,dotted-initials,BUSINESS,golden
 G052,Riverside Bakes,Riverside Bakery Limited t/a Riverside Bakes,BUSINESS,GB,MATCH_OR_CLOSE,trading-name,BUSINESS,golden
 G053,Patel Plumbing,Priya Patel t/a Patel Plumbing,BUSINESS,GB,MATCH_OR_CLOSE,trading-name,BUSINESS,golden
 G054,Riverside Bakery Ltd,Riverside Bakery Limited t/a Riverside Bakes,BUSINESS,GB,MATCH_REQUIRED,legal-name-with-trading-name,BUSINESS,golden
