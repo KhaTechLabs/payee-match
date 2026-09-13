@@ -22,7 +22,7 @@ updates. Each release gets a new version of this report.
 | Dataset | Pairs | Names | Labels |
 |---|---|---|---|
 | Synthetic, seed 42 | 20,000 | Written by the project; 70% personal, 30% business | From the variation applied |
-| Golden | 85 | Made up; personal and business | Chosen pair by pair; 4 marked as known gaps |
+| Golden | 85 | Made up; personal and business | Chosen pair by pair; 3 marked as known gaps |
 | Companies House | 97,829 | 50,000 live company names, snapshot of 16 December 2026 | Different companies: true by construction. Same company: from the variation applied |
 
 On Companies House names, 14 different-company pairs were left out because their names are the same
@@ -37,15 +37,15 @@ generated datasets.
 | Metric | Synthetic | Golden (all 85) | Companies House | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
-| False rejection: same entity returned `NO_MATCH` | 0.03% | 7.55% | 1.28% | < 1.5% |
+| False rejection: same entity returned `NO_MATCH` | 0.03% | 5.66% | 0.11% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.01% | < 1% |
 | False close: different entity returned `CLOSE_MATCH` | 10.64% | 23.53% | 0.06% | reported |
-| Friction: same entity, not a clean `MATCH` | 23.18% | 39.62% | 17.38% | reported |
+| Friction: same entity, not a clean `MATCH` | 23.18% | 37.74% | 14.73% | reported |
 
 Every gate passes:
 - **Synthetic:** gated in every build.
-- **Golden:** gated in every build, apart from the 4 known gaps. All of the golden false rejections are those 4 gaps.
+- **Golden:** gated in every build, apart from the 3 known gaps. All of the golden false rejections are those 3 gaps.
 - **Companies House:** gated when a sample is supplied (see [Reproduce](#reproduce)).
 
 The golden set is small and full of hard cases on purpose, so its rates are not comparable with the
@@ -56,7 +56,7 @@ others.
 | Category | Pairs | `MATCH` | `CLOSE_MATCH` | `NO_MATCH` | Broke expectation |
 |---|---|---|---|---|---|
 | Unrelated company | 26,720 | 0.00% | 0.00% | 100.00% | 0.00% |
-| Shares its first word | 9,405 | 0.00% | 0.24% | 99.76% | 0.00% |
+| Shares its first word | 9,405 | 0.00% | 0.21% | 99.79% | 0.00% |
 | Spoof | 7,582 | 0.00% | 0.00% | 100.00% | 0.00% |
 | Case | 10,830 | 100.00% | 0.00% | 0.00% | 0.00% |
 | Spacing | 10,875 | 100.00% | 0.00% | 0.00% | 0.00% |
@@ -64,9 +64,12 @@ others.
 | Legal form left out | 10,555 | 99.95% | 0.01% | 0.04% | 0.05% |
 | Leading "The" left out | 232 | 100.00% | 0.00% | 0.00% | 0.00% |
 | `&` and "and" | 635 | 100.00% | 0.00% | 0.00% | 0.00% |
-| One typo | 8,905 | 0.08% | 97.42% | 2.50% | 2.50% |
-| Punctuation left out | 833 | 78.15% | 3.00% | 18.85% | 18.85% |
-| Abbreviation | 871 | 62.80% | 1.72% | 35.48% | 35.48% |
+| One typo | 8,905 | 11.34% | 88.66% | 0.00% | 0.00% |
+| Punctuation left out | 833 | 91.36% | 1.92% | 6.72% | 6.72% |
+| Abbreviation | 871 | 100.00% | 0.00% | 0.00% | 0.00% |
+
+On the first run, before the fixes in findings 4 and 5, false rejection was 1.28% and friction
+17.38%. Typos were 2.50% rejected, punctuation 18.85% and abbreviations 35.48%.
 
 ## Findings
 
@@ -93,64 +96,92 @@ golden set.
 
 | Match threshold | FAR | FRR | False close | Friction |
 |---|---|---|---|---|
-| 0.84 | 0.002% | 1.280% | 0.06% | 16.75% |
-| 0.88 | 0.000% | 1.280% | 0.06% | 17.19% |
-| **0.92** | **0.000%** | **1.280%** | **0.06%** | **17.38%** |
-| 0.96 | 0.000% | 1.280% | 0.06% | 17.40% |
+| 0.84 | 0.000% | 0.111% | 0.06% | 14.73% |
+| 0.88 | 0.000% | 0.111% | 0.06% | 14.73% |
+| **0.92** | **0.000%** | **0.111%** | **0.06%** | **14.73%** |
+| 0.96 | 0.000% | 0.111% | 0.06% | 14.73% |
 
 | Close threshold | FAR | FRR | False close | Friction |
 |---|---|---|---|---|
-| 0.70 | 0.000% | 1.177% | 0.15% | 17.38% |
-| 0.76 | 0.000% | 1.268% | 0.10% | 17.38% |
-| **0.78** | **0.000%** | **1.280%** | **0.06%** | **17.38%** |
-| 0.82 | 0.000% | 2.132% | 0.01% | 17.38% |
+| 0.70 | 0.000% | 0.091% | 0.15% | 14.73% |
+| 0.76 | 0.000% | 0.109% | 0.08% | 14.73% |
+| **0.78** | **0.000%** | **0.111%** | **0.06%** | **14.73%** |
+| 0.82 | 0.000% | 0.124% | 0.00% | 14.73% |
 
-- **Match threshold:** false acceptances first appear at 0.84, so 0.92 keeps a wide margin, as on
-  synthetic data.
-- **Close threshold:** raising it to 0.82 would almost remove false close, but would raise false
-  rejection to 2.1%, above the gate. **Keep 0.92 and 0.78.**
+- **Match threshold:** no false acceptance anywhere from 0.84 up, so 0.92 keeps a wide margin, as
+  on synthetic data.
+- **Close threshold:** on the first run, raising it to 0.82 would have pushed false rejection to
+  2.1%, above the gate. After the fixes it would cost only 0.013 points of false rejection and
+  remove false close on company names. The threshold is shared with personal names, which this
+  dataset does not cover, so **keep 0.92 and 0.78 for now** and revisit 0.82 with real personal
+  name data.
 
 ### 3. False close is far lower on real names than the synthetic data suggested
 
 Synthetic data gave 10.64% false close, mostly from made-up business pairs built to share words
 (`Acme Ltd` against `Acme PLC`, or an extra word such as `Acme Support Ltd`). Real different
-companies return `CLOSE_MATCH` only 0.06% of the time, and 0.24% when they share their first word.
+companies return `CLOSE_MATCH` only 0.06% of the time, and 0.21% when they share their first word.
 The disclosure risk of a close match on business names is therefore much smaller than the
 calibration report feared.
 
-### 4. Abbreviations the rule pack does not know
+### 4. Abbreviations the rule pack did not know (fixed)
 
-A third of abbreviated names were rejected. In the cases inspected, the abbreviation was one the UK
-rule pack does not list, such as `Props` (Properties), `Devs` (Developments) or `Eng` (Engineering).
-The variations come from a short list written for this test, so the 35% says more about which
-abbreviations are missing than about how common they are.
+On the first run a third of abbreviated names were rejected. The abbreviation was one the UK rule
+pack did not list, such as `Props` (Properties), `Devs` (Developments) or `Eng` (Engineering), or
+`Community Interest Co` for the legal form.
 
-**Recommendation:** add common business abbreviations to `abbreviations.csv` after review. The fix
-belongs in the rule data; the thresholds should not move for it.
+**Fixed in this release:** `abbreviations.csv` now lists common business abbreviations that have
+one clear meaning in company names (`props`, `devs`, `eng`, `mfg`, `maint`, `comms`, `telecoms`,
+`labs`, `pharma`, `dept`, `mech`, `enviro`, `natl`, `govt`), and `legal-forms.csv` accepts
+`Community Interest Co` and `Public Limited Co`. Ambiguous ones (`Dev`, also a given name; `Ent`,
+`Elec`, `Fin`) are left out on purpose. Abbreviations apply to business names only.
 
-### 5. Dotted initials and typos in the legal form
+Read the new 0% with care: the variations in this test come from a short list written by the
+project, and the rule pack now covers that list. The figure shows the listed abbreviations work. It
+does not show that every abbreviation a payer might type is known.
 
-- **Dotted initials.** `ABC Cleaning Ltd` against `A.B.C. Cleaning Ltd` is `NO_MATCH`: the dotted
-  form becomes three one-letter words, the undotted form one word. This explains most of the 18.85%
-  in "punctuation left out". It is a known gap in the golden set.
-- **Typos in the legal form.** A typo in the legal-form word (`Limietd`, `Linited`) stops it being
-  recognised as one. It then counts as an unmatched extra word, which gives `NO_MATCH`. In the cases
-  inspected, this was the main cause of the 2.5% of typos rejected.
+### 5. Dotted initials and typos in the legal form (fixed)
 
-**Recommendation:** read dotted initials as one word, and recognise a legal-form word within one
-edit. Both are engine changes for a later release, each with a golden case already waiting.
+- **Dotted initials.** `ABC Cleaning Ltd` against `A.B.C. Cleaning Ltd` was `NO_MATCH`: the dotted
+  form became three one-letter words. In a business name, a run of two or more one-letter words is
+  now read as one word, so `A.B.C.`, `A B C` and `ABC` are the same, and dotted legal forms such as
+  `L.L.P.` and `C.I.C.` are recognised. Personal names keep their initials apart (`J R Smith` has
+  two initials). A look-alike letter in the initials is still caught.
+- **Typos in the legal form.** A typo in the legal-form word (`Limietd`, `Linited`) stopped it being
+  recognised, so it counted as an unmatched extra word. A legal-form word of five or more letters is
+  now recognised within one edit, plain letters only, so a look-alike letter is not passed off as a
+  typo. Short forms (`LTD`, `LLP`, `LLC`) must be exact, because one edit turns them into another
+  form. A typo in the legal form gives `MATCH` with `SUFFIX_NORMALIZED`, as leaving the legal form
+  out does: it says nothing about who the payee is. This is why 11% of the typo pairs are now
+  `MATCH`.
+
+Punctuation left out is still 6.72% rejected. The remaining cases have a dot inside a word
+(`EASIBUILD.COM`, `RADEV.IO`, `E.GILMORE`, `R.D.SHARP`) typed without it. Reading such names with all
+separators removed is a possible next step.
+
+Recognising dotted legal forms also means 225 more different-company pairs now report
+`LEGAL_FORM_MISMATCH` (for example a `C.I.C.` against a `Ltd`). All of them are `NO_MATCH`, as
+before.
 
 ## Known gaps in the golden set
 
 | Case | Expected | Today |
 |---|---|---|
 | `Siobhan Murphy` against `Shivaun Murphy` (phonetic spelling) | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
-| `ABC Cleaning Ltd` against `A.B.C. Cleaning Ltd` | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
 | `St Mary's Church` against `Saint Mary's Church` | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
 | `1st Choice Builders Ltd` against `First Choice Builders Ltd` | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
 
+`ABC Cleaning Ltd` against `A.B.C. Cleaning Ltd` was a known gap and is now `MATCH` (finding 5).
 One expected gap turned out not to be one: `Mohammed Khan` against `Muhammad Khan` is already a
 close match, by edit distance.
+
+## Reason codes
+
+`MIDDLE_NAME_OMITTED` was reported on some `NO_MATCH` results between unrelated personal names, and
+on spoofs, where a middle word was unmatched because nothing lined up. It is now reported only when
+every typed word was matched and the registered first name and surname were matched too. Otherwise
+the word is reported as `TOKENS_UNMATCHED`. Outcomes and scores did not change: the UK answer
+snapshot shows 1,216 answers whose reason codes changed in this way, and no other change.
 
 ## What is not covered
 

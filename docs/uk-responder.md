@@ -35,7 +35,8 @@ The starter brings `payee-match-responder` (with `payee-match-core`, `payee-matc
 2. **Rate limiting** through your `RequestGate`, if you declare one.
 3. **Size limit.** Bodies over `max-body-size` are refused.
 4. **Signature.** The detached JWS on the request is checked against the exact body bytes: key,
-   algorithm, signing time and replay.
+   algorithm, signing time and replay. Then your `SignerCheck` confirms the signing key belongs to
+   the requester from step 1.
 5. **Decoding** with your codec.
 6. **Account lookup** with your `UkAccountDirectory`, within the time budget.
 7. **Name match** and the UK reason code (see [UK Confirmation of Payee](uk-confirmation-of-payee.md)).
@@ -106,6 +107,34 @@ Requests are signed by the requester, and answers are signed by you. You need:
   directory;
 - your own signing key and its `kid`, set in properties (below) or given as a `DetachedJwsSigner`
   bean, for example when the key is in a hardware security module.
+- a `SignerCheck` bean that ties each signing key to the requester that owns it.
+
+A valid signature proves which key signed, not who sent the request. Without the signer check, a
+participant that holds another participant's signing key could sign as them. Tie them with the
+scheme directory:
+
+```java
+@Bean
+SignerCheck signerCheck(SchemeDirectory directory) {
+  return SignerCheck.keyOwner(kid -> directory.ownerOfKey(kid));   // participant id or empty
+}
+```
+
+or with a signed header that names the participant, required in the verifier through
+`signing.required-headers`:
+
+```java
+@Bean
+SignerCheck signerCheck(SchemeDirectory directory) {
+  return SignerCheck.header("http://openbanking.org.uk/iss", directory::participantOfIssuer);
+}
+```
+
+The participant id must be the one the requester check found: the token's client id in `direct`
+mode, or the `proxy.client-id-header` value in `proxy` mode. In `proxy` mode without that header,
+no requester is known and every signed request is refused. If your gateway already ties keys to
+requesters, set `signing.any-signer: true` instead. Startup fails when signing is on and neither is
+set. A request signed with another participant's key gets 403.
 
 ### 4. In direct mode, a token verifier
 
@@ -165,6 +194,7 @@ payeematch:
       max-age: 5m
       clock-skew: 30s
       replay-cache-size: 250000       # peak requests a second × (max-age + clock-skew)
+      any-signer: false               # true only if the gateway ties signing keys to requesters
     audit:
       log: true
       identifier-key: ${AUDIT_KEY}    # Base64, at least 32 bytes; optional
@@ -237,6 +267,7 @@ Requests turned away get 429.
 | 200 | Answered: MATCH, CLOSE_MATCH or NO_MATCH with its reason code |
 | 400 | Body not valid for the API, invalid account, missing or invalid signature, replay |
 | 401 | Direct mode: no client certificate, or no valid token |
+| 403 | Signed with a key that does not belong to the requester |
 | 413 | Body larger than `max-body-size` |
 | 429 | Turned away by the `RequestGate` |
 | 500 | Lookup failed |
@@ -269,6 +300,7 @@ ResponderEngine engine = ResponderEngine.builder(
         new UkCopResponder(matcher), directory, JacksonWireCodec.of(codec, CopRequest.class, mapper))
     .mode(ResponderMode.PROXY)
     .messageSigning(MessageSigning.detachedJws(signer, verifier))
+    .signerCheck(SignerCheck.keyOwner(directory::ownerOfKey))
     .lookupExecutor(executor, Duration.ofSeconds(2))
     .listeners(List.of(new LoggingResponderListener()))
     .build();

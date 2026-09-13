@@ -82,7 +82,7 @@ The stored baseline is only compared when the run uses the default 20,000 pairs.
 The same build also checks the **golden cases** (`src/main/resources/payeematch/testkit/golden/`):
 about 90 hand-written pairs, each labelled with the answer a careful reviewer would give, not the
 answer the engine gives today. Every case must be met, except those whose category starts with
-`gap-`. Those are known weaknesses, such as `ABC` against `A.B.C.` or a phonetic spelling. They are
+`gap-`. Those are known weaknesses, such as `St` against `Saint` or a phonetic spelling. They are
 listed in `target/accuracy/golden-uk.md` as "still open" or "now met", so a fix shows up as
 progress. To add a case after a complaint, add a row; if the engine fails it and the label is right,
 give it a `gap-` category until the engine is fixed.

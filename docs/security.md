@@ -117,10 +117,16 @@ than 2048 bits.
 ### Checking who signed
 
 The verifier proves a request was signed by the key its `kid` names, not that this key belongs to
-the requester the TLS certificate and access token identified. When you call the verifier yourself,
-compare `v.kid()` or `v.headers()` with that requester, using your scheme directory. The responder
-engine does not make this check yet: a participant that holds another participant's signing key
-could sign as them.
+the requester the TLS certificate and access token identified. `MessageSigning.verify` returns the
+`VerifiedSignature`, so its `kid()` and `headers()` can be compared with that requester.
+
+The responder engine does this with a `SignerCheck`, and will not start without one while it checks
+signatures: `SignerCheck.keyOwner` looks the key's owner up in your scheme directory,
+`SignerCheck.header` reads the participant from a signed header, and `SignerCheck.anySigner()` is
+for a gateway that already makes the check. A request signed with another participant's key gets
+403. See [UK responder](uk-responder.md#3-signing-keys).
+
+When you call the verifier yourself, make the same comparison.
 
 ## Choosing per scheme
 
@@ -134,6 +140,5 @@ MessageSigning tlsOnly = MessageSigning.none();
 ## What this module does not do
 
 - Fetch keys from a scheme directory or JWKS endpoint: supply a `PublicKeyResolver`.
-- Bind the signature's issuer to the TLS client certificate: check `VerifiedSignature.headers()`
-  against the certificate in your request handling.
+- Know which participant owns a key: the responder's `SignerCheck` asks your scheme directory.
 - Store secrets: load keys from your key store or secret manager.

@@ -45,7 +45,7 @@ decides.
 | `EDIT_DIST_2` | `CLOSE_MATCH` | A word differs by two edits. Words of 8+ characters. | `Fitzgerald` vs `Fitzgarld` |
 | `SIMILAR_SPELLING` | `CLOSE_MATCH` | A word is highly similar by Jaro-Winkler (0.94 or more) without being within edit tolerance. Words of 6+ characters. | |
 | `WORD_ORDER_DIFFERENT` | `CLOSE_MATCH` | The same words appear in a different order. | `Smith John` vs `John Smith` |
-| `MIDDLE_NAME_OMITTED` | none | The registered name has a middle word the payer left out. The score drops slightly. | `John Smith` vs `John Andrew Smith` |
+| `MIDDLE_NAME_OMITTED` | none | The registered name has a middle word the payer left out, and every other word lines up: all typed words matched, as did the registered first name and surname. Otherwise an unmatched middle word is `TOKENS_UNMATCHED`. The score drops slightly. | `John Smith` vs `John Andrew Smith` |
 | `COMPOUND_SURNAME_PARTIAL` | `CLOSE_MATCH` | Part of a hyphenated surname is present on one side only. | `Anna Jones` vs `Anna Smith-Jones` |
 | `TOKENS_UNMATCHED` | none by default; for business names set with `MatchConfig.withUnmatchedBusinessWords` | One or more words have no counterpart (other than the cases above). The score drops; a name with too many such words ends as `NO_MATCH` through the score. | `PayPal` vs `PayPal Security Team` |
 | `JOINT_HOLDER_MATCH` | `CLOSE_MATCH` if `singleJointHolderCanMatch` is false | The name matched one holder of a joint account, or each holder in turn. Only when the outcome is not `NO_MATCH`. | `Sarah Jenkins` vs `David Jenkins & Sarah Jenkins` |

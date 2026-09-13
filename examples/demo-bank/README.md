@@ -6,7 +6,7 @@ codes and keys are made up, and it is not published to Maven Central.
 
 | Side | What happens | Code |
 |---|---|---|
-| Answering | Another institution checks a name against Demo Bank's accounts. The responder starter checks the signature, looks the account up and answers with the right reason code. | `ledger/LedgerDirectory`, `format/DemoCopCodec`, `scheme/SchemeKeys`, `application.yml` |
+| Answering | Another institution checks a name against Demo Bank's accounts. The responder starter checks the signature and that the signing key belongs to the requester, looks the account up and answers with the right reason code. | `ledger/LedgerDirectory`, `format/DemoCopCodec`, `scheme/SchemeKeys`, `scheme/SchemeConfiguration`, `application.yml` |
 | Sending | A customer adds a new payee. The payment screen calls `POST /api/payee-checks`, which checks the name with the payee's institution and returns advice for the customer. | `payments/RequesterConfiguration`, `payments/PayeeCheckController`, `payments/PayeeAdvice` |
 
 The payee-match sandbox plays every other institution.
@@ -107,7 +107,7 @@ What a participant replaces, in order of importance:
    in Pay.UK's specification, which participants receive and which is not public.
 2. **The ledger.** `Ledger` holds seven accounts in memory. Look accounts up in your own systems,
    within the responder's time limit.
-3. **Keys and participants.** `SchemeKeys` and the participant list in `application-local.yml`
+3. **Keys and participants.** `SchemeKeys` (keys and who owns each) and the participant list in `application-local.yml`
    stand in for the scheme directory. Read keys and endpoints from the directory and refresh them.
 4. **Signing.** Turn responder signing on, with your key from your secret store. See
    `application-production.yml` for the shape of a production setup, and
