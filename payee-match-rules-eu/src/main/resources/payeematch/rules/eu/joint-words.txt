@@ -1,0 +1,13 @@
+# Words joining the holders of a joint account ("Jean et Marie Dupont"), besides "and" and "&".
+# One-letter conjunctions (Spanish y, Italian and Portuguese e, Polish and Czech i or a) are left
+# out: they also join the two surnames of one person (Ortega y Gasset, Silva e Sousa).
+et
+und
+en
+og
+och
+ja
+és
+και
+kai
+и

@@ -1,0 +1,6 @@
+# Markers separating a legal name from a trading name, added to the UK list.
+# Dutch: handelend onder de naam.
+h.o.d.n.
+h.o.d.n
+hodn
+handelend onder de naam

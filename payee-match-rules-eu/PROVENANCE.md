@@ -1,0 +1,41 @@
+# Provenance of the EU rule pack
+
+Where the data in this module comes from. The files are in
+`src/main/resources/payeematch/rules/eu/`. The pack extends the UK pack (`extends=uk`), so the
+UK entries also apply; see that module's `PROVENANCE.md` for them.
+
+## Sources
+
+All current entries were written for this project from general knowledge and public naming
+conventions: the names of company legal forms as used in each country's company law, common
+titles, and well-known short forms of given names. They were not copied from a dataset, a
+commercial product or restricted payment scheme material, and they have not been individually
+checked against an authoritative reference such as the ISO 20275 Entity Legal Forms list.
+
+The equivalences of letters with umlauts and their two-letter spellings (ä and ae, ø and oe, å and
+aa) follow the public *EPC Recommendations for the Matching Processes under the VOP Scheme
+Rulebook* (EPC288-23). They are built into the engine, not stored in this pack.
+
+| File | Contents | Source | Licence | Added |
+|---|---|---|---|---|
+| `abbreviations.csv` | Business word abbreviations | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
+| `honorifics.txt` | Titles ignored on personal names | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
+| `joint-words.txt` | Words joining the holders of a joint account | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
+| `legal-forms.csv` | Company legal forms of EU, EEA and other SEPA countries | Project-authored, public naming conventions | Apache-2.0 | 2026-12-16 |
+| `nicknames.csv` | Short forms of given names | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
+| `noise-words.txt` | Leading words ignored on business names | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
+| `trading-markers.txt` | "Trading as" markers | Project-authored, public naming conventions | Apache-2.0 | 2026-12-16 |
+
+`pack.properties` holds the pack version, its parent and country codes, not rule data.
+
+## Adding or changing entries
+
+- An entry written from general knowledge needs nothing more: the file's row above covers it.
+- An entry taken from anywhere else (for example a public register or a published list) needs its
+  own row below, with the source, its licence and the date. Only use sources whose licence allows
+  redistribution under Apache-2.0.
+- Do not contribute material from non-public scheme specifications, commercial products or
+  customer data.
+- A legal-form abbreviation is written without dots or spaces between single letters (`sro` for
+  s.r.o.), and Greek or Cyrillic forms in Latin transliteration (`ood` for ООД). The pack test
+  checks that every form is recognised as written in practice.

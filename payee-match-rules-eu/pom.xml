@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.khalabs</groupId>
+    <artifactId>payee-match-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>payee-match-rules-eu</artifactId>
+  <name>payee-match-rules-eu</name>
+  <description>EU and SEPA rule pack - legal forms, honorifics, nicknames and trading-name markers of
+    European countries; extends the UK pack for English-language names (IE, MT, CY)</description>
+
+  <dependencies>
+    <!-- The pack extends the uk pack, so its files must be on the classpath at run time. -->
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-rules-uk</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-core</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

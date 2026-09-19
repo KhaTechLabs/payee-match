@@ -1,0 +1,5 @@
+# Leading words ignored on business names, added to the UK list.
+# "Firma" (German, Dutch, Scandinavian, Polish), and French "Ets" or "Établissements".
+firma
+ets
+etablissements
