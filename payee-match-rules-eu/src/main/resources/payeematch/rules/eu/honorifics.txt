@@ -1,0 +1,54 @@
+# Leading titles ignored on personal names, added to the UK list.
+# Words that are also given names or surnames (Don, Pan, Heer, Doctor in some languages) are left
+# out, as are one-letter forms (M. for Monsieur, which would remove an initial).
+# German
+herr
+frau
+hr
+fr
+frl
+fraulein
+dipl
+mag
+# French
+monsieur
+madame
+mademoiselle
+mme
+mlle
+me
+# Spanish and Portuguese
+senor
+senora
+senorita
+sr
+sra
+srta
+# Italian
+signor
+signore
+signora
+signorina
+sig
+dott
+ing
+avv
+arch
+# Dutch
+dhr
+mevr
+mevrouw
+mw
+# Scandinavian
+fru
+frk
+# Polish, Czech and Slovak
+pani
+mgr
+inz
+bc
+doc
+judr
+mudr
+phdr
+rndr

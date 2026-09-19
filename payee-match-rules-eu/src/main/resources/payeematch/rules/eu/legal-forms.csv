@@ -1,0 +1,68 @@
+# canonical,variant,variant...   Longest variant wins. Variants are matched at the end of a name.
+# The canonical is itself a variant, so each one is a real form (ohg for general partnerships, eg for
+# cooperatives, ev for associations, ek for registered traders) rather than a word such as
+# "partnership" that also ends ordinary company names.
+#
+# Forms are grouped by kind, not by country, so the same kind of company written in another
+# language or abbreviated differently is not a mismatch: a Belgian NV is also an SA, a Swiss AG is
+# also an SA, a Finnish Oy is also an Ab. Two names with forms of different kinds (GmbH against AG,
+# SARL against SAS) are a legal-form mismatch.
+#
+# Abbreviations are written without dots or spaces between single letters, because the matcher
+# joins them before comparing: S.A. reads as sa, s.r.o. as sro, Sp. z o.o. as sp zoo, A/S as as.
+# Greek and Cyrillic forms are written in their Latin transliteration: Α.Ε. reads as ae, ООД as ood.
+#
+# Private limited companies, the same kind as ltd.
+ltd,teoranta,teo,dac,designated activity company,clg,company limited by guarantee
+ltd,gmbh,gesellschaft mit beschrankter haftung,ges mbh,gesmbh,ug,ug haftungsbeschrankt,unternehmergesellschaft,unternehmergesellschaft haftungsbeschrankt
+ltd,sarl,societe a responsabilite limitee,eurl,entreprise unipersonnelle a responsabilite limitee
+ltd,bv,besloten vennootschap,besloten vennootschap met beperkte aansprakelijkheid,bvba,sprl
+ltd,srl,srls,societa a responsabilita limitata,societa a responsabilita limitata semplificata,societate cu raspundere limitata
+ltd,sl,slu,sociedad limitada,sociedad de responsabilidad limitada,sociedad limitada unipersonal
+ltd,lda,limitada,unipessoal lda,sociedade por quotas
+ltd,sp zoo,spolka z ograniczona odpowiedzialnoscia
+ltd,sro,spol sro,spolecnost s rucenim omezenym,spolocnost s rucenim obmedzenym
+ltd,kft,korlatolt felelossegu tarsasag
+ltd,doo,jdoo,druzba z omejeno odgovornostjo,drustvo s ogranicenom odgovornoscu
+ltd,ood,eood,druzhestvo s ogranichena otgovornost
+ltd,epe,ike,etaireia periorismenis efthynis,idiotiki kefalaiouchiki etaireia
+ltd,sia,sabiedriba ar ierobezotu atbildibu,uab,uzdaroji akcine bendrove,ou,osauhing
+ltd,aps,anpartsselskab,ivs,ab,aktiebolag,aktiebolaget,oy,osakeyhtio,ehf,einkahlutafelag
+#
+# Public limited and joint-stock companies, the same kind as plc.
+plc,cpt,ag,aktiengesellschaft,se,societas europaea
+plc,sa,societe anonyme,sociedad anonima,sau,sociedad anonima unipersonal,sociedade anonima
+plc,nv,naamloze vennootschap,spa,societa per azioni,spolka akcyjna,societate pe actiuni
+plc,as,aktieselskab,aksjeselskap,asa,allmennaksjeselskap,aktsiaselts,akciju sabiedriba,akcine bendrove
+plc,akciova spolecnost,akciova spolocnost,zrt,nyrt,zartkoruen mukodo reszvenytarsasag,nyilvanosan mukodo reszvenytarsasag
+plc,dd,delniska druzba,dionicko drustvo,ad,ead,aktsionerno druzhestvo,ae,anonymi etaireia
+plc,oyj,julkinen osakeyhtio,abp,ab publ,hf,hlutafelag
+#
+# Limited partnerships, the same kind as lp.
+lp,kg,kommanditgesellschaft,gmbh and co kg,gmbh co kg,gmbh u co kg,ag and co kg
+lp,scs,societe en commandite simple,cv,commanditaire vennootschap,commv,sociedad comanditaria
+lp,sp k,spolka komandytowa,ks,komanditni spolecnost,komanditna spolocnost,kommanditselskab
+lp,bt,beteti tarsasag,kd,komanditno drustvo,ee,eterorrythmi etaireia,kb,kommanditbolag
+#
+# General partnerships.
+ohg,ohg,offene handelsgesellschaft,og,offene gesellschaft,gbr,gesellschaft burgerlichen rechts
+ohg,partg,partg mbb,partnerschaftsgesellschaft,sp p,spolka partnerska
+ohg,snc,societe en nom collectif,societa in nome collettivo,societate in nume colectiv
+ohg,vof,vennootschap onder firma,sp j,spolka jawna,sociedad colectiva
+ohg,vos,verejna obchodni spolecnost,verejna obchodna spolocnost,kkt,kozkereseti tarsasag
+ohg,oe,omorrythmi etaireia,hb,handelsbolag
+#
+# Simplified joint-stock companies (France) and the Italian limited partnership written the same way.
+sas,sas,sasu,societe par actions simplifiee,societe par actions simplifiee unipersonnelle,societa in accomandita semplice
+#
+# Partnerships limited by shares.
+kgaa,kgaa,kommanditgesellschaft auf aktien,sca,societe en commandite par actions,sapa,societa in accomandita per azioni,ska,spolka komandytowo akcyjna
+#
+# Cooperatives.
+eg,eg,eingetragene genossenschaft,scrl,scarl,scop,s coop,soc coop,sociedad cooperativa,societe cooperative
+#
+# Associations.
+ev,ev,eingetragener verein,asbl,association sans but lucratif,vzw,vereniging zonder winstoogmerk
+#
+# Registered sole traders.
+ek,ek,e kfm,e kfr,eingetragener kaufmann,eingetragene kauffrau,eirl,pfa
