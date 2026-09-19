@@ -8,6 +8,7 @@ import com.khalabs.payeematch.protocol.uk.AccountLookup;
 import com.khalabs.payeematch.protocol.uk.UkAccount;
 import com.khalabs.payeematch.protocol.uk.UkCopResponder;
 import com.khalabs.payeematch.security.MessageSigning;
+import com.khalabs.payeematch.security.jws.DetachedJwsVerifier.VerifiedSignature;
 import com.khalabs.payeematch.security.jws.JwsVerificationException;
 import java.security.cert.X509Certificate;
 import java.time.Clock;
@@ -29,9 +30,9 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Answers one Confirmation of Payee request from its raw parts, independent of any web framework:
- * authenticates the requester, applies the request gate, verifies the message signature, decodes
- * the body, looks the account up within the time budget, matches the name, encodes and signs the
- * answer, and tells the listeners.
+ * authenticates the requester, applies the request gate, verifies the message signature and that
+ * its key belongs to the requester, decodes the body, looks the account up within the time budget,
+ * matches the name, encodes and signs the answer, and tells the listeners.
  *
  * <p>Every failure becomes an RFC 9457 problem; no exception escapes {@link #handle}. Names and
  * bodies are never logged. The Spring Boot starter wires this class to an HTTP endpoint; other
@@ -122,6 +123,7 @@ public final class ResponderEngine {
   private final ResponderMode mode;
   private final AccessTokenVerifier tokens;
   private final MessageSigning signing;
+  private final SignerCheck signerCheck;
   private final String signatureHeader;
   private final RequestGate gate;
   private final List<ResponderListener> listeners;
@@ -138,6 +140,7 @@ public final class ResponderEngine {
     this.mode = b.mode;
     this.tokens = b.tokens;
     this.signing = b.signing;
+    this.signerCheck = b.signerCheck;
     this.signatureHeader = b.signatureHeader;
     this.gate = b.gate;
     this.listeners = List.copyOf(b.listeners);
@@ -222,11 +225,20 @@ public final class ResponderEngine {
     if (in.body().length > maxBodyBytes) {
       return fail(trace, ResponderProblems.tooLarge(maxBodyBytes));
     }
+    Optional<VerifiedSignature> verified;
     try {
-      signing.verify(in.body(), in.signature());
+      verified = signing.verify(in.body(), in.signature());
     } catch (JwsVerificationException e) {
       // The verifier's messages name the failed check and never contain the body.
       return fail(trace, ResponderProblems.invalidSignature(e.getMessage()));
+    }
+    if (verified.isPresent() && !signerCheck.allows(trace.clientId, verified.get())) {
+      LOG.warn(
+          "Request from {} was signed with key {}, which is not theirs",
+          trace.clientId.orElse("an unnamed requester"),
+          verified.get().kid());
+      return fail(
+          trace, ResponderProblems.forbidden("Signing key does not belong to the requester"));
     }
 
     PayeeCheckRequest request;
@@ -368,6 +380,7 @@ public final class ResponderEngine {
     private ResponderMode mode;
     private AccessTokenVerifier tokens;
     private MessageSigning signing = MessageSigning.none();
+    private SignerCheck signerCheck;
     private String signatureHeader = "x-jws-signature";
     private RequestGate gate = RequestGate.open();
     private List<ResponderListener> listeners = List.of();
@@ -401,6 +414,16 @@ public final class ResponderEngine {
     /** Message signatures; default none. */
     public Builder messageSigning(MessageSigning value) {
       this.signing = value;
+      return this;
+    }
+
+    /**
+     * Who may sign with which key; required when {@link #messageSigning} checks signatures. Use
+     * {@link SignerCheck#keyOwner} or {@link SignerCheck#header}, or {@link
+     * SignerCheck#anySigner()} if a gateway in front makes this check.
+     */
+    public Builder signerCheck(SignerCheck value) {
+      this.signerCheck = value;
       return this;
     }
 
@@ -457,7 +480,8 @@ public final class ResponderEngine {
     /**
      * Builds the engine.
      *
-     * @throws IllegalStateException if the mode is missing, or direct mode lacks a token verifier
+     * @throws IllegalStateException if the mode is missing, or direct mode lacks a token verifier,
+     *     or signatures are checked without a {@link SignerCheck}
      */
     public ResponderEngine build() {
       if (mode == null) {
@@ -468,6 +492,12 @@ public final class ResponderEngine {
       }
       if (signing == null || gate == null || listeners == null || clock == null) {
         throw new IllegalStateException("signing, gate, listeners and clock must not be null");
+      }
+      if (signing.verifiesSignatures() && signerCheck == null) {
+        throw new IllegalStateException(
+            "Message signing needs a SignerCheck that ties signing keys to requesters:"
+                + " SignerCheck.keyOwner(...) or SignerCheck.header(...), or"
+                + " SignerCheck.anySigner() if a gateway in front makes this check");
       }
       if (signatureHeader == null || signatureHeader.isBlank()) {
         throw new IllegalStateException("signature header must not be blank");

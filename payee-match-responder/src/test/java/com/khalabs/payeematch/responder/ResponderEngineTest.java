@@ -364,9 +364,146 @@ class ResponderEngineTest {
         .sign(body);
   }
 
+  /** Signed messages, with signing keys not tied to requesters (a gateway does that). */
+  private ResponderEngine.Builder signedProxy() {
+    return proxy().messageSigning(responderSigning()).signerCheck(SignerCheck.anySigner());
+  }
+
+  /** Signing key "requester" belongs to {@code owner}. */
+  private static SignerCheck ownedBy(String owner) {
+    return SignerCheck.keyOwner(
+        kid -> kid.equals("requester") ? Optional.of(owner) : Optional.empty());
+  }
+
+  private static ResponderEngine.Inbound signed(String clientId) {
+    byte[] body = Fixtures.body("12345678", "Jonathan Smith", null);
+    ResponderEngine.Inbound in =
+        ResponderEngine.Inbound.of(body).withSignature(signAsRequester(body));
+    return clientId == null ? in : in.withForwardedClientId(clientId);
+  }
+
+  @Test
+  void checkingSignaturesWithoutASignerCheckDoesNotBuild() {
+    IllegalStateException e =
+        org.junit.jupiter.api.Assertions.assertThrows(
+            IllegalStateException.class, () -> proxy().messageSigning(responderSigning()).build());
+    assertThat(e.getMessage()).contains("SignerCheck");
+    // Without signatures there is nothing to tie to the requester.
+    assertThat(proxy().build().mode()).isEqualTo(ResponderMode.PROXY);
+  }
+
+  @Test
+  void aRequestSignedWithAnotherParticipantsKeyIsRefused() {
+    ResponderEngine engine =
+        proxy().messageSigning(responderSigning()).signerCheck(ownedBy("bank-a")).build();
+
+    assertThat(engine.handle(signed("bank-a")).status()).isEqualTo(200);
+
+    ResponderEngine.Outbound other = engine.handle(signed("bank-b"));
+    assertThat(other.status()).isEqualTo(403);
+    assertThat(json(other).get("detail").asString())
+        .isEqualTo("Signing key does not belong to the requester");
+    assertThat(other.headers()).containsKey("x-jws-signature");
+    assertThat(records.get(records.size() - 1).clientId()).contains("bank-b");
+    assertThat(records.get(records.size() - 1).outcome()).isEmpty();
+
+    // A requester nobody named cannot own a key.
+    assertThat(engine.handle(signed(null)).status()).isEqualTo(403);
+  }
+
+  @Test
+  void directModeTiesTheKeyToTheAuthenticatedRequester() {
+    X509Certificate cert = mock(X509Certificate.class);
+    ResponderEngine.Builder b =
+        ResponderEngine.builder(RESPONDER, Fixtures::lookup, CODEC)
+            .mode(ResponderMode.DIRECT)
+            .accessTokenVerifier(
+                (token, c) -> token.equals("good-token") ? Optional.of("bank-b") : Optional.empty())
+            .messageSigning(responderSigning());
+    // The gateway's header cannot stand in for the authenticated requester.
+    ResponderEngine.Inbound in =
+        signed("bank-a").withAuthorization("Bearer good-token").withClientCertificate(cert);
+    assertThat(b.signerCheck(ownedBy("bank-a")).build().handle(in).status()).isEqualTo(403);
+    assertThat(
+            b.signerCheck(ownedBy("bank-b"))
+                .build()
+                .handle(
+                    signed("bank-a")
+                        .withAuthorization("Bearer good-token")
+                        .withClientCertificate(cert))
+                .status())
+        .isEqualTo(200);
+  }
+
+  @Test
+  void aSignedHeaderCanNameTheRequester() {
+    String iss = "http://openbanking.org.uk/iss";
+    DetachedJwsVerifier verifier =
+        DetachedJwsVerifier.builder(
+                kid ->
+                    kid.equals("requester")
+                        ? Optional.of(requesterKeys.getPublic())
+                        : Optional.empty())
+            .requiredHeaders(iss)
+            .build();
+    DetachedJwsSigner responder =
+        DetachedJwsSigner.builder(responderKeys.getPrivate(), JwsAlgorithm.ES256, "responder")
+            .build();
+    ResponderEngine engine =
+        proxy()
+            .messageSigning(MessageSigning.detachedJws(responder, verifier))
+            .signerCheck(
+                SignerCheck.header(
+                    iss, value -> Optional.of(value.substring(0, value.indexOf('/')))))
+            .build();
+    DetachedJwsSigner requester =
+        DetachedJwsSigner.builder(requesterKeys.getPrivate(), JwsAlgorithm.ES256, "requester")
+            .criticalHeader(iss, "bank-a/software-1")
+            .build();
+    byte[] body = Fixtures.body("12345678", "Jonathan Smith", null);
+    ResponderEngine.Inbound in =
+        ResponderEngine.Inbound.of(body).withSignature(requester.sign(body));
+
+    assertThat(engine.handle(in.withForwardedClientId("bank-a")).status()).isEqualTo(200);
+    byte[] body2 = Fixtures.body("12345678", "Jonathan Smith", "personal");
+    assertThat(
+            engine
+                .handle(
+                    ResponderEngine.Inbound.of(body2)
+                        .withSignature(requester.sign(body2))
+                        .withForwardedClientId("bank-b"))
+                .status())
+        .isEqualTo(403);
+  }
+
+  @Test
+  void signerChecksRefuseWhatTheyCannotTell() {
+    DetachedJwsVerifier.VerifiedSignature sig =
+        new DetachedJwsVerifier.VerifiedSignature(
+            "k1", JwsAlgorithm.ES256, Optional.empty(), java.util.Map.of("iss", 42));
+    assertThat(SignerCheck.anySigner().allows(Optional.empty(), sig)).isTrue();
+    assertThat(SignerCheck.keyOwner(kid -> null).allows(Optional.of("bank-a"), sig)).isFalse();
+    assertThat(SignerCheck.keyOwner(kid -> Optional.of("bank-a")).allows(Optional.empty(), sig))
+        .isFalse();
+    assertThat(
+            SignerCheck.keyOwner(kid -> Optional.of("bank-a")).allows(Optional.of("bank-a"), sig))
+        .isTrue();
+    // A header that is not text, or missing, names no one.
+    assertThat(
+            SignerCheck.header("iss", v -> Optional.of("bank-a"))
+                .allows(Optional.of("bank-a"), sig))
+        .isFalse();
+    assertThat(
+            SignerCheck.header("sub", v -> Optional.of("bank-a"))
+                .allows(Optional.of("bank-a"), sig))
+        .isFalse();
+    org.junit.jupiter.api.Assertions.assertThrows(
+        IllegalArgumentException.class, () -> SignerCheck.header(" ", v -> Optional.empty()));
+  }
+
   @Test
   void signedRequestGetsASignedAnswer() throws Exception {
-    ResponderEngine engine = proxy().messageSigning(responderSigning()).build();
+    ResponderEngine engine = signedProxy().build();
     byte[] body = Fixtures.body("12345678", "Jonathan Smith", null);
     ResponderEngine.Outbound out =
         engine.handle(ResponderEngine.Inbound.of(body).withSignature(signAsRequester(body)));
@@ -383,7 +520,7 @@ class ResponderEngineTest {
 
   @Test
   void unsignedTamperedAndReplayedRequestsAreRejected() throws JwsVerificationException {
-    ResponderEngine engine = proxy().messageSigning(responderSigning()).build();
+    ResponderEngine engine = signedProxy().build();
     byte[] body = Fixtures.body("12345678", "Jonathan Smith", null);
     String signature = signAsRequester(body);
 
@@ -408,8 +545,7 @@ class ResponderEngineTest {
 
   @Test
   void customSignatureHeader() {
-    ResponderEngine engine =
-        proxy().messageSigning(responderSigning()).signatureHeader("x-sig").build();
+    ResponderEngine engine = signedProxy().signatureHeader("x-sig").build();
     byte[] body = Fixtures.body("12345678", "Jonathan Smith", null);
     ResponderEngine.Outbound out =
         engine.handle(ResponderEngine.Inbound.of(body).withSignature(signAsRequester(body)));

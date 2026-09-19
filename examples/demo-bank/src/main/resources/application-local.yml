@@ -21,6 +21,8 @@ demo:
   scheme:
     keys:
       sandbox-responder: ${demo.sandbox-out}/responder-signing.pub
+    key-owners:                         # which participant owns each key
+      sandbox-responder: sandbox
 
   # Sending checks. The only other institution is the sandbox, serving sort codes 112233 and 112244.
   requester:

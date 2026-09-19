@@ -24,6 +24,9 @@ import org.springframework.stereotype.Component;
  * startup. A real participant reads them from the scheme directory and refreshes them, so that new
  * and rotated keys are picked up without a restart.
  *
+ * <p>It also knows which participant owns each key, from {@code demo.scheme.key-owners}, so the
+ * responder accepts a signed request only from the participant whose key signed it.
+ *
  * @author Navjyot Joshi
  */
 @Component
@@ -33,6 +36,7 @@ public class SchemeKeys implements PublicKeyResolver {
   private static final String END = "-----END PUBLIC KEY-----";
 
   private final Map<String, PublicKey> keys;
+  private final Map<String, String> owners;
 
   /** Reads every key in {@code properties}; fails startup if one cannot be read. */
   public SchemeKeys(SchemeProperties properties) {
@@ -46,11 +50,17 @@ public class SchemeKeys implements PublicKeyResolver {
       }
     }
     this.keys = Map.copyOf(loaded);
+    this.owners = properties.keyOwners();
   }
 
   @Override
   public Optional<PublicKey> resolve(String kid) {
     return Optional.ofNullable(keys.get(kid));
+  }
+
+  /** The participant that owns {@code kid}, or empty if the key is unknown. */
+  public Optional<String> ownerOfKey(String kid) {
+    return Optional.ofNullable(owners.get(kid));
   }
 
   /** Reads a PEM {@code PUBLIC KEY} (X.509 SubjectPublicKeyInfo) holding an EC or RSA key. */

@@ -21,7 +21,8 @@ payeematch:
     audit:
       identifier-key: ${COP_AUDIT_KEY}  # Base64, at least 32 bytes
 
-# Other participants' keys: replace SchemeKeys with a scheme directory client (no demo.scheme.keys).
+# Other participants' keys and their owners: replace SchemeKeys with a scheme directory client
+# (no demo.scheme.keys or demo.scheme.key-owners).
 demo:
   requester:
     client-id: ${COP_CLIENT_ID}

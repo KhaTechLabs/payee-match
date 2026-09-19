@@ -16,6 +16,7 @@ import com.khalabs.payeematch.responder.CheckRecord;
 import com.khalabs.payeematch.responder.ResponderEngine;
 import com.khalabs.payeematch.responder.ResponderListener;
 import com.khalabs.payeematch.responder.ResponderMode;
+import com.khalabs.payeematch.responder.SignerCheck;
 import com.khalabs.payeematch.responder.WireCodec;
 import com.khalabs.payeematch.security.MessageSigning;
 import com.khalabs.payeematch.security.jws.DetachedJwsSigner;
@@ -178,7 +179,15 @@ public final class PayeeMatchSandbox implements AutoCloseable {
             .signatureHeader(SIGNATURE_HEADER)
             .listeners(listeners);
     if (transport == Transport.MUTUAL_TLS) {
-      eb.accessTokenVerifier(tokens);
+      // Each signing key belongs to one registered requester, as in a scheme directory.
+      Map<String, String> owners = new LinkedHashMap<>();
+      owners.put(SandboxPki.REQUESTER_KID, SandboxPki.CLIENT_ID);
+      b.extraClients.forEach((kid, c) -> owners.put(kid, c.id()));
+      eb.accessTokenVerifier(tokens)
+          .signerCheck(SignerCheck.keyOwner(kid -> Optional.ofNullable(owners.get(kid))));
+    } else {
+      // Without mutual TLS no requester is authenticated, so there is no one to tie keys to.
+      eb.signerCheck(SignerCheck.anySigner());
     }
     this.engine = eb.build();
 

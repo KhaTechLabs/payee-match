@@ -12,6 +12,7 @@ import com.khalabs.payeematch.protocol.SchemeCodec;
 import com.khalabs.payeematch.responder.Fixtures;
 import com.khalabs.payeematch.responder.ResponderEngine;
 import com.khalabs.payeematch.responder.ResponderMode;
+import com.khalabs.payeematch.responder.SignerCheck;
 import com.khalabs.payeematch.responder.UkAccountDirectory;
 import com.khalabs.payeematch.responder.WireCodec;
 import com.khalabs.payeematch.security.MessageSigning;
@@ -186,6 +187,7 @@ class AutoConfigurationTest {
     Path pem = Files.writeString(dir.resolve("jws.pem"), Fixtures.pemKey(keys));
     runner
         .withBean(PublicKeyResolver.class, () -> kid -> Optional.empty())
+        .withBean(SignerCheck.class, () -> SignerCheck.keyOwner(kid -> Optional.empty()))
         .withPropertyValues(
             "payeematch.responder.mode=proxy",
             "payeematch.responder.signing.kid=resp-1",
@@ -198,6 +200,27 @@ class AutoConfigurationTest {
               MessageSigning signing = context.getBean(MessageSigning.class);
               assertThat(signing.sign("{}".getBytes(StandardCharsets.UTF_8))).isPresent();
             });
+  }
+
+  @Test
+  void signingNeedsASignerCheckOrAnExplicitOptOut(@TempDir Path dir) throws Exception {
+    Path pem = Files.writeString(dir.resolve("jws.pem"), Fixtures.pemKey(Fixtures.ecKeys()));
+    WebApplicationContextRunner signed =
+        runner
+            .withBean(PublicKeyResolver.class, () -> kid -> Optional.empty())
+            .withPropertyValues(
+                "payeematch.responder.mode=proxy",
+                "payeematch.responder.signing.kid=resp-1",
+                "payeematch.responder.signing.algorithm=ES256",
+                "payeematch.responder.signing.private-key=" + pem.toUri());
+    signed.run(
+        context ->
+            assertThat(failure(context.getStartupFailure()))
+                .contains("needs a SignerCheck bean")
+                .contains("payeematch.responder.signing.any-signer=true"));
+    signed
+        .withPropertyValues("payeematch.responder.signing.any-signer=true")
+        .run(context -> assertThat(context).hasNotFailed());
   }
 
   @Test

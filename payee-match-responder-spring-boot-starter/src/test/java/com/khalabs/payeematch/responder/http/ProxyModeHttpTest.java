@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.khalabs.payeematch.responder.CheckRecord;
 import com.khalabs.payeematch.responder.Fixtures;
+import com.khalabs.payeematch.responder.SignerCheck;
 import com.khalabs.payeematch.security.jws.DetachedJwsSigner;
 import com.khalabs.payeematch.security.jws.DetachedJwsVerifier;
 import com.khalabs.payeematch.security.jws.JwsAlgorithm;
@@ -61,6 +62,13 @@ class ProxyModeHttpTest {
     PublicKeyResolver requesterKeys() {
       return kid -> kid.equals("bank-a-1") ? Optional.of(REQUESTER.getPublic()) : Optional.empty();
     }
+
+    /** Key bank-a-1 belongs to bank-a. */
+    @Bean
+    SignerCheck keyOwners() {
+      return SignerCheck.keyOwner(
+          kid -> kid.equals("bank-a-1") ? Optional.of("bank-a") : Optional.empty());
+    }
   }
 
   @DynamicPropertySource
@@ -81,10 +89,15 @@ class ProxyModeHttpTest {
   }
 
   private HttpResponse<byte[]> post(byte[] body, String signature) throws Exception {
+    return post(body, signature, "bank-a");
+  }
+
+  private HttpResponse<byte[]> post(byte[] body, String signature, String clientId)
+      throws Exception {
     HttpRequest.Builder b =
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/payee-match/uk/cop"))
             .header("Content-Type", "application/json")
-            .header("x-client-id", "bank-a")
+            .header("x-client-id", clientId)
             .POST(HttpRequest.BodyPublishers.ofByteArray(body));
     if (signature != null) {
       b.header("x-jws-signature", signature);
@@ -138,6 +151,23 @@ class ProxyModeHttpTest {
         .hasValueSatisfying(v -> assertThat(v).startsWith("application/problem+json"));
     assertThat(new String(res.body(), StandardCharsets.UTF_8)).contains("Invalid signature");
     assertThat(TestApplication.RECORDS).extracting(CheckRecord::status).containsExactly(400);
+  }
+
+  @Test
+  void checkSignedWithAnotherParticipantsKeyIsForbidden() throws Exception {
+    byte[] body = Fixtures.body("12345678", "Jonathan Smith", null);
+    HttpResponse<byte[]> res = post(body, sign(body), "bank-b");
+
+    assertThat(res.statusCode()).isEqualTo(403);
+    assertThat(new String(res.body(), StandardCharsets.UTF_8))
+        .contains("Signing key does not belong to the requester");
+    assertThat(TestApplication.RECORDS)
+        .singleElement()
+        .satisfies(
+            r -> {
+              assertThat(r.clientId()).contains("bank-b");
+              assertThat(r.status()).isEqualTo(403);
+            });
   }
 
   @Test
