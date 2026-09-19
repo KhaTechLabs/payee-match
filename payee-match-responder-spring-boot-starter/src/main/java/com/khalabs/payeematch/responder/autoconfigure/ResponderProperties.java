@@ -67,6 +67,9 @@ public record ResponderProperties(
    * @param clockSkew tolerated clock difference
    * @param replayCacheSize signatures remembered to reject replays; at least the peak requests per
    *     second times {@code maxAge + clockSkew} in seconds, or new requests are refused
+   * @param anySigner accept a valid signature from any known key, without checking that the key
+   *     belongs to the requester; only for a gateway in front that makes this check. Default false:
+   *     a {@code SignerCheck} bean is then required
    */
   public record Signing(
       @DefaultValue("true") boolean enabled,
@@ -83,7 +86,8 @@ public record ResponderProperties(
       List<JwsAlgorithm> allowedAlgorithms,
       @DefaultValue("5m") Duration maxAge,
       @DefaultValue("30s") Duration clockSkew,
-      @DefaultValue("250000") int replayCacheSize) {
+      @DefaultValue("250000") int replayCacheSize,
+      @DefaultValue("false") boolean anySigner) {
 
     /** Copies the collections. */
     public Signing {

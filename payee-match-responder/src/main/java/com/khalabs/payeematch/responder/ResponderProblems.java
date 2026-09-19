@@ -20,6 +20,10 @@ final class ResponderProblems {
     return Problem.of(401, "Unauthorized", detail);
   }
 
+  static Problem forbidden(String detail) {
+    return Problem.of(403, "Forbidden", detail);
+  }
+
   static Problem tooLarge(long limit) {
     return Problem.of(413, "Request too large", "Body is larger than " + limit + " bytes");
   }

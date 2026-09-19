@@ -70,6 +70,7 @@ class DemoBankTest {
 
     registry.add("demo.sandbox-out", dir::toString);
     registry.add("demo.scheme.keys.other-bank", requesterPub::toString);
+    registry.add("demo.scheme.key-owners.other-bank", () -> "other-bank");
     registry.add("demo.sandbox-url", () -> sandbox.baseUri().toString());
     registry.add("demo.requester.attempt-timeout", () -> "600ms");
     registry.add("demo.requester.deadline", () -> "1500ms");
@@ -134,6 +135,14 @@ class DemoBankTest {
   void unsignedRequestIsRefused() throws Exception {
     HttpResponse<String> response = responder("20000001", "Amelia Hughes", "PERSONAL", false);
     assertThat(response.statusCode()).isEqualTo(400);
+    assertThat(response.body()).doesNotContain("Amelia");
+  }
+
+  @Test
+  void requestSignedWithAnotherParticipantsKeyIsRefused() throws Exception {
+    HttpResponse<String> response =
+        responder("20000001", "Amelia Hughes", "PERSONAL", true, "third-bank");
+    assertThat(response.statusCode()).isEqualTo(403);
     assertThat(response.body()).doesNotContain("Amelia");
   }
 
@@ -227,6 +236,11 @@ class DemoBankTest {
 
   private HttpResponse<String> responder(String number, String name, String type, boolean signed)
       throws Exception {
+    return responder(number, name, type, signed, "other-bank");
+  }
+
+  private HttpResponse<String> responder(
+      String number, String name, String type, boolean signed, String clientId) throws Exception {
     String body =
         "{\"sortCode\":\""
             + Ledger.SORT_CODE
@@ -241,7 +255,7 @@ class DemoBankTest {
     HttpRequest.Builder rb =
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/payee-match/uk/cop"))
             .header("Content-Type", "application/json")
-            .header("x-client-id", "other-bank")
+            .header("x-client-id", clientId)
             .POST(HttpRequest.BodyPublishers.ofByteArray(bytes));
     if (signed) {
       rb.header(

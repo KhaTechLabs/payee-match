@@ -2,6 +2,7 @@ package com.khalabs.payeematch.security;
 
 import com.khalabs.payeematch.security.jws.DetachedJwsSigner;
 import com.khalabs.payeematch.security.jws.DetachedJwsVerifier;
+import com.khalabs.payeematch.security.jws.DetachedJwsVerifier.VerifiedSignature;
 import com.khalabs.payeematch.security.jws.JwsVerificationException;
 import java.util.Optional;
 
@@ -20,9 +21,17 @@ public interface MessageSigning {
   /**
    * Checks the signature that came with {@code body}.
    *
+   * @return the verified signature, with the key that made it, so the caller can check that this
+   *     key belongs to the party it expects; empty when the scheme does not sign
    * @throws JwsVerificationException if the signature is required and missing, or invalid
    */
-  void verify(byte[] body, Optional<String> signature) throws JwsVerificationException;
+  Optional<VerifiedSignature> verify(byte[] body, Optional<String> signature)
+      throws JwsVerificationException;
+
+  /** Whether incoming signatures are checked; false only for {@link #none()}. */
+  default boolean verifiesSignatures() {
+    return true;
+  }
 
   /** No message signatures; transport security alone protects the message. */
   static MessageSigning none() {
@@ -33,8 +42,13 @@ public interface MessageSigning {
       }
 
       @Override
-      public void verify(byte[] body, Optional<String> signature) {
-        // Nothing to check.
+      public Optional<VerifiedSignature> verify(byte[] body, Optional<String> signature) {
+        return Optional.empty();
+      }
+
+      @Override
+      public boolean verifiesSignatures() {
+        return false;
       }
     };
   }
@@ -51,10 +65,12 @@ public interface MessageSigning {
       }
 
       @Override
-      public void verify(byte[] body, Optional<String> signature) throws JwsVerificationException {
-        verifier.verify(
-            signature.orElseThrow(() -> new JwsVerificationException("Signature is missing")),
-            body);
+      public Optional<VerifiedSignature> verify(byte[] body, Optional<String> signature)
+          throws JwsVerificationException {
+        return Optional.of(
+            verifier.verify(
+                signature.orElseThrow(() -> new JwsVerificationException("Signature is missing")),
+                body));
       }
     };
   }

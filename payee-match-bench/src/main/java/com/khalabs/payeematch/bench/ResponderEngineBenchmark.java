@@ -5,6 +5,7 @@ import com.khalabs.payeematch.core.RulePack;
 import com.khalabs.payeematch.protocol.uk.UkCopResponder;
 import com.khalabs.payeematch.responder.ResponderEngine;
 import com.khalabs.payeematch.responder.ResponderMode;
+import com.khalabs.payeematch.responder.SignerCheck;
 import com.khalabs.payeematch.sandbox.SandboxAccounts;
 import com.khalabs.payeematch.sandbox.SandboxFormat;
 import com.khalabs.payeematch.security.MessageSigning;
@@ -96,11 +97,15 @@ public class ResponderEngineBenchmark {
                 new UkCopResponder(matcher), accounts::lookup, SandboxFormat.wireCodec())
             .mode(ResponderMode.PROXY)
             .messageSigning(messageSigning)
+            .signerCheck(
+                SignerCheck.keyOwner(
+                    kid -> kid.equals("requester") ? Optional.of("requester") : Optional.empty()))
             .build();
     requests = new ResponderEngine.Inbound[BODIES.length];
     for (int i = 0; i < BODIES.length; i++) {
       byte[] body = BODIES[i].getBytes(StandardCharsets.UTF_8);
-      ResponderEngine.Inbound in = ResponderEngine.Inbound.of(body);
+      ResponderEngine.Inbound in =
+          ResponderEngine.Inbound.of(body).withForwardedClientId("requester");
       requests[i] = requesterSigner == null ? in : in.withSignature(requesterSigner.sign(body));
     }
     ResponderEngine.Outbound check = engine.handle(requests[0]);

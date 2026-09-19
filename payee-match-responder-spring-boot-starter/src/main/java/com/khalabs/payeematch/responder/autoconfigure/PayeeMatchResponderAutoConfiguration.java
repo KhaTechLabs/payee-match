@@ -13,6 +13,7 @@ import com.khalabs.payeematch.responder.RequestGate;
 import com.khalabs.payeematch.responder.ResponderEngine;
 import com.khalabs.payeematch.responder.ResponderListener;
 import com.khalabs.payeematch.responder.ResponderMode;
+import com.khalabs.payeematch.responder.SignerCheck;
 import com.khalabs.payeematch.responder.UkAccountDirectory;
 import com.khalabs.payeematch.responder.WireCodec;
 import com.khalabs.payeematch.security.MessageSigning;
@@ -55,8 +56,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Sets up a UK Confirmation of Payee responder endpoint. The application supplies a {@link
  * UkAccountDirectory} and a {@link SchemeCodec} (or {@link WireCodec}); for signed messages a
- * {@link PublicKeyResolver} and a signing key; in direct mode an {@link AccessTokenVerifier}. Every
- * bean defined here can be replaced by declaring one of the same type.
+ * {@link PublicKeyResolver}, a signing key and a {@link SignerCheck}; in direct mode an {@link
+ * AccessTokenVerifier}. Every bean defined here can be replaced by declaring one of the same type.
  *
  * <p>Startup fails with a message naming what is missing rather than serving an endpoint that is
  * insecure or cannot answer.
@@ -226,6 +227,7 @@ public class PayeeMatchResponderAutoConfiguration {
       WireCodec codec,
       MessageSigning signing,
       ObjectProvider<AccessTokenVerifier> tokenVerifiers,
+      ObjectProvider<SignerCheck> signerChecks,
       ObjectProvider<RequestGate> gates,
       ObjectProvider<ResponderListener> listeners,
       LookupPool pool,
@@ -262,6 +264,7 @@ public class PayeeMatchResponderAutoConfiguration {
             .mode(mode)
             .accessTokenVerifier(tokens)
             .messageSigning(signing)
+            .signerCheck(signerCheck(properties.signing(), signing, signerChecks))
             .signatureHeader(properties.signing().header())
             .requestGate(gates.getIfUnique(RequestGate::open))
             .listeners(all)
@@ -283,6 +286,25 @@ public class PayeeMatchResponderAutoConfiguration {
         mode.name().toLowerCase(Locale.ROOT),
         properties.signing().enabled() ? "on" : "off");
     return b.build();
+  }
+
+  private static SignerCheck signerCheck(
+      ResponderProperties.Signing s, MessageSigning signing, ObjectProvider<SignerCheck> checks) {
+    SignerCheck check = checks.getIfUnique();
+    if (check != null || !signing.verifiesSignatures()) {
+      return check;
+    }
+    if (s.anySigner()) {
+      LOG.warn(
+          "Payee-match responder accepts request signatures from any known key: the gateway in"
+              + " front must check that each key belongs to its requester");
+      return SignerCheck.anySigner();
+    }
+    throw new IllegalStateException(
+        "Message signing needs a SignerCheck bean that ties signing keys to requesters, for"
+            + " example SignerCheck.keyOwner(directory::ownerOfKey); or set"
+            + " payeematch.responder.signing.any-signer=true if a gateway in front makes this"
+            + " check");
   }
 
   /** The HTTP endpoint. */
