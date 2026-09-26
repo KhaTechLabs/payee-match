@@ -26,7 +26,8 @@ import java.util.regex.Pattern;
  * versioned and released separately from the engine.
  *
  * <p>Files (all optional except {@code pack.properties}): {@code honorifics.txt}, {@code
- * noise-words.txt}, {@code trading-markers.txt} (one entry per line), {@code legal-forms.csv}
+ * noise-words.txt}, {@code trading-markers.txt}, {@code joint-words.txt} (words joining the holders
+ * of a joint account besides "and"; one entry per line), {@code legal-forms.csv}
  * (canonical,variant,...), {@code nicknames.csv} and {@code abbreviations.csv}
  * (canonical,variant,...). Lines starting with {@code #} are comments.
  *
@@ -42,6 +43,7 @@ public final class RulePack {
   record LegalForm(String canonical, List<String> tokens) {}
 
   private static final String BASE = "payeematch/rules/";
+  private static final String DEFAULT_JOINT_WORD = "and";
 
   private final String id;
   private final String version;
@@ -52,6 +54,8 @@ public final class RulePack {
   private final Map<String, Set<String>> nicknames;
   private final Map<String, String> abbreviations;
   private final Pattern tradingMarker;
+  private final List<String> jointWords;
+  private final Pattern jointPattern;
 
   private RulePack(
       String id,
@@ -62,7 +66,8 @@ public final class RulePack {
       List<LegalForm> legalForms,
       Map<String, Set<String>> nicknames,
       Map<String, String> abbreviations,
-      Pattern tradingMarker) {
+      Pattern tradingMarker,
+      List<String> jointWords) {
     this.id = id;
     this.version = version;
     this.countries = countries;
@@ -72,12 +77,28 @@ public final class RulePack {
     this.nicknames = nicknames;
     this.abbreviations = abbreviations;
     this.tradingMarker = tradingMarker;
+    this.jointWords = jointWords;
+    StringBuilder alt = new StringBuilder("&");
+    for (String word : jointWords) {
+      alt.append('|').append(Pattern.quote(word));
+    }
+    this.jointPattern =
+        Pattern.compile("\\s+(?:" + alt + ")\\s+", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
   }
 
   /** A pack with no country data: only normalisation and scoring apply. */
   public static RulePack generic() {
     return new RulePack(
-        "generic", "0", Set.of(), Set.of(), Set.of(), List.of(), Map.of(), Map.of(), null);
+        "generic",
+        "0",
+        Set.of(),
+        Set.of(),
+        Set.of(),
+        List.of(),
+        Map.of(),
+        Map.of(),
+        null,
+        List.of(DEFAULT_JOINT_WORD));
   }
 
   /** Loads a pack from the classpath using the context class loader. */
@@ -128,7 +149,8 @@ public final class RulePack {
         List.copyOf(forms),
         Map.copyOf(overlapping(data.nicknames)),
         Collections.unmodifiableMap(flatten(data.abbreviations, "abbreviation")),
-        trading);
+        trading,
+        List.copyOf(data.jointWords));
   }
 
   /** Entries collected across a pack and its parents. Groups map a canonical to its variants. */
@@ -139,6 +161,7 @@ public final class RulePack {
     final Set<String> honorifics = new HashSet<>();
     final Set<String> noiseWords = new HashSet<>();
     final Set<String> tradingMarkers = new LinkedHashSet<>();
+    final Set<String> jointWords = new LinkedHashSet<>(List.of(DEFAULT_JOINT_WORD));
     final Map<String, Set<String>> legalForms = new LinkedHashMap<>();
     final Map<String, Set<String>> nicknames = new LinkedHashMap<>();
     final Map<String, Set<String>> abbreviations = new LinkedHashMap<>();
@@ -177,6 +200,7 @@ public final class RulePack {
     mergeWords(data.honorifics, loader, dir + "honorifics");
     mergeWords(data.noiseWords, loader, dir + "noise-words");
     mergeMarkers(data.tradingMarkers, loader, dir + "trading-markers");
+    mergeMarkers(data.jointWords, loader, dir + "joint-words");
     mergeGroups(data.legalForms, loader, dir + "legal-forms");
     mergeGroups(data.nicknames, loader, dir + "nicknames");
     mergeGroups(data.abbreviations, loader, dir + "abbreviations");
@@ -382,6 +406,33 @@ public final class RulePack {
   /** Pattern matching a trading-name marker such as "t/a", or null if the pack has none. */
   Pattern tradingMarker() {
     return tradingMarker;
+  }
+
+  /**
+   * Pattern matching the word that joins the holders of a joint account, with the spaces around it:
+   * an ampersand, "and", or a word from the pack's {@code joint-words.txt} ("et", "und").
+   */
+  Pattern jointPattern() {
+    return jointPattern;
+  }
+
+  /**
+   * Cheap test that lets names without an ampersand or any joining word skip the joint-holder
+   * pattern. It may answer true for a name that has no joint holders.
+   */
+  boolean mayContainJoint(String name) {
+    if (name.indexOf('&') >= 0) {
+      return true;
+    }
+    for (String word : jointWords) {
+      int last = name.length() - word.length();
+      for (int i = 0; i <= last; i++) {
+        if (name.regionMatches(true, i, word, 0, word.length())) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   @Override

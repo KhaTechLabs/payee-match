@@ -6,6 +6,11 @@ package com.khalabs.payeematch.core;
  * @param lower lower-case, diacritics kept
  * @param norm lower-case with diacritics folded
  * @param canon norm with business abbreviations mapped to a canonical word
+ * @param alt the other accepted spelling of a word with umlauts and similar letters, written out as
+ *     two letters (Müller as mueller, Øster as oester, Åsa as aasa, Sæther as sather); equal to
+ *     {@code norm} when the word has none
+ * @param transliterated whether the word was written in Greek or Cyrillic and {@code norm} holds
+ *     its Latin transliteration
  * @param skel visual skeleton of the original characters, reading a capital I as an imitation of l;
  *     used to recognise lookalike honorifics and legal forms
  * @param pattern the skeleton with each capital I left open as i or l, for lookalike detection
@@ -17,9 +22,19 @@ record Token(
     String lower,
     String norm,
     String canon,
+    String alt,
+    boolean transliterated,
     String skel,
     String pattern,
     boolean joinedToPrevious) {
+
+  /**
+   * Whether the two words are the same after folding: equal folded forms, or one side's umlaut
+   * written out as two letters (Müller and Mueller).
+   */
+  boolean sameFolded(Token other) {
+    return norm.equals(other.norm) || alt.equals(other.norm) || norm.equals(other.alt);
+  }
 
   /**
    * Whether the two words look the same. A capital I matches i or l, because it can be either: the

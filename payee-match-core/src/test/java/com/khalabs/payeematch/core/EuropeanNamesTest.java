@@ -1,0 +1,159 @@
+package com.khalabs.payeematch.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+/**
+ * European spellings: umlauts written out as two letters, Greek and Cyrillic transliteration, and
+ * the EPC recommendation that a surname given alone is a close match.
+ *
+ * @author Navjyot Joshi
+ */
+class EuropeanNamesTest {
+
+  private static final RulePack UK = RulePack.classpath("uk");
+  private static final PayeeMatcher DEFAULTS =
+      PayeeMatcher.builder().rulePack(UK).config(MatchConfig.defaults()).build();
+  private static final PayeeMatcher EPC =
+      PayeeMatcher.builder().rulePack(UK).config(MatchConfig.epcRecommendations()).build();
+
+  private static MatchResult person(PayeeMatcher m, String submitted, String registered) {
+    return m.evaluate(MatchRequest.of(submitted, registered, AccountType.PERSONAL, "GB"));
+  }
+
+  private static void assertOutcome(
+      MatchOutcome expected, ReasonCode reason, String submitted, String registered) {
+    MatchResult r = person(DEFAULTS, submitted, registered);
+    assertEquals(expected, r.outcome(), submitted + " / " + registered + ": " + r);
+    if (reason != null) {
+      assertTrue(r.reasonCodes().contains(reason), submitted + " / " + registered + ": " + r);
+    }
+  }
+
+  @Test
+  void umlautsWrittenOutAsTwoLettersMatch() {
+    assertOutcome(
+        MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Juergen Mueller", "Jürgen Müller");
+    assertOutcome(
+        MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Jürgen Müller", "Juergen Mueller");
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Bjoern Krause", "Björn Krause");
+    assertOutcome(
+        MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Soeren Oestergaard", "Søren Østergaard");
+    assertOutcome(
+        MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Soren Ostergaard", "Søren Østergaard");
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Aasa Lind", "Åsa Lind");
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Asa Lind", "Åsa Lind");
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Kari Sather", "Kari Sæther");
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Kari Saether", "Kari Sæther");
+  }
+
+  @Test
+  void twoLetterSpellingWithoutAnUmlautOnEitherSideIsStillATypo() {
+    assertOutcome(MatchOutcome.CLOSE_MATCH, ReasonCode.EDIT_DIST_1, "Hans Muller", "Hans Mueller");
+  }
+
+  @Test
+  void cyrillicAndGreekNamesMatchTheirLatinSpelling() {
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.TRANSLITERATED, "Ivan Petrov", "Иван Петров");
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.TRANSLITERATED, "Иван Петров", "Ivan Petrov");
+    assertOutcome(
+        MatchOutcome.MATCH, ReasonCode.TRANSLITERATED, "Georgi Dimitrov", "Георги Димитров");
+    assertOutcome(
+        MatchOutcome.MATCH, ReasonCode.TRANSLITERATED, "Zhivko Shtilianov", "Живко Щилианов");
+    assertOutcome(
+        MatchOutcome.MATCH,
+        ReasonCode.TRANSLITERATED,
+        "Georgios Papadopoulos",
+        "Γεώργιος Παπαδόπουλος");
+    assertOutcome(
+        MatchOutcome.MATCH, ReasonCode.TRANSLITERATED, "Evangelos Nikolaou", "Ευάγγελος Νικολάου");
+    assertOutcome(
+        MatchOutcome.MATCH, ReasonCode.TRANSLITERATED, "ΓΙΑΝΝΗΣ ΚΩΣΤΑΣ", "Giannis Kostas");
+  }
+
+  @Test
+  void anotherRomanisationIsACloseMatch() {
+    assertOutcome(
+        MatchOutcome.CLOSE_MATCH, ReasonCode.EDIT_DIST_1, "Sergej Ivanov", "Сергей Иванов");
+  }
+
+  @Test
+  void aCyrillicLetterInsideALatinNameIsStillALookalike() {
+    // The o of Petrov is Cyrillic: a mixed word is never transliterated.
+    assertOutcome(
+        MatchOutcome.NO_MATCH, ReasonCode.HOMOGLYPH_PENALTY, "Ivan Petrоv", "Ivan Petrov");
+  }
+
+  @Test
+  void aWholeCyrillicWordImitatingALatinOneIsALookalike() {
+    // Сосо reads as Coco but transliterates as soso.
+    assertOutcome(MatchOutcome.NO_MATCH, ReasonCode.HOMOGLYPH_PENALTY, "Anna Сосо", "Anna Coco");
+  }
+
+  @Test
+  void transliterationKeepsLettersWithoutAnEntry() {
+    assertEquals("zh", TextNormalizer.transliterate("ӂ"));
+    assertEquals("ou", TextNormalizer.transliterate("ου"));
+    assertEquals("oy", TextNormalizer.transliterate("οϋ"));
+    assertEquals("ng", TextNormalizer.transliterate("γγ"));
+    assertNull(TextNormalizer.transliterate("smith"));
+    assertNull(TextNormalizer.transliterate("pеtrov"));
+    assertNull(TextNormalizer.transliterate("αж"));
+    assertNull(TextNormalizer.transliterate("123"));
+    assertEquals(List.of("ood", "eood"), TextNormalizer.normalizedTokens("ООД ЕООД"));
+    assertNull(TextNormalizer.expand("muller"));
+    assertNull(TextNormalizer.expand("lefèvre"));
+    assertEquals("muellerstrasse", TextNormalizer.expand("müllerstraße"));
+  }
+
+  @Test
+  void surnameAloneIsACloseMatchUnderTheEpcRecommendations() {
+    MatchResult epc = person(EPC, "Dupont", "Jean Dupont");
+    assertEquals(MatchOutcome.CLOSE_MATCH, epc.outcome(), epc.toString());
+    assertTrue(epc.reasonCodes().contains(ReasonCode.SURNAME_ONLY));
+    assertEquals(Optional.of("Jean Dupont"), epc.matchedName());
+    assertTrue(epc.score() >= MatchConfig.epcRecommendations().closeMatchThreshold());
+
+    MatchResult titled = person(EPC, "Mr Dupont", "Jean Dupont");
+    assertEquals(MatchOutcome.CLOSE_MATCH, titled.outcome(), titled.toString());
+
+    MatchResult compound = person(EPC, "Jones", "Anna Smith-Jones");
+    assertEquals(MatchOutcome.CLOSE_MATCH, compound.outcome(), compound.toString());
+
+    MatchResult byDefault = person(DEFAULTS, "Dupont", "Jean Dupont");
+    assertEquals(MatchOutcome.NO_MATCH, byDefault.outcome(), byDefault.toString());
+    assertFalse(byDefault.reasonCodes().contains(ReasonCode.SURNAME_ONLY));
+  }
+
+  @Test
+  void firstNameAloneOrAnotherSurnameIsNotASurnameMatch() {
+    for (String[] pair :
+        new String[][] {
+          {"Jean", "Jean Dupont"},
+          {"Durand", "Jean Dupont"},
+          {"Dupont", "Dupont"},
+          {"Smith", "Smith Jones"},
+          {"Dupоnt", "Jean Dupont"}
+        }) {
+      MatchResult r = person(EPC, pair[0], pair[1]);
+      assertFalse(r.reasonCodes().contains(ReasonCode.SURNAME_ONLY), pair[0] + ": " + r);
+    }
+    assertEquals(MatchOutcome.NO_MATCH, person(EPC, "Jean", "Jean Dupont").outcome());
+  }
+
+  @Test
+  void epcRecommendationsLetAReliableTradeNameMatch() {
+    MatchResult r =
+        EPC.evaluate(
+            MatchRequest.of(
+                "Joe's Cafe", "Joseph Smith t/a Joe's Cafe", AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.MATCH, r.outcome(), r.toString());
+    assertTrue(r.reasonCodes().contains(ReasonCode.TRADING_NAME_MATCH));
+  }
+}

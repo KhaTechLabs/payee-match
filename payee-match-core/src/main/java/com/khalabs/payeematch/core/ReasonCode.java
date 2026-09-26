@@ -47,5 +47,15 @@ public enum ReasonCode {
   /** Lookalike characters (for example capital I for l, or Cyrillic letters) were detected. */
   HOMOGLYPH_PENALTY,
   /** The similarity score is below the configured close-match threshold. */
-  BELOW_THRESHOLD
+  BELOW_THRESHOLD,
+  /**
+   * A word written in Greek or Cyrillic matched its Latin spelling after transliteration (Иван and
+   * Ivan).
+   */
+  TRANSLITERATED,
+  /**
+   * Only the surname was given for a personal name and it matches; reported as a close match when
+   * {@link MatchConfig#surnameAloneIsCloseMatch} is set (EPC matching recommendations).
+   */
+  SURNAME_ONLY
 }

@@ -24,11 +24,16 @@ final class NameParser {
     for (TextNormalizer.Piece piece : pieces) {
       String raw = piece.text();
       String lower = TextNormalizer.lower(raw);
-      String norm = TextNormalizer.fold(lower);
+      String latin = TextNormalizer.transliterate(lower);
+      String norm = latin != null ? latin : TextNormalizer.fold(lower);
+      String expanded = latin != null ? null : TextNormalizer.expand(lower);
+      String alt = expanded != null ? expanded : norm;
       String canon = personal ? norm : pack.abbreviationCanonical(norm);
       String skel = TextNormalizer.skeleton(raw, lower, false);
       String pattern = raw.indexOf('I') < 0 ? skel : TextNormalizer.skeleton(raw, lower, true);
-      tokens.add(new Token(lower, norm, canon, skel, pattern, piece.joinedToPrevious()));
+      tokens.add(
+          new Token(
+              lower, norm, canon, alt, latin != null, skel, pattern, piece.joinedToPrevious()));
     }
 
     boolean honorificStripped = false;

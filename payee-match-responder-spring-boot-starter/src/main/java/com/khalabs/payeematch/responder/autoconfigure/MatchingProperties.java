@@ -19,6 +19,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param tradingNameCanMatch whether a trading name can match, rather than at most close match
  * @param legalFormMismatch best outcome when business names carry different legal forms
  * @param unmatchedBusinessWords best outcome when a business name has an extra or missing word
+ * @param surnameAloneIsCloseMatch whether a personal name given as the surname alone is a close
+ *     match, as the EPC matching recommendations suggest
  * @param disclosure when the registered name is returned on a close match
  * @author Navjyot Joshi
  */
@@ -31,6 +33,7 @@ public record MatchingProperties(
     Boolean tradingNameCanMatch,
     MatchOutcome legalFormMismatch,
     MatchOutcome unmatchedBusinessWords,
+    Boolean surnameAloneIsCloseMatch,
     @DefaultValue Disclosure disclosure) {
 
   /**
@@ -69,16 +72,10 @@ public record MatchingProperties(
                   disclosure.business() == null ? d.businessCloseMatch() : disclosure.business()));
     }
     if (tradingNameCanMatch != null) {
-      c =
-          new MatchConfig(
-              c.matchThreshold(),
-              c.closeMatchThreshold(),
-              c.singleJointHolderCanMatch(),
-              tradingNameCanMatch,
-              c.disclosurePolicy(),
-              c.limits(),
-              c.legalFormMismatch(),
-              c.unmatchedBusinessWords());
+      c = c.withTradingNameCanMatch(tradingNameCanMatch);
+    }
+    if (surnameAloneIsCloseMatch != null) {
+      c = c.withSurnameAloneIsCloseMatch(surnameAloneIsCloseMatch);
     }
     return c;
   }

@@ -21,8 +21,6 @@ import java.util.regex.Pattern;
  */
 public final class PayeeMatcher {
 
-  private static final Pattern JOINT =
-      Pattern.compile("\\s+(?:and|&)\\s+", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
   private static final double CLAMP_EPSILON = 0.0001;
 
   private enum Kind {
@@ -237,6 +235,20 @@ public final class PayeeMatcher {
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       }
       Scored scored = finish(r.score(), ceiling, reasons, cand.display());
+      if (personal
+          && config.surnameAloneIsCloseMatch()
+          && scored.outcome() == MatchOutcome.NO_MATCH
+          && ceiling != MatchOutcome.NO_MATCH
+          && NameComparator.isSurnameAlone(s, c)) {
+        reasons.add(ReasonCode.SURNAME_ONLY);
+        scored =
+            new Scored(
+                Math.max(r.score(), config.closeMatchThreshold()),
+                ceiling,
+                reasons,
+                cand.display(),
+                MatchOutcome.CLOSE_MATCH);
+      }
       if (scored.outcome() != MatchOutcome.NO_MATCH) {
         if (cand.kind() == Kind.JOINT_HOLDER) {
           scored.reasons().add(ReasonCode.JOINT_HOLDER_MATCH);
@@ -347,13 +359,13 @@ public final class PayeeMatcher {
    * names. Parts that are only honorifics ("Mr", "Mrs") are dropped.
    */
   private static List<String> jointParts(String name, RulePack pack) {
-    if (!mayContainJoint(name)) {
+    if (!pack.mayContainJoint(name)) {
       String single = name.strip();
       return List.of(single.isEmpty() ? name : single);
     }
     List<String> parts = new ArrayList<>();
     int start = 0;
-    Matcher m = JOINT.matcher(name);
+    Matcher m = pack.jointPattern().matcher(name);
     while (m.find()) {
       parts.add(name.substring(start, m.start()).strip());
       start = m.end();
@@ -388,17 +400,6 @@ public final class PayeeMatcher {
     }
     completed.add(last);
     return completed;
-  }
-
-  /** Cheap test that lets names without "and" or an ampersand skip the joint-holder regex. */
-  private static boolean mayContainJoint(String name) {
-    for (int i = 0; i < name.length(); i++) {
-      char ch = name.charAt(i);
-      if (ch == '&' || ((ch == 'a' || ch == 'A') && name.regionMatches(true, i, "and", 0, 3))) {
-        return true;
-      }
-    }
-    return false;
   }
 
   /** Builder for {@link PayeeMatcher}. */
