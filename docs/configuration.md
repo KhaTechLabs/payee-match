@@ -30,8 +30,28 @@ MatchResult result =
 | Unmatched business words | `withUnmatchedBusinessWords(outcome)` | `MATCH` | Best outcome when a business name has a word the other lacks (`Quantum Construction Verification` vs `Quantum Construction`). `MATCH` means the score alone decides. `CLOSE_MATCH` or `NO_MATCH` caps any such pair. Has no effect on personal names. |
 | Disclosure | `withDisclosurePolicy(policy)` | disclose on close match, personal and business | Whether the registered name is returned on a `CLOSE_MATCH`. See below. |
 | Single joint holder | `withSingleJointHolderCanMatch(bool)` | `true` | When `false`, matching only one holder of a joint account gives at most `CLOSE_MATCH`. |
-| Trading name | constructor argument `tradingNameCanMatch` | `false` | When `true`, matching a trading name can give `MATCH`; otherwise at most `CLOSE_MATCH`. |
+| Trading name | `withTradingNameCanMatch(bool)` | `false` | When `true`, matching a trading name can give `MATCH`; otherwise at most `CLOSE_MATCH`. |
+| Surname alone | `withSurnameAloneIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the surname alone (`Dupont` for `Jean Dupont`, or one part of a double-barrelled surname) is a `CLOSE_MATCH` with `SURNAME_ONLY`, and the registered name can be disclosed. Otherwise the score decides, which usually gives `NO_MATCH`. |
 | Request limits | `withLimits(new MatchLimits(chars, words, listSize))` | 256 / 32 / 8 | Requests above a limit throw `RequestLimitExceededException` before any matching. |
+
+## EU Verification of Payee
+
+`MatchConfig.epcRecommendations()` is the default configuration adjusted to the EPC
+*Recommendations for the Matching Processes under the VOP Scheme Rulebook* (EPC288-23): a trade name
+can match, the full name of one joint holder matches, and a surname given alone is a close match.
+Use it with the `eu` rule pack (`payee-match-rules-eu`):
+
+```java
+PayeeMatcher matcher =
+    PayeeMatcher.builder()
+        .rulePack(RulePack.classpath("eu"))
+        .config(MatchConfig.epcRecommendations())
+        .build();
+```
+
+The recommendations leave the decision to the responding bank, so every setting can still be
+changed. They assume that trade names are reliable, for example taken from the bank's own records
+or the LEI register; if yours are not, keep `withTradingNameCanMatch(false)`.
 
 Caps and thresholds work together: a cap lowers the outcome and the returned score is clamped just
 below the threshold of the outcome it ended at, so score and outcome never disagree.
@@ -56,7 +76,10 @@ name has a legal form and otherwise keeps the better of the personal and busines
 
 ## Rule packs
 
-`RulePack.classpath("uk")` loads UK honorifics, legal forms, nicknames and abbreviations. A country
+`RulePack.classpath("uk")` loads UK honorifics, legal forms, nicknames and abbreviations, and
+`RulePack.classpath("eu")` (from `payee-match-rules-eu`) the same for EU, EEA and other SEPA
+countries. The `eu` pack extends `uk`, whose English-language data serves Ireland, Malta and
+Cyprus; it serves every country it lists except GB, which stays with `uk`. A country
 without a registered pack uses the generic pack (normalisation and scoring only). Register several
 packs with repeated `.rulePack(...)` calls; the request's country picks one.
 
@@ -87,7 +110,9 @@ PayeeMatcher matcher =
 
 Every rule file of a pack can be added to, and has a matching removal file: `nicknames`,
 `abbreviations` and `legal-forms` (`.csv`), and `honorifics`, `noise-words` and `trading-markers`
-(`.txt`).
+(`.txt`), and `joint-words` (`.txt`): words that join the holders of a joint account besides "and"
+and `&`, such as `et` or `und`. Avoid one-letter words, which also join the two surnames of one
+person (`Ortega y Gasset`).
 
 - **CSV lines** are `canonical,variant,...`. An added line with an existing first word extends that
   group. A removal line such as `robert,bert` drops one variant; `william` alone drops the group.

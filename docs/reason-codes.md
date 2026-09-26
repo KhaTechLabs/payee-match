@@ -35,7 +35,7 @@ decides.
 |---|---|---|---|
 | `EXACT_NORMALIZED` | none | The names are identical after case, spacing and punctuation normalisation **and nothing else applies**. Present only when no other code is. | `  JOHN   SMITH ` vs `John Smith` |
 | `TITLE_STRIPPED` | none | A leading honorific (Mr, Dr, Prof...) was ignored on either side. Personal accounts only. | `Dr. Jane Doe` vs `Jane Doe` |
-| `DIACRITIC_FOLDED` | none | Matched words differ only in accents or letter variants such as the Polish l-stroke. | `Łukasz` vs `Lukasz` |
+| `DIACRITIC_FOLDED` | none | Matched words differ only in accents or letter variants such as the Polish l-stroke, or one side writes an umlaut as two letters (ä, ö, ü as ae, oe, ue; ø as oe; å as aa; æ as a), as the EPC matching recommendations allow. | `Łukasz` vs `Lukasz`, `Müller` vs `Mueller` |
 | `SUFFIX_NORMALIZED` | none | A legal form (Ltd, PLC...) is on one name only, or both carry the same form spelled differently. Business names. | `Acme Ltd` vs `ACME LIMITED` |
 | `LEGAL_FORM_MISMATCH` | `CLOSE_MATCH` by default; set with `MatchConfig.withLegalFormMismatch` | Both names carry a legal form and the forms differ. | `Acme Ltd` vs `Acme PLC` |
 | `ABBREVIATION_EXPANDED` | none | A business abbreviation from the rule pack was treated as equal to its full word. | `Acme Tech` vs `Acme Technologies` |
@@ -52,6 +52,8 @@ decides.
 | `TRADING_NAME_MATCH` | `CLOSE_MATCH` unless `tradingNameCanMatch` is true | The name matched a trading name (`t/a`) instead of the legal name. Only when the outcome is not `NO_MATCH`. | `Joe's Cafe` vs `Joseph Smith t/a Joe's Cafe` |
 | `HOMOGLYPH_PENALTY` | `NO_MATCH` | A lookalike character was detected: capital `I` for `l`, `1` for `l`, `0` for `o`, or Cyrillic or Greek letters imitating Latin ones. Also raised when a legal form or honorific is only recognised after mapping lookalikes. | `BarcIays Bank` vs `Barclays Bank PLC` |
 | `BELOW_THRESHOLD` | n/a | The outcome is `NO_MATCH` because the score is below the close-match threshold. Not emitted together with `HOMOGLYPH_PENALTY`. | `David Smith` vs `Michael Smith` |
+| `TRANSLITERATED` | none | A word written wholly in Greek or Cyrillic matched its Latin spelling. Greek is read with ELOT 743 (the Greek passport system), Cyrillic with the Bulgarian official system; another romanisation (`Sergej` for `Сергей`, read as `Sergey`) is one or two edits and so a `CLOSE_MATCH`. A word that mixes scripts is never transliterated: it is a lookalike (`HOMOGLYPH_PENALTY`). | `Ivan Petrov` vs `Иван Петров` |
+| `SURNAME_ONLY` | none; raises the outcome to `CLOSE_MATCH` | Only when `MatchConfig.surnameAloneIsCloseMatch` is set: a personal name given as one word that is the registered surname (or one part of a double-barrelled surname) and nothing else. The score is raised to the close-match threshold. | `Dupont` vs `Jean Dupont` |
 
 ## Reading a result
 
