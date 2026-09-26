@@ -52,6 +52,221 @@ final class TextNormalizer {
     return sb.toString();
   }
 
+  /**
+   * Folded comparison form of one lower-case word: its Latin transliteration when the word is
+   * written wholly in Greek or Cyrillic, otherwise {@link #fold}.
+   */
+  static String normalize(String lowerWord) {
+    String latin = transliterate(lowerWord);
+    return latin != null ? latin : fold(lowerWord);
+  }
+
+  /**
+   * The word with umlauts and similar letters written out as two letters, folded: ä, ö and ü as ae,
+   * oe and ue, ø as oe, å as aa, and æ as a (whose folded form is already ae). These are the
+   * equivalences of the EPC matching recommendations. Returns null when the word has none.
+   */
+  static String expand(String lowerWord) {
+    if (isAscii(lowerWord)) {
+      return null;
+    }
+    StringBuilder sb = null;
+    for (int i = 0; i < lowerWord.length(); i++) {
+      char ch = lowerWord.charAt(i);
+      String two =
+          switch (ch) {
+            case 'ä' -> "ae";
+            case 'ö', 'ø' -> "oe";
+            case 'ü' -> "ue";
+            case 'å' -> "aa";
+            case 'æ' -> "a";
+            default -> null;
+          };
+      if (two != null && sb == null) {
+        sb = new StringBuilder(lowerWord.length() + 2).append(lowerWord, 0, i);
+      }
+      if (sb != null) {
+        if (two != null) {
+          sb.append(two);
+        } else {
+          sb.append(ch);
+        }
+      }
+    }
+    return sb == null ? null : fold(sb.toString());
+  }
+
+  /**
+   * Latin transliteration of a lower-case word written wholly in Greek or wholly in Cyrillic, or
+   * null for any other word. A word that mixes scripts is never transliterated, so that a Cyrillic
+   * letter hidden in a Latin word still shows up as a lookalike.
+   *
+   * <p>Greek follows ELOT 743 (the Greek passport system) with its common digraphs: ου as ou, αυ
+   * and ευ as av and ev, γγ as ng. Cyrillic follows the Bulgarian official system (ж zh, ц ts, щ
+   * sht, ъ a, ю yu, я ya) with the extra letters of other Cyrillic alphabets. Other systems spell
+   * some letters differently (Sergey, Sergej); such differences are left to the spelling tolerance.
+   */
+  static String transliterate(String lowerWord) {
+    if (isAscii(lowerWord)) {
+      return null;
+    }
+    Character.UnicodeScript script = null;
+    for (int i = 0; i < lowerWord.length(); ) {
+      int cp = lowerWord.codePointAt(i);
+      i += Character.charCount(cp);
+      if (!Character.isLetter(cp)) {
+        continue;
+      }
+      Character.UnicodeScript s = Character.UnicodeScript.of(cp);
+      if (s != Character.UnicodeScript.GREEK && s != Character.UnicodeScript.CYRILLIC) {
+        return null;
+      }
+      if (script != null && script != s) {
+        return null;
+      }
+      script = s;
+    }
+    if (script == null) {
+      return null;
+    }
+    return script == Character.UnicodeScript.GREEK ? greek(lowerWord) : cyrillic(lowerWord);
+  }
+
+  private static String cyrillic(String word) {
+    StringBuilder sb = new StringBuilder(word.length() + 4);
+    for (int i = 0; i < word.length(); i++) {
+      char ch = word.charAt(i);
+      String latin = cyrillicLetter(ch);
+      if (latin != null) {
+        sb.append(latin);
+        continue;
+      }
+      // A letter with an accent the table does not list (Ӂ) is read as its base letter (Ж).
+      String decomposed = Normalizer.normalize(String.valueOf(ch), Normalizer.Form.NFD);
+      for (int k = 0; k < decomposed.length(); k++) {
+        char part = decomposed.charAt(k);
+        if (Character.getType(part) == Character.NON_SPACING_MARK) {
+          continue;
+        }
+        String base = cyrillicLetter(part);
+        sb.append(base != null ? base : String.valueOf(part));
+      }
+    }
+    return fold(sb.toString());
+  }
+
+  private static String cyrillicLetter(char ch) {
+    return switch (ch) {
+      case 'а' -> "a";
+      case 'б' -> "b";
+      case 'в' -> "v";
+      case 'г', 'ґ' -> "g";
+      case 'д' -> "d";
+      case 'е', 'э' -> "e";
+      case 'ж' -> "zh";
+      case 'з' -> "z";
+      case 'и', 'і' -> "i";
+      case 'й', 'ь', 'ы' -> "y";
+      case 'к' -> "k";
+      case 'л' -> "l";
+      case 'м' -> "m";
+      case 'н' -> "n";
+      case 'о' -> "o";
+      case 'п' -> "p";
+      case 'р' -> "r";
+      case 'с' -> "s";
+      case 'т' -> "t";
+      case 'у', 'ў' -> "u";
+      case 'ф' -> "f";
+      case 'х' -> "h";
+      case 'ц' -> "ts";
+      case 'ч' -> "ch";
+      case 'ш' -> "sh";
+      case 'щ' -> "sht";
+      case 'ъ' -> "a";
+      case 'ю' -> "yu";
+      case 'я' -> "ya";
+      case 'ё' -> "yo";
+      case 'є' -> "ye";
+      case 'ї' -> "yi";
+      case 'ђ' -> "dj";
+      case 'ј' -> "j";
+      case 'љ' -> "lj";
+      case 'њ' -> "nj";
+      case 'ћ' -> "c";
+      case 'џ', 'ѕ' -> "dz";
+      case 'ѓ' -> "gj";
+      case 'ќ' -> "kj";
+      default -> null;
+    };
+  }
+
+  private static String greek(String word) {
+    // Accents are dropped, but a diaeresis is remembered: it stops a vowel pair being a digraph.
+    String decomposed = Normalizer.normalize(word, Normalizer.Form.NFD);
+    StringBuilder bases = new StringBuilder(decomposed.length());
+    StringBuilder diaeresis = new StringBuilder(decomposed.length());
+    for (int i = 0; i < decomposed.length(); i++) {
+      char ch = decomposed.charAt(i);
+      if (Character.getType(ch) == Character.NON_SPACING_MARK) {
+        if (ch == '̈' && diaeresis.length() > 0) {
+          diaeresis.setCharAt(diaeresis.length() - 1, 'y');
+        }
+        continue;
+      }
+      bases.append(ch);
+      diaeresis.append('n');
+    }
+    StringBuilder sb = new StringBuilder(bases.length() + 4);
+    int n = bases.length();
+    for (int i = 0; i < n; i++) {
+      char ch = bases.charAt(i);
+      char next = i + 1 < n ? bases.charAt(i + 1) : 0;
+      boolean plainUpsilonNext = next == 'υ' && diaeresis.charAt(i + 1) == 'n';
+      if (ch == 'ο' && plainUpsilonNext) {
+        sb.append("ou");
+        i++;
+      } else if ((ch == 'α' || ch == 'ε' || ch == 'η') && plainUpsilonNext) {
+        sb.append(greekLetter(ch)).append('v');
+        i++;
+      } else if (ch == 'γ' && (next == 'γ' || next == 'ξ' || next == 'χ')) {
+        sb.append('n');
+      } else {
+        String latin = greekLetter(ch);
+        sb.append(latin != null ? latin : String.valueOf(ch));
+      }
+    }
+    return fold(sb.toString());
+  }
+
+  private static String greekLetter(char ch) {
+    return switch (ch) {
+      case 'α' -> "a";
+      case 'β' -> "v";
+      case 'γ' -> "g";
+      case 'δ' -> "d";
+      case 'ε' -> "e";
+      case 'ζ' -> "z";
+      case 'η', 'ι' -> "i";
+      case 'θ' -> "th";
+      case 'κ' -> "k";
+      case 'λ' -> "l";
+      case 'μ' -> "m";
+      case 'ν' -> "n";
+      case 'ξ' -> "x";
+      case 'ο', 'ω' -> "o";
+      case 'π' -> "p";
+      case 'ρ' -> "r";
+      case 'σ', 'ς' -> "s";
+      case 'τ' -> "t";
+      case 'υ' -> "y";
+      case 'φ' -> "f";
+      case 'χ' -> "ch";
+      case 'ψ' -> "ps";
+      default -> null;
+    };
+  }
+
   /** ASCII text is unchanged by NFKC, decomposition and the fold table. */
   private static boolean isAscii(String s) {
     for (int i = 0; i < s.length(); i++) {
@@ -163,11 +378,14 @@ final class TextNormalizer {
     return cp == '\'' || cp == 0x2019 || cp == 0x2018 || cp == '`' || cp == 0x00B4;
   }
 
-  /** Folded lower-case tokens of a text; used to normalise rule-pack entries. */
+  /**
+   * Folded lower-case tokens of a text, transliterated when Greek or Cyrillic; used to normalise
+   * rule-pack entries.
+   */
   static List<String> normalizedTokens(String text) {
     List<String> result = new ArrayList<>();
     for (String raw : tokenize(nfkc(text))) {
-      result.add(fold(lower(raw)));
+      result.add(normalize(lower(raw)));
     }
     return result;
   }

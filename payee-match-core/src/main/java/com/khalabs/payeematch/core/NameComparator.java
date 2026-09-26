@@ -80,6 +80,26 @@ final class NameComparator {
         merged.score(), MatchOutcome.weaker(merged.ceiling(), MatchOutcome.CLOSE_MATCH), reasons);
   }
 
+  /**
+   * Whether the submitted personal name is one word that is the registered surname, or one part of
+   * a double-barrelled surname, and the registered name has a first name too ("Dupont" for Jean
+   * Dupont).
+   */
+  static boolean isSurnameAlone(ParsedName submitted, ParsedName registered) {
+    List<Token> s = submitted.tokens();
+    List<Token> c = registered.tokens();
+    if (s.size() != 1 || c.size() < 2) {
+      return false;
+    }
+    int first = Math.max(1, Math.min(compoundStart(c), c.size() - 1));
+    for (int j = first; j < c.size(); j++) {
+      if (s.get(0).sameFolded(c.get(j))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Joins words that a hyphen connected into single words; returns null if there are none. */
   private static ParsedName mergeHyphenated(ParsedName name) {
     boolean any = false;
@@ -98,6 +118,8 @@ final class NameComparator {
                 prev.lower() + t.lower(),
                 prev.norm() + t.norm(),
                 prev.canon() + t.canon(),
+                prev.alt() + t.alt(),
+                prev.transliterated() || t.transliterated(),
                 prev.skel() + t.skel(),
                 prev.pattern() + t.pattern(),
                 prev.joinedToPrevious()));
@@ -156,7 +178,11 @@ final class NameComparator {
       TokenMatch m = matches[i * cols + j];
       switch (m.kind()) {
         case EXACT -> {
-          if (!s.get(i).lower().equals(c.get(j).lower())) {
+          Token a = s.get(i);
+          Token b = c.get(j);
+          if (a.transliterated() != b.transliterated()) {
+            reasons.add(ReasonCode.TRANSLITERATED);
+          } else if (!a.lower().equals(b.lower())) {
             reasons.add(ReasonCode.DIACRITIC_FOLDED);
           }
         }
@@ -311,7 +337,7 @@ final class NameComparator {
     boolean[] cTwin = new boolean[c.size()];
     for (int i = 0; i < s.size(); i++) {
       for (int j = 0; j < c.size(); j++) {
-        if (!cTwin[j] && s.get(i).norm().equals(c.get(j).norm())) {
+        if (!cTwin[j] && s.get(i).sameFolded(c.get(j))) {
           sTwin[i] = true;
           cTwin[j] = true;
           break;
@@ -325,7 +351,7 @@ final class NameComparator {
       Token a = s.get(i);
       for (int j = 0; j < c.size(); j++) {
         Token b = c.get(j);
-        if (!cTwin[j] && !a.norm().equals(b.norm()) && a.looksLike(b)) {
+        if (!cTwin[j] && !a.sameFolded(b) && a.looksLike(b)) {
           return true;
         }
       }
@@ -371,7 +397,7 @@ final class NameComparator {
   }
 
   private static TokenMatch tokenMatch(Token a, Token b, boolean personal, RulePack p) {
-    if (a.norm().equals(b.norm())) {
+    if (a.sameFolded(b)) {
       return EXACT;
     }
     if (a.canon().equals(b.canon())) {
