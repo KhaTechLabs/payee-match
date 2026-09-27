@@ -26,16 +26,34 @@ public final class GoldenDataset {
 
   /** The UK golden cases. */
   public static CsvPairDataset uk() {
-    String resource = "payeematch/testkit/golden/uk-golden.csv";
+    return load(
+        "uk-golden.csv",
+        "golden-uk",
+        "Hand-written UK cases, labelled pair by pair by the project from public naming"
+            + " conventions. Made-up names.");
+  }
+
+  /**
+   * The EU golden cases: personal and business names of European countries, labelled pair by pair
+   * following the EPC recommendations for the matching processes under the VOP scheme rulebook. The
+   * origin column holds the language group of a personal name, for per-group results.
+   */
+  public static CsvPairDataset eu() {
+    return load(
+        "eu-golden.csv",
+        "golden-eu",
+        "Hand-written EU cases, labelled pair by pair by the project from public naming"
+            + " conventions and the EPC matching recommendations. Made-up names.");
+  }
+
+  private static CsvPairDataset load(String file, String name, String description) {
+    String resource = "payeematch/testkit/golden/" + file;
     try (InputStream in = GoldenDataset.class.getClassLoader().getResourceAsStream(resource)) {
       if (in == null) {
         throw new IllegalStateException("Missing resource " + resource);
       }
       return CsvPairDataset.fromReader(
-          "golden-uk",
-          "Hand-written UK cases, labelled pair by pair by the project from public naming"
-              + " conventions. Made-up names.",
-          new InputStreamReader(in, StandardCharsets.UTF_8));
+          name, description, new InputStreamReader(in, StandardCharsets.UTF_8));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

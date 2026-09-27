@@ -144,7 +144,7 @@ class GoldenAndCompanyTest {
     assertTrue(violations.isEmpty(), "Companies House gates failed: " + violations);
   }
 
-  private static boolean meets(Expectation e, MatchOutcome o) {
+  static boolean meets(Expectation e, MatchOutcome o) {
     return switch (e) {
       case MATCH_REQUIRED -> o == MatchOutcome.MATCH;
       case MATCH_OR_CLOSE -> o != MatchOutcome.NO_MATCH;
