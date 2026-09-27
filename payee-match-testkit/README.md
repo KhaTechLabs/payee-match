@@ -87,6 +87,13 @@ listed in `target/accuracy/golden-uk.md` as "still open" or "now met", so a fix 
 progress. To add a case after a complaint, add a row; if the engine fails it and the label is right,
 give it a `gap-` category until the engine is fixed.
 
+`GoldenDataset.eu()` holds about 100 such pairs for EU and other SEPA countries: German, French,
+Dutch, Spanish, Italian, Polish, Czech, Hungarian, Bulgarian, Greek and Nordic names and legal
+forms, joint accounts, transliterated names and lookalike spoofs. They are labelled following the
+EPC matching recommendations and run with the `eu` rule pack and
+`MatchConfig.epcRecommendations()`; the results are in `target/accuracy/golden-eu.md`. The origin
+column holds the language group of each personal name.
+
 ### Real company names (Companies House)
 
 The register's free snapshot holds about 5.5 million live company names. Draw a sample once, then

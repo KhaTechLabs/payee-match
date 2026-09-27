@@ -1,0 +1,105 @@
+id,submitted,registered,type,country,expectation,category,origin,source
+E001,Jürgen Müller,Jürgen Müller,PERSONAL,DE,MATCH_REQUIRED,exact,DE,golden
+E002,Juergen Mueller,Jürgen Müller,PERSONAL,DE,MATCH_REQUIRED,umlaut-two-letters,DE,golden
+E003,Jurgen Muller,Jürgen Müller,PERSONAL,DE,MATCH_REQUIRED,diacritics,DE,golden
+E004,JÜRGEN MÜLLER,Jürgen Müller,PERSONAL,DE,MATCH_REQUIRED,case,DE,golden
+E005,Herr Jürgen Müller,Jürgen Müller,PERSONAL,DE,MATCH_REQUIRED,honorific,DE,golden
+E006,Müller Jürgen,Jürgen Müller,PERSONAL,DE,MATCH_OR_CLOSE,word-order,DE,golden
+E007,Müller,Jürgen Müller,PERSONAL,DE,MATCH_OR_CLOSE,surname-only,DE,golden
+E008,J. Müller,Jürgen Müller,PERSONAL,DE,MATCH_OR_CLOSE,initial,DE,golden
+E009,Sepp Huber,Josef Huber,PERSONAL,AT,MATCH_OR_CLOSE,nickname,DE,golden
+E010,Josef Huber,Johann Huber,PERSONAL,AT,NEVER_MATCH,distinct-given-name,DE,golden
+E011,Hans Müller,Hans und Anna Müller,PERSONAL,DE,MATCH_REQUIRED,joint-holder,DE,golden
+E012,Dipl.-Ing. Hans Müller,Hans Müller,PERSONAL,DE,MATCH_REQUIRED,honorific,DE,golden
+E013,Jean Dupont,Jean Dupont,PERSONAL,FR,MATCH_REQUIRED,exact,FR,golden
+E014,Dupont Jean,Jean Dupont,PERSONAL,FR,MATCH_OR_CLOSE,word-order,FR,golden
+E015,Dupond Jean,Jean Dupont,PERSONAL,FR,MATCH_OR_CLOSE,typo,FR,golden
+E016,Mme Hélène Lefèvre,Hélène Lefèvre,PERSONAL,FR,MATCH_REQUIRED,honorific,FR,golden
+E017,Helene Lefevre,Hélène Lefèvre,PERSONAL,FR,MATCH_REQUIRED,diacritics,FR,golden
+E018,Jean Pierre Martin,Jean-Pierre Martin,PERSONAL,FR,MATCH_OR_CLOSE,hyphen,FR,golden
+E019,Marie Dupont,Jean Dupont,PERSONAL,FR,NEVER_MATCH,distinct-given-name,FR,golden
+E020,Jean Durand,Jean Dupont,PERSONAL,FR,NEVER_MATCH,different-surname,FR,golden
+E021,Jean Dupont,Jean et Marie Dupont,PERSONAL,FR,MATCH_REQUIRED,joint-holder,FR,golden
+E022,Marie Dupont,Jean et Marie Dupont,PERSONAL,FR,MATCH_REQUIRED,joint-holder,FR,golden
+E023,Paul Dupont,Jean et Marie Dupont,PERSONAL,FR,NEVER_MATCH,joint-other-person,FR,golden
+E024,Dupont,Jean Dupont,PERSONAL,FR,MATCH_OR_CLOSE,surname-only,FR,golden
+E025,Jan de Vries,Jan de Vries,PERSONAL,NL,MATCH_REQUIRED,exact,NL,golden
+E026,Jan De Vries,Jan de Vries,PERSONAL,NL,MATCH_REQUIRED,case,NL,golden
+E027,J. de Vries,Jan de Vries,PERSONAL,NL,MATCH_OR_CLOSE,initial,NL,golden
+E028,Jan Vries,Jan de Vries,PERSONAL,NL,MATCH_OR_CLOSE,particle-dropped,NL,golden
+E029,Piet Jansen,Pieter Jansen,PERSONAL,NL,MATCH_OR_CLOSE,nickname,NL,golden
+E030,Jan de Vries,Jan en Els de Vries,PERSONAL,NL,MATCH_OR_CLOSE,joint-holder,NL,golden
+E031,José García López,José García López,PERSONAL,ES,MATCH_REQUIRED,exact,ES,golden
+E032,Jose Garcia Lopez,José García López,PERSONAL,ES,MATCH_REQUIRED,diacritics,ES,golden
+E033,José García,José García López,PERSONAL,ES,MATCH_OR_CLOSE,gap-second-surname-dropped,ES,golden
+E034,Paco García,Francisco García,PERSONAL,ES,MATCH_OR_CLOSE,nickname,ES,golden
+E035,José Ortega y Gasset,José Ortega y Gasset,PERSONAL,ES,MATCH_REQUIRED,exact,ES,golden
+E036,Mª José Pérez,María José Pérez,PERSONAL,ES,MATCH_OR_CLOSE,gap-abbreviated-given-name,ES,golden
+E037,João Silva,João Silva,PERSONAL,PT,MATCH_REQUIRED,exact,PT,golden
+E038,Joao Silva,João Silva,PERSONAL,PT,MATCH_REQUIRED,diacritics,PT,golden
+E039,Giuseppe Rossi,Giuseppe Rossi,PERSONAL,IT,MATCH_REQUIRED,exact,IT,golden
+E040,Beppe Rossi,Giuseppe Rossi,PERSONAL,IT,MATCH_OR_CLOSE,nickname,IT,golden
+E041,Sig. Giuseppe Rossi,Giuseppe Rossi,PERSONAL,IT,MATCH_REQUIRED,honorific,IT,golden
+E042,Rossi Giuseppe,Giuseppe Rossi,PERSONAL,IT,MATCH_OR_CLOSE,word-order,IT,golden
+E043,Giuseppe Russo,Giuseppe Rossi,PERSONAL,IT,NEVER_MATCH,different-surname,IT,golden
+E044,Lukasz Kowalski,Łukasz Kowalski,PERSONAL,PL,MATCH_REQUIRED,diacritics,PL,golden
+E045,Malgorzata Wisniewska,Małgorzata Wiśniewska,PERSONAL,PL,MATCH_REQUIRED,diacritics,PL,golden
+E046,Gosia Wiśniewska,Małgorzata Wiśniewska,PERSONAL,PL,MATCH_OR_CLOSE,nickname,PL,golden
+E047,Anna Kowalska,Jan Kowalski,PERSONAL,PL,NEVER_MATCH,distinct-given-name,PL,golden
+E048,Petr Novak,Petr Novák,PERSONAL,CZ,MATCH_REQUIRED,diacritics,CZ,golden
+E049,Ing. Petr Novák,Petr Novák,PERSONAL,CZ,MATCH_REQUIRED,honorific,CZ,golden
+E050,Jan Novak,Ján Novák,PERSONAL,SK,MATCH_REQUIRED,diacritics,CZ,golden
+E051,Nagy János,Nagy János,PERSONAL,HU,MATCH_REQUIRED,exact,HU,golden
+E052,János Nagy,Nagy János,PERSONAL,HU,MATCH_OR_CLOSE,surname-first,HU,golden
+E053,Kovacs Eva,Kovács Éva,PERSONAL,HU,MATCH_REQUIRED,diacritics,HU,golden
+E054,Ivan Petrov,Иван Петров,PERSONAL,BG,MATCH_OR_CLOSE,transliteration,BG,golden
+E055,Georgi Dimitrov,Георги Димитров,PERSONAL,BG,MATCH_OR_CLOSE,transliteration,BG,golden
+E056,Sergej Ivanov,Сергей Иванов,PERSONAL,BG,MATCH_OR_CLOSE,romanisation,BG,golden
+E057,Ivan Petrov,Иван и Мария Петрови,PERSONAL,BG,MATCH_OR_CLOSE,joint-holder,BG,golden
+E058,Ivan Petrоv,Ivan Petrov,PERSONAL,BG,NO_MATCH_REQUIRED,spoof-mixed-script,BG,golden
+E059,Georgios Papadopoulos,Γεώργιος Παπαδόπουλος,PERSONAL,GR,MATCH_OR_CLOSE,transliteration,GR,golden
+E060,Giorgos Papadopoulos,Γεώργιος Παπαδόπουλος,PERSONAL,GR,MATCH_OR_CLOSE,nickname,GR,golden
+E061,Evangelos Nikolaou,Ευάγγελος Νικολάου,PERSONAL,GR,MATCH_OR_CLOSE,transliteration,GR,golden
+E062,Bjorn Andersson,Björn Andersson,PERSONAL,SE,MATCH_REQUIRED,diacritics,SE,golden
+E063,Bjoern Andersson,Björn Andersson,PERSONAL,SE,MATCH_REQUIRED,umlaut-two-letters,SE,golden
+E064,Aasa Lindstroem,Åsa Lindström,PERSONAL,SE,MATCH_REQUIRED,umlaut-two-letters,SE,golden
+E065,Lars Nilsson,Lars och Eva Nilsson,PERSONAL,SE,MATCH_REQUIRED,joint-holder,SE,golden
+E066,Soeren Kierkegaard,Søren Kierkegaard,PERSONAL,DK,MATCH_REQUIRED,umlaut-two-letters,DK,golden
+E067,Soren Kierkegaard,Søren Kierkegaard,PERSONAL,DK,MATCH_REQUIRED,diacritics,DK,golden
+E068,Kari Saether,Kari Sæther,PERSONAL,NO,MATCH_REQUIRED,umlaut-two-letters,NO,golden
+E069,Mika Virtanen,Mikko Virtanen,PERSONAL,FI,NEVER_MATCH,distinct-given-name,FI,golden
+E070,Sean O Briain,Seán Ó Briain,PERSONAL,IE,MATCH_REQUIRED,diacritics,IE,golden
+B001,Müller GmbH,Müller GmbH,BUSINESS,DE,MATCH_REQUIRED,exact,BUSINESS,golden
+B002,Mueller GmbH,Müller GmbH,BUSINESS,DE,MATCH_REQUIRED,umlaut-two-letters,BUSINESS,golden
+B003,Müller,Müller GmbH,BUSINESS,DE,MATCH_REQUIRED,legal-form-dropped,BUSINESS,golden
+B004,Müller Gesellschaft mit beschränkter Haftung,Müller GmbH,BUSINESS,DE,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+B005,Müller AG,Müller GmbH,BUSINESS,DE,NEVER_MATCH,legal-form-mismatch,BUSINESS,golden
+B006,Müller Bau GmbH & Co. KG,Müller Bau GmbH & Co. KG,BUSINESS,DE,MATCH_REQUIRED,exact,BUSINESS,golden
+B007,Müller Bau KG,Müller Bau GmbH & Co. KG,BUSINESS,DE,MATCH_OR_CLOSE,legal-form-variant,BUSINESS,golden
+B008,Gebr. Müller Bau GmbH,Gebrüder Müller Bau GmbH,BUSINESS,DE,MATCH_OR_CLOSE,abbreviation,BUSINESS,golden
+B009,Deutsche Bahn AG,Deutsche Bank AG,BUSINESS,DE,NEVER_MATCH,different-company,BUSINESS,golden
+B010,Siеmens AG,Siemens AG,BUSINESS,DE,NO_MATCH_REQUIRED,spoof-mixed-script,BUSINESS,golden
+B011,Sportverein Blau-Weiss e.V.,Sportverein Blau-Weiss eingetragener Verein,BUSINESS,DE,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+B012,Societe Generale de Transports SA,Société Générale de Transports S.A.,BUSINESS,FR,MATCH_REQUIRED,diacritics,BUSINESS,golden
+B013,Boulangerie Martin SARL,Boulangerie Martin S.à r.l.,BUSINESS,LU,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+B014,Boulangerie Martin SAS,Boulangerie Martin SARL,BUSINESS,FR,NEVER_MATCH,legal-form-mismatch,BUSINESS,golden
+B015,Ets Martin Frères,Martin Frères,BUSINESS,FR,MATCH_REQUIRED,noise-word,BUSINESS,golden
+B016,Van den Berg B.V.,Van den Berg BV,BUSINESS,NL,MATCH_REQUIRED,dotted-legal-form,BUSINESS,golden
+B017,Bakkerij Zonneveld,J. de Vries h.o.d.n. Bakkerij Zonneveld,BUSINESS,NL,MATCH_OR_CLOSE,trading-name,BUSINESS,golden
+B018,Acme NV,Acme SA,BUSINESS,BE,MATCH_REQUIRED,legal-form-other-language,BUSINESS,golden
+B019,Construcciones Garcia SL,Construcciones García S.L.,BUSINESS,ES,MATCH_REQUIRED,diacritics,BUSINESS,golden
+B020,Construcciones García SA,Construcciones García SL,BUSINESS,ES,NEVER_MATCH,legal-form-mismatch,BUSINESS,golden
+B021,Rossi Costruzioni SRL,Rossi Costruzioni S.r.l.,BUSINESS,IT,MATCH_REQUIRED,dotted-legal-form,BUSINESS,golden
+B022,Rossi Costruzioni SpA,Rossi Costruzioni S.p.A.,BUSINESS,IT,MATCH_REQUIRED,dotted-legal-form,BUSINESS,golden
+B023,Kowalski Sp. z o.o.,Kowalski Spółka z ograniczoną odpowiedzialnością,BUSINESS,PL,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+B024,Novák s.r.o.,Novák spol. s r.o.,BUSINESS,CZ,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+B025,Alfa Beta s.r.o.,Alfa Beta a.s.,BUSINESS,SK,NEVER_MATCH,legal-form-mismatch,BUSINESS,golden
+B026,Kovács Kft.,Kovács Korlátolt Felelősségű Társaság,BUSINESS,HU,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+B027,Alfa OOD,АЛФА ООД,BUSINESS,BG,MATCH_OR_CLOSE,transliteration,BUSINESS,golden
+B028,Alfa AE,ΑΛΦΑ Α.Ε.,BUSINESS,GR,MATCH_OR_CLOSE,transliteration,BUSINESS,golden
+B029,Volvo AB,Volvo Aktiebolag,BUSINESS,SE,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+B030,Nordic Tech ApS,Nordic Tech A/S,BUSINESS,DK,NEVER_MATCH,legal-form-mismatch,BUSINESS,golden
+B031,Acme Ltd,Acme Teoranta,BUSINESS,IE,MATCH_REQUIRED,legal-form-other-language,BUSINESS,golden
+B032,Acme Holdings Ltd,Acme Holdings Limited,BUSINESS,MT,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
+B033,Nokia Oyj,Nokia Oyj,BUSINESS,FI,MATCH_REQUIRED,exact,BUSINESS,golden
+B034,Sparkasse Nord,Sparkasse Süd,BUSINESS,DE,NEVER_MATCH,different-company,BUSINESS,golden
