@@ -80,6 +80,11 @@ public final class PayeeMatcher {
     return new Builder();
   }
 
+  /** The configuration this matcher was built with. */
+  public MatchConfig config() {
+    return config;
+  }
+
   /** Compares the submitted name with the registered name(s) of the request. */
   public MatchResult evaluate(MatchRequest request) {
     checkLimits(request);

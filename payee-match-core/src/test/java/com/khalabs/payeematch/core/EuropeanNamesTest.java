@@ -113,6 +113,18 @@ class EuropeanNamesTest {
   }
 
   @Test
+  void namesAreWrittenInLatinLettersKeepingCapitals() {
+    assertEquals("Jurgen Muller", LatinText.toLatin("Jürgen Müller"));
+    assertEquals("STRASSE 5", LatinText.toLatin("STRAẞE 5"));
+    assertEquals("Lukasz Lodz", LatinText.toLatin("Łukasz Łódź"));
+    assertEquals("AEro McDonald & Son", LatinText.toLatin("Ærø McDonald & Søn"));
+    assertEquals("Ivan Petrov", LatinText.toLatin("Иван Петров"));
+    assertEquals("GIANNIS KOSTAS", LatinText.toLatin("ΓΙΑΝΝΗΣ ΚΩΣΤΑΣ"));
+    assertEquals("Evangelos", LatinText.toLatin("Ευάγγελος"));
+    assertEquals("e", LatinText.toLatin("é"));
+  }
+
+  @Test
   void surnameAloneIsACloseMatchUnderTheEpcRecommendations() {
     MatchResult epc = person(EPC, "Dupont", "Jean Dupont");
     assertEquals(MatchOutcome.CLOSE_MATCH, epc.outcome(), epc.toString());
