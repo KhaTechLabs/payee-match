@@ -1,0 +1,120 @@
+# EU Verification of Payee
+
+`payee-match-protocol` contains, in the package `com.khalabs.payeematch.protocol.eu`, what a
+participant in the EPC Verification Of Payee (VOP) scheme needs around the matching engine: the
+messages of the inter-PSP API, their validation, IBAN, BIC and LEI checks, and the mapping from a
+match to a VOP answer. The EU rule pack, `payee-match-rules-eu`, supplies the names data.
+
+Unlike the UK scheme, the EPC publishes its API specification. The code follows the *Verification
+Of Payee Inter-PSP API Specifications* (EPC103-24 v1.1.1, effective 20 September 2026), the
+*Verification Of Payee Scheme Rulebook* (EPC218-23) and the *EPC Recommendations for the Matching
+Processes under the VOP Scheme Rulebook* (EPC288-23). Check them against the versions in force for
+you.
+
+```xml
+<dependency>
+  <groupId>com.khalabs</groupId>
+  <artifactId>payee-match-protocol</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+<dependency>
+  <groupId>com.khalabs</groupId>
+  <artifactId>payee-match-rules-eu</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+The module has no JSON library. The messages are plain records whose components are the JSON
+field names, so a mapper that reads records (Jackson does) can use them directly. Configure it to
+leave out null fields and to reject unknown fields, because the specification answers an unknown
+field with a format error:
+
+```java
+JsonMapper json =
+    JsonMapper.builder()
+        .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .changeDefaultPropertyInclusion(
+            incl -> JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, null))
+        .build();
+```
+
+## The API in brief
+
+| | |
+|---|---|
+| Endpoint | `POST /vop/v1/payee-verifications` (`VopWire.PATH`), JSON |
+| Request headers | `X-Request-ID` (a UUID) and `X-Request-Timestamp` |
+| Request body | the payee's IBAN, **either** the payee's name **or** an identification code (LEI, BIC, or a code such as a VAT number), the responding and requesting PSPs' BICs, and optionally one line of information about the account (a sub-account) |
+| Response | `partyNameMatch` (`MTCH`, `CMTC`, `NMTC`, `NOAP`) with `matchedName` on `CMTC` only, or `partyIdMatch` (`MTCH`, `NMTC`, `NOAP`) |
+| Errors | `application/problem+json` with a `code`: `FORMAT_ERROR` or `TIMESTAMP_INVALID` (400), `CLIENT_INVALID` or `CLIENT_INCONSISTENT` (401) |
+| Security | mutual TLS with eIDAS PSD2 QWAC certificates; no message signing and no OAuth |
+| Time limit | 5 seconds from request to response, preferably 1 second or less |
+
+Timestamps are ISO 8601 with a time zone and milliseconds without trailing zeros:
+`2025-07-10T14:36:25.46Z`, not `.460Z`. `VopTimestamp` writes and checks them.
+
+## Answering a request (responder)
+
+```java
+PayeeMatcher matcher =
+    PayeeMatcher.builder()
+        .rulePack(RulePack.classpath("eu"))
+        .config(MatchConfig.epcRecommendations())
+        .build();
+EpcVopResponder responder =
+    new EpcVopResponder(matcher, Set.of("LEI", "TXID"), EpcVopResponder.NameCharacters.BASIC_LATIN);
+
+VopWire.Response answer(String requestId, String timestamp, VopWire.Request body) {
+  VopCheck check = EpcVopCodec.decodeRequest(requestId, timestamp, body); // VopException -> 400
+  VopTimestamp.check(timestamp, Instant.now(), Duration.ofMinutes(5), Duration.ofSeconds(30));
+  VopAccountLookup lookup = ledger.find(check.iban());   // your accounts
+  return EpcVopCodec.encodeResponse(responder.respond(check, lookup));
+}
+```
+
+`decodeRequest` checks every rule of the specification: exactly one of name and identification
+code, lengths (140 characters for a name), no leading whitespace, a valid IBAN and BICs, one entry
+at most in `others` and in the account information, a scheme code or a proprietary scheme name.
+A broken rule throws `VopException`; `toProblemBody()` gives the error body, with a JSON pointer to
+the field at fault. No detail repeats a name, an IBAN or a code.
+
+How `EpcVopResponder` answers:
+
+| Situation | Name check | Identification-code check |
+|---|---|---|
+| IBAN not held, or the account is closed, switched or not supported | `NOAP` | `NOAP` |
+| Code type not among the supported schemes | n/a | `VopException`, 400 `FORMAT_ERROR` |
+| No code of that type held for the payee | n/a | `NOAP` |
+| Name matches, or the code is the same | `MTCH` | `MTCH` |
+| Name close | `CMTC` with the name held | n/a |
+| Name or code different | `NMTC` | `NMTC` |
+
+- **Identification codes** are compared as the matching recommendations ask: case and everything
+  other than letters and digits are ignored (`DE 123.456.789` equals `de123456789`). There is no
+  close match on a code. List in `supportedSchemes` the code types you registered in the EPC
+  Directory Service.
+- **The name returned with `CMTC`** is the one the matcher found closest. On a joint account it is
+  only the holder the payer named, never the other holders. The scheme requires a name with every
+  close match, so the responder refuses a matcher whose disclosure policy would withhold it.
+- **Characters.** By default the name is converted to the basic Latin set every PSP must accept
+  (`a-z A-Z 0-9 / - ? : ( ) . , ' +` and space): accents are removed, Greek and Cyrillic
+  transliterated, `&` written as `+`, anything else replaced by a space, and the result cut to 140
+  characters. `NameCharacters.AS_HELD` returns the name unchanged, for PSPs that agreed to exchange
+  other characters.
+- **Matching** follows `MatchConfig.epcRecommendations()`: see the
+  [configuration guide](configuration.md#eu-verification-of-payee). The responding PSP decides
+  what counts as a match and carries the liability for its answer, so every setting can be changed.
+
+## Sending a request (requester)
+
+`VopCheck.ofName(iban, name, responderBic, requesterBic)` or `VopCheck.ofIdentifier(...)` builds a
+request; `EpcVopCodec.encodeRequest`, `requestIdHeader` and `timestampHeader` give its body and
+headers. `EpcVopCodec.decodeResponse` checks the answer, for example that a close match carries a
+name and a code check never answers `CMTC`.
+
+## Not yet in the library
+
+The transport and trust parts of the scheme are still to come: the HTTP endpoint and client, the
+check that the authorisation number in the requester's QWAC belongs to the requesting BIC in the
+EPC Directory Service (answered with `CLIENT_INVALID` or `CLIENT_INCONSISTENT`), routing by IBAN
+through the directory, and EU accounts in the sandbox.
