@@ -137,6 +137,15 @@ MessageSigning uk = MessageSigning.detachedJws(signer, verifier);
 MessageSigning tlsOnly = MessageSigning.none();
 ```
 
+The EU Verification of Payee scheme signs nothing and uses no access tokens: it relies on mutual TLS
+with eIDAS PSD2 certificates (QWACs). Use `MessageSigning.none()`, and read the requester's
+certificate with `Psd2Certificate.from(certificate)` (package `security.eidas`). It returns the
+PSD2 identifier (`PSDDE-BAFIN-123456`), the PSP roles, the competent authority and whether the
+certificate declares itself a qualified website authentication certificate. It parses the
+certificate with a small DER reader on the JDK, so this module still needs no cryptography library
+at run time. The responder's `EpcClientCheck` then checks that identifier against the requesting
+BIC in the EPC Directory Service; see the [EU guide](eu-verification-of-payee.md).
+
 ## What this module does not do
 
 - Fetch keys from a scheme directory or JWKS endpoint: supply a `PublicKeyResolver`.

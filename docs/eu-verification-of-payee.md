@@ -112,9 +112,37 @@ request; `EpcVopCodec.encodeRequest`, `requestIdHeader` and `timestampHeader` gi
 headers. `EpcVopCodec.decodeResponse` checks the answer, for example that a close match carries a
 name and a code check never answers `CMTC`.
 
+## Checking the requester (QWAC and directory)
+
+The scheme has no message signing and no OAuth. Requesting and responding PSPs authenticate each
+other with mutual TLS: the requester presents an eIDAS PSD2 certificate (a QWAC, ETSI TS 119 495)
+whose subject carries its PSD2 identifier, such as `PSDDE-BAFIN-123456`. The responding PSP must
+then check that this authorisation number and the BIC in `requestingAgent` are listed together in
+its local copy of the EPC Directory Service (EDS).
+
+- `EpcDirectory` is how the library reads your copy of the EDS. `StaticEpcDirectory` holds one in
+  memory, built from `VopParticipant` entries (BIC, PSD2 identifiers, endpoint, supported
+  identification-code schemes); build a new one when your copy is refreshed. The EDS file format
+  is defined by the EPC and is not read by the library.
+- `Psd2Certificate.from(certificate)` (in `payee-match-security`) reads the PSD2 identifier, the
+  PSP roles, the competent authority and whether the certificate declares itself a qualified
+  website authentication certificate. It parses the certificate with the JDK alone.
+- `EpcClientCheck.check(clientCertificate, requestingBic)` (in `payee-match-responder`) applies the
+  rule:
+
+| Situation | Error |
+|---|---|
+| No client certificate, or none with a PSD2 identifier | 401 `CLIENT_INVALID` |
+| Neither the BIC nor the certificate's identifier is in the directory | 401 `CLIENT_INVALID` |
+| The BIC is listed with other identifiers, or the identifier belongs to another BIC | 401 `CLIENT_INCONSISTENT` |
+| The BIC is listed with the certificate's identifier | allowed; returns the directory entry |
+
+Whether the certificate is trusted, valid and not revoked is decided before this, by your TLS trust
+configuration: trust the qualified trust service providers on the EU trusted lists that issue PSD2
+certificates. Construct the check with `requireQwac` true to also insist on the qualified
+statements of a QWAC.
+
 ## Not yet in the library
 
-The transport and trust parts of the scheme are still to come: the HTTP endpoint and client, the
-check that the authorisation number in the requester's QWAC belongs to the requesting BIC in the
-EPC Directory Service (answered with `CLIENT_INVALID` or `CLIENT_INCONSISTENT`), routing by IBAN
-through the directory, and EU accounts in the sandbox.
+The HTTP endpoint and client, requester routing by IBAN through the directory, and EU accounts in
+the sandbox are still to come.
