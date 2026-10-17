@@ -20,11 +20,19 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Date;
 import java.util.concurrent.atomic.AtomicLong;
+import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1EncodableVector;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.DERSequence;
+import org.bouncycastle.asn1.DERUTF8String;
 import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x500.X500NameBuilder;
+import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.asn1.x509.GeneralNames;
+import org.bouncycastle.asn1.x509.qualified.QCStatement;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
@@ -73,6 +81,63 @@ public final class TestPki {
     String issuer = ca.certificate().getSubjectX500Principal().getName();
     return new Issued(
         keys, certificate(name, keys, issuer, ca.keys(), validity, false, "localhost"));
+  }
+
+  /**
+   * An eIDAS certificate for PSD2: the subject carries {@code organizationIdentifier} and, unless
+   * {@code statements} is false, the qualified statements for a QWAC with the given roles.
+   */
+  public static Issued psd2(
+      Issued ca, String organizationIdentifier, boolean statements, String... roleOids)
+      throws GeneralSecurityException {
+    KeyPair keys = rsa();
+    Instant now = Instant.now().minusSeconds(60);
+    X500Name subject =
+        new X500NameBuilder(BCStyle.INSTANCE)
+            .addRDN(BCStyle.CN, "Test PSP")
+            .addRDN(BCStyle.ORGANIZATION_IDENTIFIER, organizationIdentifier)
+            .addRDN(BCStyle.C, "DE")
+            .build();
+    X509v3CertificateBuilder b =
+        new JcaX509v3CertificateBuilder(
+            X500Name.getInstance(ca.certificate().getSubjectX500Principal().getEncoded()),
+            BigInteger.valueOf(SERIAL.getAndIncrement()),
+            Date.from(now),
+            Date.from(now.plus(Duration.ofDays(30))),
+            subject,
+            keys.getPublic());
+    try {
+      b.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
+      if (statements) {
+        ASN1EncodableVector roles = new ASN1EncodableVector();
+        for (String oid : roleOids) {
+          roles.add(
+              new DERSequence(
+                  new ASN1Encodable[] {new ASN1ObjectIdentifier(oid), new DERUTF8String("ROLE")}));
+        }
+        ASN1EncodableVector all = new ASN1EncodableVector();
+        all.add(new QCStatement(new ASN1ObjectIdentifier("0.4.0.1862.1.1")));
+        all.add(
+            new QCStatement(
+                new ASN1ObjectIdentifier("0.4.0.1862.1.6"),
+                new DERSequence(new ASN1ObjectIdentifier("0.4.0.1862.1.6.3"))));
+        all.add(
+            new QCStatement(
+                new ASN1ObjectIdentifier("0.4.0.19495.2"),
+                new DERSequence(
+                    new ASN1Encodable[] {
+                      new DERSequence(roles),
+                      new DERUTF8String("Federal Financial Supervisory Authority"),
+                      new DERUTF8String("DE-BAFIN")
+                    })));
+        b.addExtension(new ASN1ObjectIdentifier("1.3.6.1.5.5.7.1.3"), false, new DERSequence(all));
+      }
+      ContentSigner signer =
+          new JcaContentSignerBuilder("SHA256withRSA").build(ca.keys().getPrivate());
+      return new Issued(keys, new JcaX509CertificateConverter().getCertificate(b.build(signer)));
+    } catch (IOException | OperatorCreationException e) {
+      throw new GeneralSecurityException(e);
+    }
   }
 
   private static X509Certificate certificate(
