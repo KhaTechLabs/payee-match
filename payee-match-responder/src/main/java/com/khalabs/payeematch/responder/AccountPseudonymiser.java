@@ -1,5 +1,6 @@
 package com.khalabs.payeematch.responder;
 
+import com.khalabs.payeematch.protocol.eu.Iban;
 import com.khalabs.payeematch.protocol.uk.UkAccount;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -34,11 +35,22 @@ public final class AccountPseudonymiser {
 
   /** The reference for {@code account}: 22 URL-safe characters. */
   public String reference(UkAccount account) {
-    String text =
+    return hmac(
         account.sortCode().digits()
             + ":"
             + account.accountNumber()
-            + account.secondaryReference().map(r -> ":" + r).orElse("");
+            + account.secondaryReference().map(r -> ":" + r).orElse(""));
+  }
+
+  /**
+   * The reference for an IBAN: 22 URL-safe characters, computed over a prefixed text so it is kept
+   * apart from UK references.
+   */
+  public String reference(Iban iban) {
+    return hmac("iban:" + iban.value());
+  }
+
+  private String hmac(String text) {
     try {
       Mac mac = Mac.getInstance("HmacSHA256");
       mac.init(key);

@@ -8,29 +8,11 @@ import com.khalabs.payeematch.protocol.eu.StaticEpcDirectory;
 import com.khalabs.payeematch.protocol.eu.VopErrorCode;
 import com.khalabs.payeematch.protocol.eu.VopException;
 import com.khalabs.payeematch.protocol.eu.VopParticipant;
-import java.math.BigInteger;
 import java.net.URI;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.cert.X509Certificate;
-import java.time.Instant;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import org.bouncycastle.asn1.ASN1Encodable;
-import org.bouncycastle.asn1.ASN1EncodableVector;
-import org.bouncycastle.asn1.ASN1ObjectIdentifier;
-import org.bouncycastle.asn1.DERSequence;
-import org.bouncycastle.asn1.DERUTF8String;
-import org.bouncycastle.asn1.x500.X500Name;
-import org.bouncycastle.asn1.x500.X500NameBuilder;
-import org.bouncycastle.asn1.x500.style.BCStyle;
-import org.bouncycastle.asn1.x509.qualified.QCStatement;
-import org.bouncycastle.cert.X509v3CertificateBuilder;
-import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
-import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
-import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -66,11 +48,11 @@ class EpcClientCheckTest {
 
   @BeforeAll
   static void certificates() throws Exception {
-    requesterQwac = certificate("PSDFR-ACPR-30004", true);
-    requesterPlain = certificate("PSDFR-ACPR-30004", false);
-    otherQwac = certificate("PSDDE-BAFIN-100005", true);
-    unknownQwac = certificate("PSDIT-BDI-99999", true);
-    notPsd2 = certificate("VATFR-12345678901", true);
+    requesterQwac = Psd2TestCertificates.create("PSDFR-ACPR-30004", true);
+    requesterPlain = Psd2TestCertificates.create("PSDFR-ACPR-30004", false);
+    otherQwac = Psd2TestCertificates.create("PSDDE-BAFIN-100005", true);
+    unknownQwac = Psd2TestCertificates.create("PSDIT-BDI-99999", true);
+    notPsd2 = Psd2TestCertificates.create("VATFR-12345678901", true);
   }
 
   @Test
@@ -113,55 +95,5 @@ class EpcClientCheckTest {
   private static void assertError(VopErrorCode code, X509Certificate cert, Bic bic) {
     VopException e = assertThrows(VopException.class, () -> CHECK.check(Optional.of(cert), bic));
     assertEquals(code, e.code(), e.getMessage());
-  }
-
-  /**
-   * A self-signed certificate with a PSD2 organizationIdentifier and, if asked, QWAC statements.
-   */
-  private static X509Certificate certificate(String organizationIdentifier, boolean qwac)
-      throws Exception {
-    KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
-    g.initialize(2048);
-    KeyPair keys = g.generateKeyPair();
-    X500Name subject =
-        new X500NameBuilder(BCStyle.INSTANCE)
-            .addRDN(BCStyle.CN, "Test PSP")
-            .addRDN(BCStyle.ORGANIZATION_IDENTIFIER, organizationIdentifier)
-            .build();
-    Instant now = Instant.now();
-    X509v3CertificateBuilder b =
-        new JcaX509v3CertificateBuilder(
-            subject,
-            BigInteger.valueOf(now.toEpochMilli()),
-            Date.from(now.minusSeconds(60)),
-            Date.from(now.plusSeconds(3600)),
-            subject,
-            keys.getPublic());
-    if (qwac) {
-      ASN1EncodableVector all = new ASN1EncodableVector();
-      all.add(new QCStatement(new ASN1ObjectIdentifier("0.4.0.1862.1.1")));
-      all.add(
-          new QCStatement(
-              new ASN1ObjectIdentifier("0.4.0.1862.1.6"),
-              new DERSequence(new ASN1ObjectIdentifier("0.4.0.1862.1.6.3"))));
-      all.add(
-          new QCStatement(
-              new ASN1ObjectIdentifier("0.4.0.19495.2"),
-              new DERSequence(
-                  new ASN1Encodable[] {
-                    new DERSequence(
-                        new DERSequence(
-                            new ASN1Encodable[] {
-                              new ASN1ObjectIdentifier("0.4.0.19495.1.1"),
-                              new DERUTF8String("PSP_AS")
-                            })),
-                    new DERUTF8String("Authority"),
-                    new DERUTF8String("XX-NCA")
-                  })));
-      b.addExtension(new ASN1ObjectIdentifier("1.3.6.1.5.5.7.1.3"), false, new DERSequence(all));
-    }
-    return new JcaX509CertificateConverter()
-        .getCertificate(
-            b.build(new JcaContentSignerBuilder("SHA256withRSA").build(keys.getPrivate())));
   }
 }
