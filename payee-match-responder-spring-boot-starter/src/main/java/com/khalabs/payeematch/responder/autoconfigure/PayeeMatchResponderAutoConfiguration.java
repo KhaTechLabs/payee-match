@@ -78,7 +78,7 @@ public class PayeeMatchResponderAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean
   public PayeeMatcher payeeMatcher(MatchingProperties matching) {
-    RulePack pack = RulePack.classpath(matching.rulePack());
+    RulePack pack = RulePack.classpath(matching.rulePackOr("uk"));
     LOG.info("Payee matching with rule pack {}", pack);
     return PayeeMatcher.builder().config(matching.toConfig()).rulePack(pack).build();
   }
@@ -358,7 +358,7 @@ public class PayeeMatchResponderAutoConfiguration {
       return () -> {
         Health.Builder h = pool.saturated() ? Health.outOfService() : Health.up();
         return h.withDetail("mode", engine.mode().name().toLowerCase(Locale.ROOT))
-            .withDetail("rulePack", matching.rulePack())
+            .withDetail("rulePack", matching.rulePackOr("uk"))
             .withDetail("signing", properties.signing().enabled())
             .withDetail("lookupsActive", pool.active())
             .withDetail("lookupsQueued", pool.queued())
