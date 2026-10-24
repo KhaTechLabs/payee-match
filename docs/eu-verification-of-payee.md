@@ -142,7 +142,48 @@ configuration: trust the qualified trust service providers on the EU trusted lis
 certificates. Construct the check with `requireQwac` true to also insist on the qualified
 statements of a QWAC.
 
+## The endpoint
+
+`EuResponderEngine` (in `payee-match-responder`) answers one request from its raw parts, without a
+web framework: the body, the two headers and the client certificate. In order it requires a client
+certificate, reads and checks the request, runs `EpcClientCheck`, checks the timestamp window and
+that the request is addressed to one of your BICs, looks the IBAN up within a time budget, and
+answers with `EpcVopResponder`. Every response carries `X-Request-ID` and `X-Response-Timestamp`;
+errors are `application/problem+json` with the EPC code. An account lookup that fails or runs out
+of time is answered with `NOAP`, which the scheme allows for any reason, rather than with an error.
+
+With Spring Boot, the responder starter serves it on `POST /vop/v1/payee-verifications`. Declare
+an `EuAccountDirectory` over your accounts and an `EpcDirectory` over your copy of the EDS, then:
+
+```yaml
+payeematch:
+  responder:
+    enabled: false            # turns the UK endpoint off; leave it on to serve both
+    mode: direct              # or proxy, behind a gateway that terminates mutual TLS
+    lookup-timeout: 1s
+    eu:
+      enabled: true
+      bics: [COBADEFFXXX]     # the BICs you answer for
+      identification-schemes: [LEI]
+      # proxy mode: the header the gateway forwards the client certificate in,
+      # URL-encoded PEM (nginx $ssl_client_escaped_cert) or Base64 DER
+      # client-certificate-header: x-client-cert
+      # name-characters: as-held
+      # require-qwac: true
+      # timestamp-max-age: 60s
+      # timestamp-max-ahead: 10s
+      # matching:             # same settings as payeematch.matching; EPC preset and eu pack by default
+      #   rule-pack: eu
+```
+
+In `direct` mode the starter requires `server.ssl.client-auth=need`; trust the qualified trust
+service providers that issue PSD2 certificates. In `proxy` mode the gateway must authenticate the
+requester and forward its certificate, and only the gateway may reach the responder, since the
+forwarded header is trusted as it is. Audit records and metrics are shared with the UK endpoint:
+the record's client is the requesting BIC, its reason code the VOP result code (`MTCH`...), and with
+`payeematch.responder.audit.identifier-key` set it carries a keyed hash of the IBAN, never the IBAN.
+
 ## Not yet in the library
 
-The HTTP endpoint and client, requester routing by IBAN through the directory, and EU accounts in
-the sandbox are still to come.
+The requester (routing by IBAN through the directory and calling the responding PSP) and EU
+accounts in the sandbox are still to come.
