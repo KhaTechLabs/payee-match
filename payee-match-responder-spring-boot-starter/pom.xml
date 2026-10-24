@@ -37,6 +37,12 @@
       <artifactId>payee-match-responder</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- The EU endpoint loads the eu rule pack by default. -->
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-rules-eu</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>

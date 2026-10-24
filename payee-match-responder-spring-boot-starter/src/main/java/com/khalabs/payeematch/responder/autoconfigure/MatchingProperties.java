@@ -11,8 +11,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * default (see {@link MatchConfig#defaults()}), so upgrades that improve a default reach
  * institutions that did not choose otherwise.
  *
- * @param rulePack rule pack to load from the classpath; {@code uk} by default, or the id of the
- *     institution's own pack that extends it
+ * @param rulePack rule pack to load from the classpath; by default {@code uk} for the UK endpoint
+ *     and {@code eu} for the EU endpoint, or the id of the institution's own pack that extends one
  * @param matchThreshold minimum score for a match
  * @param closeMatchThreshold minimum score for a close match
  * @param singleJointHolderCanMatch whether naming one holder of a joint account can match
@@ -26,7 +26,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 @ConfigurationProperties("payeematch.matching")
 public record MatchingProperties(
-    @DefaultValue("uk") String rulePack,
+    String rulePack,
     Double matchThreshold,
     Double closeMatchThreshold,
     Boolean singleJointHolderCanMatch,
@@ -45,9 +45,19 @@ public record MatchingProperties(
    */
   public record Disclosure(Boolean personal, Boolean business) {}
 
+  /** The rule pack to load: the configured one, or {@code fallback}. */
+  public String rulePackOr(String fallback) {
+    return rulePack == null || rulePack.isBlank() ? fallback : rulePack;
+  }
+
   /** The library defaults with every property that is set applied on top. */
   public MatchConfig toConfig() {
-    MatchConfig c = MatchConfig.defaults();
+    return toConfig(MatchConfig.defaults());
+  }
+
+  /** {@code base} with every property that is set applied on top. */
+  public MatchConfig toConfig(MatchConfig base) {
+    MatchConfig c = base;
     if (matchThreshold != null || closeMatchThreshold != null) {
       c =
           c.withThresholds(

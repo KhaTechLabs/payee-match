@@ -1,1 +1,2 @@
 com.khalabs.payeematch.responder.autoconfigure.PayeeMatchResponderAutoConfiguration
+com.khalabs.payeematch.responder.autoconfigure.PayeeMatchEuResponderAutoConfiguration
