@@ -7,8 +7,13 @@ package com.khalabs.payeematch.requester;
  * @author Navjyot Joshi
  */
 public enum VerificationFailure {
-  /** No participant serves the sort code; the payee's institution does not take part. */
+  /**
+   * No participant serves the sort code or IBAN, or it has no endpoint; the payee's institution
+   * does not take part.
+   */
   NOT_IN_DIRECTORY,
+  /** The participant does not check this kind of identification code. */
+  NOT_SUPPORTED,
   /** The participant directory could not be read. */
   DIRECTORY_UNAVAILABLE,
   /** Recent checks to this participant failed, so it is not being called for a while. */
