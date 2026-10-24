@@ -1,0 +1,385 @@
+package com.khalabs.payeematch.requester;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.khalabs.payeematch.protocol.CheckOutcome;
+import com.khalabs.payeematch.protocol.eu.Bic;
+import com.khalabs.payeematch.protocol.eu.EpcDirectory;
+import com.khalabs.payeematch.protocol.eu.Iban;
+import com.khalabs.payeematch.protocol.eu.PartyIdentifier;
+import com.khalabs.payeematch.protocol.eu.StaticEpcDirectory;
+import com.khalabs.payeematch.protocol.eu.VopAnswer;
+import com.khalabs.payeematch.protocol.eu.VopErrorCode;
+import com.khalabs.payeematch.protocol.eu.VopMatchCode;
+import com.khalabs.payeematch.protocol.eu.VopParticipant;
+import com.khalabs.payeematch.protocol.eu.VopTimestamp;
+import com.khalabs.payeematch.protocol.eu.VopWire;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+class EpcVopClientTest {
+
+  private static final HttpClient HTTP =
+      HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+  private static final Bic US = Bic.parse("BNPAFRPP");
+  private static final Bic PAYEE_PSP = Bic.parse("COBADEFFXXX");
+  private static final Bic NO_ENDPOINT = Bic.parse("INGBNL2A");
+  private static final Iban PERSON = Iban.parse(StubVopResponder.PERSON_IBAN);
+  private static final Iban COMPANY = Iban.parse(StubVopResponder.COMPANY_IBAN);
+  private static final Iban ELSEWHERE = Iban.parse("NL91ABNA0417164300");
+  private static final String NAME = "Jürgen Müller";
+
+  private StubVopResponder responder;
+  private EpcDirectory directory;
+  private final List<EuVerificationResult> heard = new CopyOnWriteArrayList<>();
+  private EpcVopClient client;
+
+  @BeforeEach
+  void start() throws Exception {
+    responder = new StubVopResponder();
+    directory =
+        StaticEpcDirectory.of(
+            List.of(
+                new VopParticipant(
+                    PAYEE_PSP,
+                    Set.of("PSDDE-BAFIN-100005"),
+                    Optional.of(responder.base()),
+                    Set.of("LEI")),
+                new VopParticipant(
+                    NO_ENDPOINT, Set.of("PSDNL-DNB-1"), Optional.empty(), Set.of())));
+    client = builder().build();
+  }
+
+  private EpcVopClient.Builder builder() {
+    return EpcVopClient.builder(HTTP, directory, US)
+        .bicResolver(IbanBicResolver.byPrefix(Map.of("DE37040044", PAYEE_PSP)))
+        .backoff(Duration.ofMillis(10))
+        .listener(heard::add);
+  }
+
+  @AfterEach
+  void stop() {
+    client.close();
+    responder.close();
+  }
+
+  private EuVerificationResult verifyName(String name) {
+    return client.verify(EuPayeeCheck.name(PERSON, name));
+  }
+
+  @Test
+  void matchingNameIsConfirmed() {
+    EuVerificationResult r = verifyName("Jurgen Muller");
+
+    assertTrue(r.answered());
+    assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
+    assertEquals(CheckOutcome.MATCH, r.outcome());
+    assertEquals(Optional.empty(), r.matchedName());
+    assertEquals(Optional.of(PAYEE_PSP), r.payeeBic());
+    assertEquals(1, r.attempts());
+    assertEquals(List.of(r), heard);
+  }
+
+  @Test
+  void closeMatchCarriesTheNameHeldButToStringLeavesItOut() {
+    EuVerificationResult r = verifyName("Jurgen Mueler");
+
+    assertEquals(Optional.of(VopMatchCode.CMTC), r.code());
+    assertEquals(Optional.of(NAME), r.matchedName());
+    assertFalse(r.toString().contains("Müller"));
+    assertTrue(r.toString().contains("matchedName=(present)"));
+  }
+
+  @Test
+  void requestFollowsTheSpecification() throws Exception {
+    EuVerificationResult r =
+        client.verify(EuPayeeCheck.name(PERSON, NAME).withAccountInformation("Sub 42"));
+
+    StubVopResponder.Received in = responder.received.get(0);
+    assertEquals(r.requestId().toString(), in.header(VopWire.REQUEST_ID));
+    assertNotNull(VopTimestamp.parse(in.header(VopWire.REQUEST_TIMESTAMP)));
+    assertEquals("application/json", in.header("Content-Type"));
+    JsonNode body = StubVopResponder.STRICT.readTree(in.body());
+    assertEquals(NAME, body.at("/party/name").asString());
+    assertEquals(PERSON.value(), body.at("/partyAccount/iban").asString());
+    assertEquals("COBADEFFXXX", body.at("/partyAgent/financialInstitutionId/bicfi").asString());
+    assertEquals("BNPAFRPP", body.at("/requestingAgent/financialInstitutionId/bicfi").asString());
+    assertEquals("Sub 42", body.at("/unstructuredRemittanceInformation/0").asString());
+    assertFalse(body.at("/party").has("identification"));
+  }
+
+  @Test
+  void unknownAccountIsNotPossibleButAnswered() {
+    Iban other = Iban.parse("DE35370400440532013002");
+
+    EuVerificationResult r = client.verify(EuPayeeCheck.name(other, NAME));
+
+    assertEquals(Optional.of(VopMatchCode.NOAP), r.code());
+    assertEquals(CheckOutcome.NOT_POSSIBLE, r.outcome());
+    assertEquals(Optional.empty(), r.failure());
+  }
+
+  @Test
+  void identifierIsCheckedWithAPspThatSupportsItsScheme() {
+    EuVerificationResult r =
+        client.verify(EuPayeeCheck.identifier(COMPANY, PartyIdentifier.lei(StubVopResponder.LEI)));
+
+    assertEquals(Optional.of(VopMatchCode.MTCH), r.answer().flatMap(VopAnswer::idMatch));
+    assertEquals(CheckOutcome.MATCH, r.outcome());
+  }
+
+  @Test
+  void identifierInASchemeThePspDoesNotCheckIsNotSent() {
+    EuVerificationResult r =
+        client.verify(
+            EuPayeeCheck.identifier(COMPANY, PartyIdentifier.code("TXID", "DE123456789")));
+
+    assertEquals(Optional.of(VerificationFailure.NOT_SUPPORTED), r.failure());
+    assertEquals(0, r.attempts());
+    assertTrue(responder.received.isEmpty());
+  }
+
+  @Test
+  void bicGivenWithTheCheckIsUsedWithoutTheResolver() {
+    client.close();
+    client = EpcVopClient.builder(HTTP, directory, US).build();
+
+    EuVerificationResult r =
+        client.verify(EuPayeeCheck.name(PERSON, NAME).atBic(Bic.parse("COBADEFF")));
+
+    assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
+  }
+
+  @Test
+  void accountWithoutAKnownPspIsNotPossibleWithoutCallingAnyone() {
+    EuVerificationResult r = client.verify(EuPayeeCheck.name(ELSEWHERE, "Jan Jansen"));
+
+    assertEquals(Optional.of(VerificationFailure.NOT_IN_DIRECTORY), r.failure());
+    assertEquals(Optional.empty(), r.payeeBic());
+    assertEquals(CheckOutcome.NOT_POSSIBLE, r.outcome());
+    assertTrue(responder.received.isEmpty());
+  }
+
+  @Test
+  void pspWithoutAnEndpointIsNotPossible() {
+    EuVerificationResult r =
+        client.verify(EuPayeeCheck.name(ELSEWHERE, "Jan Jansen").atBic(NO_ENDPOINT));
+
+    assertEquals(Optional.of(VerificationFailure.NOT_IN_DIRECTORY), r.failure());
+    assertEquals(Optional.of(NO_ENDPOINT), r.payeeBic());
+  }
+
+  @Test
+  void failingDirectoryIsNotPossible() {
+    client.close();
+    EpcDirectory broken =
+        new EpcDirectory() {
+          @Override
+          public Optional<VopParticipant> participant(Bic bic) {
+            throw new IllegalStateException("down");
+          }
+
+          @Override
+          public boolean hasAuthorisation(String authorisation) {
+            return false;
+          }
+        };
+    client =
+        EpcVopClient.builder(HTTP, broken, US).bicResolver(iban -> Optional.of(PAYEE_PSP)).build();
+
+    EuVerificationResult r = verifyName(NAME);
+
+    assertEquals(Optional.of(VerificationFailure.DIRECTORY_UNAVAILABLE), r.failure());
+  }
+
+  @Test
+  void unavailablePspIsRetriedWithTheSameRequestId() {
+    responder.then((ex, b) -> StubVopResponder.sendJson(ex, 503, ""));
+
+    EuVerificationResult r = verifyName(NAME);
+
+    assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
+    assertEquals(2, r.attempts());
+    assertEquals(2, responder.received.size());
+    assertEquals(
+        responder.received.get(0).header(VopWire.REQUEST_ID),
+        responder.received.get(1).header(VopWire.REQUEST_ID));
+  }
+
+  @Test
+  void formatErrorIsRejectedWithItsCodeAndNotRetried() {
+    responder.then(
+        (ex, b) ->
+            StubVopResponder.sendJson(
+                ex, 400, "{\"code\":\"FORMAT_ERROR\",\"status\":400,\"instance\":\"/party\"}"));
+
+    EuVerificationResult r = verifyName(NAME);
+
+    assertEquals(Optional.of(VerificationFailure.REJECTED), r.failure());
+    assertEquals(Optional.of(VopErrorCode.FORMAT_ERROR), r.errorCode());
+    assertEquals(1, r.attempts());
+  }
+
+  @Test
+  void refusedClientIsUnauthorized() {
+    responder.then(
+        (ex, b) -> StubVopResponder.sendJson(ex, 401, "{\"code\":\"CLIENT_INCONSISTENT\"}"));
+
+    EuVerificationResult r = verifyName(NAME);
+
+    assertEquals(Optional.of(VerificationFailure.UNAUTHORIZED), r.failure());
+    assertEquals(Optional.of(VopErrorCode.CLIENT_INCONSISTENT), r.errorCode());
+    assertEquals(1, r.attempts());
+  }
+
+  @Test
+  void answerForAnotherRequestIdIsInvalid() {
+    responder.then(
+        (ex, b) -> {
+          ex.getResponseHeaders().add(VopWire.REQUEST_ID, UUID.randomUUID().toString());
+          StubVopResponder.sendJson(ex, 200, "{\"partyNameMatch\":\"MTCH\"}");
+        });
+
+    assertEquals(Optional.of(VerificationFailure.INVALID_RESPONSE), verifyName(NAME).failure());
+  }
+
+  @Test
+  void identifierResultForANameCheckIsInvalid() {
+    responder.then((ex, b) -> StubVopResponder.sendJson(ex, 200, "{\"partyIdMatch\":\"MTCH\"}"));
+
+    assertEquals(Optional.of(VerificationFailure.INVALID_RESPONSE), verifyName(NAME).failure());
+  }
+
+  @Test
+  void closeMatchWithoutANameIsInvalid() {
+    responder.then((ex, b) -> StubVopResponder.sendJson(ex, 200, "{\"partyNameMatch\":\"CMTC\"}"));
+
+    assertEquals(Optional.of(VerificationFailure.INVALID_RESPONSE), verifyName(NAME).failure());
+  }
+
+  @Test
+  void unknownResultCodeIsInvalid() {
+    responder.then((ex, b) -> StubVopResponder.sendJson(ex, 200, "{\"partyNameMatch\":\"YES\"}"));
+
+    assertEquals(Optional.of(VerificationFailure.INVALID_RESPONSE), verifyName(NAME).failure());
+  }
+
+  @Test
+  void oversizedAnswerIsInvalid() {
+    String big = "{\"partyNameMatch\":\"MTCH\",\"x\":\"" + "a".repeat(20_000) + "\"}";
+    responder.then((ex, b) -> StubVopResponder.sendJson(ex, 200, big));
+
+    assertEquals(Optional.of(VerificationFailure.INVALID_RESPONSE), verifyName(NAME).failure());
+  }
+
+  @Test
+  void errorBodyThatIsNotAProblemStillFails() {
+    responder.then(
+        (ex, b) ->
+            StubVopResponder.send(ex, 400, "text/plain", "bad".getBytes(StandardCharsets.UTF_8)));
+
+    EuVerificationResult r = verifyName(NAME);
+
+    assertEquals(Optional.of(VerificationFailure.REJECTED), r.failure());
+    assertEquals(Optional.empty(), r.errorCode());
+  }
+
+  @Test
+  void slowPspTimesOutWithinTheDeadline() {
+    client.close();
+    client =
+        builder().attemptTimeout(Duration.ofMillis(200)).deadline(Duration.ofMillis(500)).build();
+    StubVopResponder.Behaviour slow =
+        (ex, b) -> {
+          try {
+            Thread.sleep(1_500);
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+          }
+          StubVopResponder.answer(ex, b);
+        };
+    responder.then(slow);
+    responder.then(slow);
+    responder.then(slow);
+
+    long start = System.nanoTime();
+    EuVerificationResult r = verifyName(NAME);
+
+    assertEquals(Optional.of(VerificationFailure.TIMEOUT), r.failure());
+    assertTrue(Duration.ofNanos(System.nanoTime() - start).compareTo(Duration.ofMillis(1_200)) < 0);
+  }
+
+  @Test
+  void repeatedFailuresOpenTheCircuit() {
+    client.close();
+    client = builder().maxAttempts(1).circuitBreaker(2, Duration.ofMinutes(1)).build();
+    for (int i = 0; i < 2; i++) {
+      responder.then((ex, b) -> StubVopResponder.sendJson(ex, 503, ""));
+      assertEquals(Optional.of(VerificationFailure.RESPONDER_ERROR), verifyName(NAME).failure());
+    }
+
+    EuVerificationResult r = verifyName(NAME);
+
+    assertEquals(Optional.of(VerificationFailure.CIRCUIT_OPEN), r.failure());
+    assertEquals(0, r.attempts());
+    assertTrue(client.isCircuitOpen(PAYEE_PSP));
+    assertEquals(2, responder.received.size());
+  }
+
+  @Test
+  void asyncCheckGivesTheSameResult() {
+    EuVerificationResult r = client.verifyAsync(EuPayeeCheck.name(PERSON, NAME)).join();
+
+    assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
+  }
+
+  @Test
+  void gatewayMustUseHttps() {
+    assertThrows(
+        IllegalArgumentException.class, () -> builder().gateway(URI.create("http://rvm.example")));
+  }
+
+  @Test
+  void resolverUsesTheLongestPrefix() {
+    Bic branch = Bic.parse("COBADEFF370");
+    IbanBicResolver resolver =
+        IbanBicResolver.byPrefix(Map.of("DE370", PAYEE_PSP, "DE 3704 0044", branch));
+
+    assertEquals(Optional.of(branch), resolver.find(PERSON));
+    assertEquals(Optional.empty(), resolver.find(ELSEWHERE));
+    assertEquals(Optional.empty(), IbanBicResolver.none().find(PERSON));
+    assertThrows(
+        IllegalArgumentException.class, () -> IbanBicResolver.byPrefix(Map.of("DE", PAYEE_PSP)));
+  }
+
+  @Test
+  void checkNeedsExactlyOneOfNameAndIdentifier() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            new EuPayeeCheck(
+                PERSON,
+                Optional.of("A"),
+                Optional.of(PartyIdentifier.lei(StubVopResponder.LEI)),
+                Optional.empty(),
+                Optional.empty()));
+    assertThrows(IllegalArgumentException.class, () -> EuPayeeCheck.name(PERSON, " "));
+    assertFalse(EuPayeeCheck.name(PERSON, NAME).toString().contains("Jürgen"));
+  }
+}
