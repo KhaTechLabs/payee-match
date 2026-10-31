@@ -1,8 +1,9 @@
 # Sandbox: a local responder for testing
 
-`payee-match-sandbox` is a UK Confirmation of Payee responder that runs on your machine or in your
-tests. Use it to test a requester (yours, or the [requester client](uk-requester.md)) without a
-scheme connection. It provides:
+`payee-match-sandbox` is a UK Confirmation of Payee and EU Verification of Payee responder that
+runs on your machine or in your tests. Use it to test a requester (yours, or the [UK](uk-requester.md)
+or [EU](eu-verification-of-payee.md#sending-a-request-requester) requester client) without a scheme
+connection; the EU part is described in [EU Verification of Payee](#eu-verification-of-payee). It provides:
 
 - about 300 made-up accounts, including one fixed account for each situation a requester must
   handle
@@ -88,6 +89,7 @@ On Windows, separate the two classpath entries with `;` instead of `:`. The jar 
 | `--transport T` | mutual-tls | `mutual-tls`, `tls`, or `http` |
 | `--no-signing` | | Do not sign answers or require signed requests |
 | `--accounts FILE` | standard accounts | Accounts CSV to hold instead |
+| `--eu-accounts FILE` | standard EU accounts | EU accounts CSV to hold instead |
 | `--out DIR` | sandbox-out | Where to write the generated files |
 
 It writes these files to the output folder:
@@ -100,7 +102,8 @@ It writes these files to the output folder:
 | `responder-signing.pub` | Public key for checking the sandbox's answers |
 | `server.crt` | The sandbox's server certificate |
 | `accounts.csv` | Every account the sandbox holds |
-| `sandbox.properties` | Endpoints, client id, key ids, signature header |
+| `eu-accounts.csv` | Every EU account the sandbox holds |
+| `sandbox.properties` | Endpoints, client id, key ids, signature header, EU BICs and PSD2 identifier |
 
 The keys and certificates are new on every start.
 
@@ -220,6 +223,71 @@ PayeeMatchSandbox.builder()
 The CSV columns are `sortCode, accountNumber, secondaryReference, name, type, status,
 tradingNames, jointHolders, note`. Separate several trading names or joint holders with `|`.
 Lines starting with `#` are skipped.
+
+## EU Verification of Payee
+
+The same sandbox also answers EU Verification of Payee requests on
+`POST /vop/v1/payee-verifications`, in the EPC message format (EPC103-24), for its own set of
+about 130 EU accounts. The answers come from the same `EuResponderEngine` the responder starter
+uses, with the EU rule pack and the EPC matching preset; a close match returns the name as held.
+
+```java
+@Test
+void warnsOnCloseMatch(EpcVopClient client) {
+  EuVerificationResult r = client.verify(
+      EuPayeeCheck.name(SandboxEuScenarios.PERSONAL, "Jurgen Mueler"));
+  assertEquals(Optional.of(VopMatchCode.CMTC), r.code());
+  assertEquals(Optional.of("Jürgen Müller"), r.matchedName());
+}
+```
+
+Test methods can take a ready `EpcVopClient`. For your own client, the sandbox gives:
+
+| Method | What it is |
+|---|---|
+| `euCheckUri()` | The EU endpoint |
+| `euDirectory()` | An `EpcDirectory` listing the sandbox PSP (with its endpoint and the schemes `LEI` and `TXID`) and the sandbox requester |
+| `euBicResolver()` | An `IbanBicResolver` for the sandbox's IBANs |
+| `httpClient()` | An `HttpClient` with the requester certificate, which carries the PSD2 identifier `PSDXX-SBX-REQUESTER` |
+| `euClientBuilder()` | An `EpcVopClient.Builder` with all of the above set, requesting BIC `SBRQDEF0XXX` |
+
+Requests must name the sandbox requester's BIC `SBRQDEF0XXX` as `requestingAgent` and the sandbox
+PSP's BIC `SBOXDEF0XXX` as `partyAgent`; otherwise they are refused with `CLIENT_INCONSISTENT`.
+Register another requester with `euRequester(bic, psd2Identifier)`: its client certificate must
+come from the sandbox CA and carry that identifier. With transport `tls` or `http`, no requester
+is authenticated, and the sandbox acts as if the sandbox requester called.
+
+The IBANs have the German bank code `00000001`. German bank codes never start with 0, and BICs
+whose location code ends in 0 are test BICs, so none of them belongs to a real bank.
+
+| Constant | IBAN | Account | Answer |
+|---|---|---|---|
+| `PERSONAL` | DE44000000010000000001 | Jürgen Müller | `MTCH` for "Juergen Mueller", `CMTC` with the name for "Jurgen Mueler" |
+| `JOINT` | DE17000000010000000002 | Marie Dupont and Pierre Dupont | `MTCH` for either full name |
+| `BUSINESS` | DE87000000010000000003 | Acme Handels GmbH, LEI `5299009N8OZ9BFHT6V31`, TXID `DE123456789` | `MTCH` for "Acme Handels"; codes checked after clean-up (`de 123 456 789` matches) |
+| `TRADING_AS` | DE60000000010000000004 | Sofia Rossi, trading as Pasticceria Rossi | `MTCH` for the trading name |
+| `GREEK` | DE33000000010000000005 | Γεώργιος Παπαδόπουλος | `MTCH` for "Georgios Papadopoulos" |
+| `CLOSED` | DE06000000010000000006 | Lukas Schmidt, closed | `NOAP` |
+| `UNKNOWN` | DE17000000010000000099 | not held | `NOAP` |
+| `NOT_IN_SCHEME` | DE33000000090000000001 | at `SBNSDEF0XXX`, which is not in the directory | the client sends nothing: `NOT_IN_DIRECTORY` |
+
+The EU faults match the UK ones, except that the scheme signs nothing, so there is no bad-signature
+account:
+
+| Constant | IBAN | What happens |
+|---|---|---|
+| `FAULT_TIMEOUT` | DE29000000010000009001 | Answers after 10 seconds |
+| `FAULT_SERVER_ERROR` | DE02000000010000009002 | HTTP 500 |
+| `FAULT_UNAVAILABLE` | DE72000000010000009003 | HTTP 503, `Retry-After: 1` |
+| `FAULT_RATE_LIMITED` | DE45000000010000009004 | HTTP 429, `Retry-After: 1` |
+| `FAULT_MALFORMED` | DE18000000010000009005 | 200 with a body that is not JSON |
+| `FAULT_CONNECTION_CLOSED` | DE61000000010000009007 | Closes the connection |
+| `FAULT_SLOW` | DE34000000010000009008 | Anna Becker; answers normally after 1 second |
+
+`sandbox.fault(iban, fault)` sets a fault for any IBAN during a test. `euAccounts(...)` on the
+builder, or `--eu-accounts FILE`, replaces the accounts; the CSV columns are
+`iban,name,type,status,tradingNames,jointHolders,identifiers,note`, with identifiers written
+`SCHEME:code` and separated by `|`, for example `LEI:5299009N8OZ9BFHT6V31|TXID:DE123456789`.
 
 ## Message format
 
