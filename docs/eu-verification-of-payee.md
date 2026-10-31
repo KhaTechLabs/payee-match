@@ -238,6 +238,7 @@ forwarded header is trusted as it is. Audit records and metrics are shared with 
 the record's client is the requesting BIC, its reason code the VOP result code (`MTCH`...), and with
 `payeematch.responder.audit.identifier-key` set it carries a keyed hash of the IBAN, never the IBAN.
 
-## Not yet in the library
+## Testing with the sandbox
 
-EU accounts in the sandbox are still to come.
+The [sandbox](sandbox.md#eu-verification-of-payee) answers EU requests for made-up IBANs, one for
+each situation a requester must handle, over mutual TLS with a throwaway PSD2 certificate.

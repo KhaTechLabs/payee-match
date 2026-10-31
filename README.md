@@ -114,7 +114,7 @@ that can be extended and the errors to expect.
 | `payee-match-responder` | Answers UK Confirmation of Payee requests; no framework needed | Available |
 | `payee-match-responder-spring-boot-starter` | Spring Boot starter that hosts the responder (optional) | Available |
 | `payee-match-requester` | Client that sends UK Confirmation of Payee and EU Verification of Payee checks to other institutions | Available |
-| `payee-match-sandbox` | Local responder with test accounts and faults, JUnit extension, Docker image | Available |
+| `payee-match-sandbox` | Local UK and EU responder with test accounts and faults, JUnit extension, Docker image | Available |
 | `examples/demo-bank` | [Reference Spring Boot app](examples/demo-bank/README.md) for a made-up bank that answers and sends checks (not published) | Example |
 
 ## Contributing and security
