@@ -107,10 +107,65 @@ How `EpcVopResponder` answers:
 
 ## Sending a request (requester)
 
-`VopCheck.ofName(iban, name, responderBic, requesterBic)` or `VopCheck.ofIdentifier(...)` builds a
-request; `EpcVopCodec.encodeRequest`, `requestIdHeader` and `timestampHeader` give its body and
-headers. `EpcVopCodec.decodeResponse` checks the answer, for example that a close match carries a
-name and a code check never answers `CMTC`.
+`EpcVopClient` (in `payee-match-requester`, needs `jackson-databind`) sends checks to the PSPs that
+hold the payees' accounts:
+
+```java
+HttpClient http = HttpClient.newBuilder()
+    .sslContext(tls.context()).sslParameters(tls.parameters())   // your QWAC, for mutual TLS
+    .followRedirects(HttpClient.Redirect.NEVER)
+    .build();
+EpcVopClient client = EpcVopClient.builder(http, directory, Bic.parse("BNPAFRPP"))
+    .bicResolver(IbanBicResolver.byPrefix(Map.of("DE37040044", Bic.parse("COBADEFFXXX"))))
+    .build();
+
+EuVerificationResult r = client.verify(
+    EuPayeeCheck.name(Iban.parse("DE89 3704 0044 0532 0130 00"), "Jürgen Müller"));
+switch (r.outcome()) {
+  case MATCH -> pay();
+  case CLOSE_MATCH -> warn(r.matchedName().orElseThrow());
+  case NO_MATCH -> warnNoMatch();
+  case NOT_POSSIBLE -> warnNotChecked(r.failure());   // empty when the PSP answered NOAP
+}
+```
+
+For each check the client:
+
+1. finds the payee's PSP: the BIC given with `EuPayeeCheck.atBic(bic)`, or else the
+   `IbanBicResolver`. The EDS lists PSPs by BIC, not by IBAN, so the BIC comes from the payer or
+   from an IBAN-to-BIC table you hold, such as a national bank-code register.
+   `IbanBicResolver.byPrefix` reads one keyed by country and bank code, the longest key winning;
+2. reads the PSP's endpoint from your `EpcDirectory`, and for an identification code, checks that
+   the PSP lists the code's scheme. `gateway(uri)` sends every request to a routing and
+   verification mechanism (RVM) instead;
+3. sends the request with an `X-Request-ID` and a fresh `X-Request-Timestamp`, retrying connection
+   failures, timeouts, 429 and 5xx answers within the deadline (5 seconds by default, the
+   scheme's limit) with the same request id. After several failures in a row a PSP is not called
+   for a while;
+4. checks the answer: a name check must get a name result, a close match must carry the name held,
+   and a request id echoed in the answer must be its own.
+
+Nothing about the other PSP's failure is thrown. A check that gets no answer has outcome
+`NOT_POSSIBLE` and a `VerificationFailure`; an error answer also gives its EPC code
+(`errorCode()`, for example `CLIENT_INCONSISTENT`):
+
+| Situation | `failure()` |
+|---|---|
+| No BIC for the IBAN, the BIC is not in the directory, or it has no endpoint | `NOT_IN_DIRECTORY` |
+| The PSP does not check the identification code's scheme | `NOT_SUPPORTED` |
+| The directory or resolver threw | `DIRECTORY_UNAVAILABLE` |
+| 400 (`FORMAT_ERROR`, `TIMESTAMP_INVALID`) | `REJECTED` |
+| 401 (`CLIENT_INVALID`, `CLIENT_INCONSISTENT`) | `UNAUTHORIZED` |
+| 5xx, timeout or connection failure after the retries | `RESPONDER_ERROR`, `TIMEOUT`, `CONNECTION_FAILED` |
+| Answer that breaks the specification or is over 16 KiB | `INVALID_RESPONSE` |
+| Calls to the PSP paused after failures | `CIRCUIT_OPEN` |
+
+`toString()` of a check or result never shows the name. Unlike the UK client there is no cache of
+answers: the scheme asks for a check before each payment.
+
+Without the client, `VopCheck.ofName(iban, name, responderBic, requesterBic)` or
+`VopCheck.ofIdentifier(...)` builds a request; `EpcVopCodec.encodeRequest`, `requestIdHeader` and
+`timestampHeader` give its body and headers, and `EpcVopCodec.decodeResponse` checks the answer.
 
 ## Checking the requester (QWAC and directory)
 
@@ -185,5 +240,4 @@ the record's client is the requesting BIC, its reason code the VOP result code (
 
 ## Not yet in the library
 
-The requester (routing by IBAN through the directory and calling the responding PSP) and EU
-accounts in the sandbox are still to come.
+EU accounts in the sandbox are still to come.
