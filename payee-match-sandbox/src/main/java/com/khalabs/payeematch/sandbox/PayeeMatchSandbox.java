@@ -1,18 +1,30 @@
 package com.khalabs.payeematch.sandbox;
 
+import com.khalabs.payeematch.core.MatchConfig;
 import com.khalabs.payeematch.core.PayeeMatcher;
 import com.khalabs.payeematch.core.RulePack;
 import com.khalabs.payeematch.protocol.PayeeCheckRequest;
+import com.khalabs.payeematch.protocol.eu.Bic;
+import com.khalabs.payeematch.protocol.eu.EpcDirectory;
+import com.khalabs.payeematch.protocol.eu.EpcVopResponder;
+import com.khalabs.payeematch.protocol.eu.Iban;
+import com.khalabs.payeematch.protocol.eu.StaticEpcDirectory;
+import com.khalabs.payeematch.protocol.eu.VopParticipant;
+import com.khalabs.payeematch.protocol.eu.VopWire;
 import com.khalabs.payeematch.protocol.uk.SortCode;
 import com.khalabs.payeematch.protocol.uk.UkAccount;
 import com.khalabs.payeematch.protocol.uk.UkCopResponder;
 import com.khalabs.payeematch.requester.AuthorizationProvider;
 import com.khalabs.payeematch.requester.ClientWireCodec;
+import com.khalabs.payeematch.requester.EpcVopClient;
+import com.khalabs.payeematch.requester.IbanBicResolver;
 import com.khalabs.payeematch.requester.Participant;
 import com.khalabs.payeematch.requester.ParticipantDirectory;
 import com.khalabs.payeematch.requester.StaticParticipantDirectory;
 import com.khalabs.payeematch.requester.UkCopClient;
 import com.khalabs.payeematch.responder.CheckRecord;
+import com.khalabs.payeematch.responder.EpcClientCheck;
+import com.khalabs.payeematch.responder.EuResponderEngine;
 import com.khalabs.payeematch.responder.ResponderEngine;
 import com.khalabs.payeematch.responder.ResponderListener;
 import com.khalabs.payeematch.responder.ResponderMode;
@@ -54,6 +66,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -61,11 +74,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.net.ssl.SSLPeerUnverifiedException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * A local UK Confirmation of Payee responder for testing a requester: synthetic accounts, real name
- * matching and reason codes, mutual TLS, access tokens and message signatures with throwaway keys,
- * and faults on demand.
+ * A local UK Confirmation of Payee and EU Verification Of Payee responder for testing a requester:
+ * synthetic accounts, real name matching and answers, mutual TLS, access tokens and message
+ * signatures with throwaway keys, and faults on demand.
  *
  * <pre>{@code
  * try (PayeeMatchSandbox sandbox = PayeeMatchSandbox.builder().start()) {
@@ -76,10 +91,12 @@ import javax.net.ssl.SSLPeerUnverifiedException;
  * }
  * }</pre>
  *
- * <p>It runs on the JDK's own HTTP server, so it needs no framework. Two endpoints are served:
- * {@code POST /payee-match/uk/cop} for checks and {@code POST /token} for access tokens (client
- * credentials with {@code private_key_jwt}). The answer logic is the same {@link ResponderEngine}
- * the responder starter uses.
+ * <p>It runs on the JDK's own HTTP server, so it needs no framework. Three endpoints are served:
+ * {@code POST /payee-match/uk/cop} for UK checks, {@code POST /token} for their access tokens
+ * (client credentials with {@code private_key_jwt}), and {@code POST /vop/v1/payee-verifications}
+ * for EU checks under the EPC specification, for the accounts in {@link SandboxEuScenarios} and
+ * {@link SandboxEuAccounts}. The answer logic is the same {@link ResponderEngine} and {@link
+ * EuResponderEngine} the responder starter uses.
  *
  * <p>Not for production: keys are throwaway and accounts are made up.
  *
@@ -93,11 +110,16 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   /** Path of the token endpoint. */
   public static final String TOKEN_PATH = "/token";
 
+  /** Path of the EU Verification Of Payee endpoint. */
+  public static final String EU_CHECK_PATH = VopWire.PATH;
+
   /** Participant id of the sandbox in its directory. */
   public static final String PARTICIPANT_ID = "sandbox";
 
   private static final System.Logger LOG = System.getLogger(PayeeMatchSandbox.class.getName());
   private static final String SIGNATURE_HEADER = "x-jws-signature";
+  private static final JsonMapper JSON = new JsonMapper();
+  private static final Set<String> EU_SCHEMES = Set.of("LEI", "TXID");
 
   /** How requesters connect to the sandbox. */
   public enum Transport {
@@ -116,6 +138,9 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   private final boolean signing;
   private final SandboxPki pki;
   private final SandboxAccounts accounts;
+  private final SandboxEuAccounts euAccounts;
+  private final Map<Bic, String> euRequesters;
+  private final EuResponderEngine euEngine;
   private final WireCodec codec;
   private final Map<String, Fault> baseFaults;
   private final Map<String, Fault> faults = new ConcurrentHashMap<>();
@@ -138,6 +163,8 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     this.signing = b.signing;
     this.pki = b.pki != null ? b.pki : SandboxPki.generate(b.serverNames.toArray(new String[0]));
     this.accounts = b.accounts;
+    this.euAccounts = b.euAccounts;
+    this.euRequesters = Map.copyOf(b.euRequesters);
     this.codec = b.codec;
     this.baseFaults = Map.copyOf(b.faults);
     this.latencyMin = b.latencyMin;
@@ -215,8 +242,18 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       server = https;
     }
     server.setExecutor(threads);
+    this.euEngine =
+        EuResponderEngine.builder(
+                new EpcVopResponder(
+                    b.euMatcher, EU_SCHEMES, EpcVopResponder.NameCharacters.AS_HELD),
+                (iban, info) -> euAccounts.lookup(iban),
+                new EpcClientCheck(euDirectory(), false))
+            .ownBics(Set.of(SandboxEuScenarios.BIC))
+            .listeners(listeners)
+            .build();
     server.createContext(CHECK_PATH, this::check);
     server.createContext(TOKEN_PATH, this::token);
+    server.createContext(EU_CHECK_PATH, this::euCheck);
     server.start();
   }
 
@@ -253,6 +290,11 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     return baseUri().resolve(TOKEN_PATH);
   }
 
+  /** Address of the EU Verification Of Payee endpoint. */
+  public URI euCheckUri() {
+    return baseUri().resolve(EU_CHECK_PATH);
+  }
+
   /** How requesters connect. */
   public Transport transport() {
     return transport;
@@ -261,6 +303,11 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   /** Whether messages are signed. */
   public boolean signing() {
     return signing;
+  }
+
+  /** The EU accounts the sandbox holds. */
+  public SandboxEuAccounts euAccounts() {
+    return euAccounts;
   }
 
   /** The sandbox's keys and certificates. */
@@ -276,12 +323,17 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   /**
    * Writes what a requester in another process needs to {@code dir}: the certificates and keys
    * ({@link SandboxPki#writeTo}), {@code accounts.csv}, and {@code sandbox.properties} with the
-   * check and token addresses, client id and key identifiers. See {@code docs/sandbox.md}.
+   * check and token addresses, client id and key identifiers, and for EU checks {@code
+   * eu-accounts.csv} and the BICs. See {@code docs/sandbox.md}.
    */
   public void writeTo(Path dir) throws IOException {
     pki.writeTo(dir);
     try (Writer w = Files.newBufferedWriter(dir.resolve("accounts.csv"), StandardCharsets.UTF_8)) {
       accounts.writeCsv(w);
+    }
+    try (Writer w =
+        Files.newBufferedWriter(dir.resolve("eu-accounts.csv"), StandardCharsets.UTF_8)) {
+      euAccounts.writeCsv(w);
     }
     String props =
         "# Payee Match sandbox: addresses and identifiers for a requester. Test use only.\n"
@@ -300,6 +352,14 @@ public final class PayeeMatchSandbox implements AutoCloseable {
             + SandboxPki.REQUESTER_KID
             + "\nresponder.kid="
             + SandboxPki.RESPONDER_KID
+            + "\neu.check.uri="
+            + euCheckUri()
+            + "\neu.bic="
+            + SandboxEuScenarios.BIC.value()
+            + "\neu.requester.bic="
+            + SandboxEuScenarios.REQUESTER_BIC.value()
+            + "\neu.requester.authorisation="
+            + SandboxPki.REQUESTER_AUTHORISATION
             + "\n";
     Files.writeString(dir.resolve("sandbox.properties"), props, StandardCharsets.UTF_8);
   }
@@ -373,6 +433,48 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     return clientBuilder(SandboxFormat.clientCodec()).build();
   }
 
+  /**
+   * The sandbox's copy of the EPC Directory Service: the sandbox PSP with its endpoint and the
+   * identification schemes it checks ({@code LEI}, {@code TXID}), and the requesters allowed to
+   * call it with their PSD2 identifiers.
+   */
+  public EpcDirectory euDirectory() {
+    List<VopParticipant> list = new ArrayList<>();
+    list.add(
+        new VopParticipant(SandboxEuScenarios.BIC, Set.of(), Optional.of(baseUri()), EU_SCHEMES));
+    euRequesters.forEach(
+        (bic, authorisation) ->
+            list.add(new VopParticipant(bic, Set.of(authorisation), Optional.empty(), Set.of())));
+    return StaticEpcDirectory.of(list);
+  }
+
+  /**
+   * Finds the PSP for the sandbox's IBANs: bank code {@value SandboxEuScenarios#BANK_CODE} is the
+   * sandbox, {@value SandboxEuScenarios#NOT_IN_SCHEME_BANK_CODE} a PSP outside the scheme.
+   */
+  public IbanBicResolver euBicResolver() {
+    return IbanBicResolver.byPrefix(
+        Map.of(
+            "DE" + SandboxEuScenarios.BANK_CODE,
+            SandboxEuScenarios.BIC,
+            "DE" + SandboxEuScenarios.NOT_IN_SCHEME_BANK_CODE,
+            SandboxEuScenarios.NOT_IN_SCHEME_BIC));
+  }
+
+  /**
+   * An EU requester client builder with everything set for this sandbox: TLS with the requester
+   * certificate, the directory, the IBAN resolver and {@link SandboxEuScenarios#REQUESTER_BIC}.
+   */
+  public EpcVopClient.Builder euClientBuilder() {
+    return EpcVopClient.builder(httpClient(), euDirectory(), SandboxEuScenarios.REQUESTER_BIC)
+        .bicResolver(euBicResolver());
+  }
+
+  /** An EU requester client for this sandbox. Close it when done. */
+  public EpcVopClient newEuClient() {
+    return euClientBuilder().build();
+  }
+
   // --- Faults and records ----------------------------------------------------------------------
 
   /** Makes checks for {@code account} meet {@code fault} until {@link #reset()}. */
@@ -384,12 +486,21 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     return this;
   }
 
+  /** Makes EU checks for {@code iban} meet {@code fault} until {@link #reset()}. */
+  public PayeeMatchSandbox fault(Iban iban, Fault fault) {
+    if (iban == null || fault == null) {
+      throw new IllegalArgumentException("iban and fault are required");
+    }
+    faults.put(iban.value(), fault);
+    return this;
+  }
+
   /** Checks answered by the matching engine, oldest first. Faults that skip it are not listed. */
   public List<CheckRecord> checks() {
     return List.copyOf(checks);
   }
 
-  /** Requests received at the check endpoint, faults included. */
+  /** Requests received at the UK and EU check endpoints, faults included. */
   public int requestCount() {
     return requests.get();
   }
@@ -432,7 +543,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
         body = in.readNBytes(engine.maxBodyBytes() + 1);
       }
       pause(latency());
-      Fault fault = faultFor(body);
+      Fault fault = faultFor(accountKey(body));
       if (fault != null) {
         switch (fault.kind()) {
           case DELAY -> pause(fault.delay());
@@ -472,6 +583,82 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       send(ex, out.status(), out.contentType(), out.body());
     } catch (IOException | UncheckedIOException e) {
       LOG.log(System.Logger.Level.DEBUG, "Check request failed: " + e.getClass().getName());
+    }
+  }
+
+  private void euCheck(HttpExchange ex) throws IOException {
+    try (ex) {
+      if (!"POST".equals(ex.getRequestMethod())) {
+        ex.getResponseHeaders().add("Allow", "POST");
+        send(ex, 405, VopWire.PROBLEM_JSON, problem(405, "Method not allowed"));
+        return;
+      }
+      if (!EU_CHECK_PATH.equals(ex.getRequestURI().getPath())) {
+        send(ex, 404, VopWire.PROBLEM_JSON, problem(404, "Not found"));
+        return;
+      }
+      requests.incrementAndGet();
+      byte[] body;
+      try (InputStream in = ex.getRequestBody()) {
+        body = in.readNBytes(euEngine.maxBodyBytes() + 1);
+      }
+      pause(latency());
+      Fault fault = faultFor(ibanKey(body));
+      if (fault != null) {
+        switch (fault.kind()) {
+          case DELAY -> pause(fault.delay());
+          case STATUS -> {
+            fault
+                .retryAfter()
+                .ifPresent(
+                    d -> ex.getResponseHeaders().add("Retry-After", Long.toString(d.toSeconds())));
+            send(
+                ex,
+                fault.status(),
+                VopWire.PROBLEM_JSON,
+                problem(fault.status(), title(fault.status())));
+            return;
+          }
+          case MALFORMED_BODY -> {
+            send(
+                ex,
+                200,
+                "application/json",
+                "{\"partyNameMatch\":".getBytes(StandardCharsets.UTF_8));
+            return;
+          }
+          case CLOSE_CONNECTION -> {
+            return;
+          }
+          default -> {
+            // BAD_SIGNATURE: the scheme signs nothing, so the request is answered normally.
+          }
+        }
+      }
+      // Without mutual TLS no requester is authenticated: act as if the sandbox requester called.
+      X509Certificate cert =
+          clientCertificate(ex)
+              .orElse(transport == Transport.MUTUAL_TLS ? null : pki.clientCertificate());
+      ResponderEngine.Outbound out =
+          euEngine.handle(
+              EuResponderEngine.Inbound.of(
+                  body,
+                  ex.getRequestHeaders().getFirst(VopWire.REQUEST_ID),
+                  ex.getRequestHeaders().getFirst(VopWire.REQUEST_TIMESTAMP),
+                  cert));
+      out.headers().forEach((k, v) -> ex.getResponseHeaders().add(k, v));
+      send(ex, out.status(), out.contentType(), out.body());
+    } catch (IOException | UncheckedIOException e) {
+      LOG.log(System.Logger.Level.DEBUG, "EU check request failed: " + e.getClass().getName());
+    }
+  }
+
+  private static Optional<String> ibanKey(byte[] body) {
+    try {
+      JsonNode iban = JSON.readTree(body).at("/partyAccount/iban");
+      return iban.isString() ? Optional.of(iban.asString()) : Optional.empty();
+    } catch (RuntimeException e) {
+      return Optional.empty();
     }
   }
 
@@ -527,8 +714,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     }
   }
 
-  private Fault faultFor(byte[] body) {
-    Optional<String> k = accountKey(body);
+  private Fault faultFor(Optional<String> k) {
     if (k.isPresent()) {
       Fault f = faults.get(k.get());
       if (f == null) {
@@ -622,6 +808,11 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     private SandboxPki pki;
     private final List<String> serverNames = new ArrayList<>();
     private SandboxAccounts accounts = SandboxAccounts.standard();
+    private SandboxEuAccounts euAccounts = SandboxEuAccounts.standard();
+    private PayeeMatcher euMatcher;
+    private final Map<Bic, String> euRequesters =
+        new LinkedHashMap<>(
+            Map.of(SandboxEuScenarios.REQUESTER_BIC, SandboxPki.REQUESTER_AUTHORISATION));
     private WireCodec codec = SandboxFormat.wireCodec();
     private PayeeMatcher matcher;
     private final Map<String, Fault> faults = new LinkedHashMap<>(standardFaults());
@@ -687,6 +878,37 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       return this;
     }
 
+    /** EU accounts to hold; {@link SandboxEuAccounts#standard()} by default. */
+    public Builder euAccounts(SandboxEuAccounts value) {
+      if (value == null) {
+        throw new IllegalArgumentException("euAccounts must not be null");
+      }
+      this.euAccounts = value;
+      return this;
+    }
+
+    /**
+     * Matcher for EU names; by default the EU rule pack with {@link
+     * MatchConfig#epcRecommendations()}.
+     */
+    public Builder euMatcher(PayeeMatcher value) {
+      this.euMatcher = value;
+      return this;
+    }
+
+    /**
+     * Lets another EU requester call the sandbox: requests with {@code bic} as requesting agent are
+     * accepted from a client certificate carrying the PSD2 identifier {@code authorisation} (such
+     * as {@code PSDXX-SBX-MYBANK}). The certificate must still be issued by the sandbox CA.
+     */
+    public Builder euRequester(Bic bic, String authorisation) {
+      if (bic == null || authorisation == null || authorisation.isBlank()) {
+        throw new IllegalArgumentException("bic and authorisation are required");
+      }
+      euRequesters.put(bic, authorisation);
+      return this;
+    }
+
     /** Matcher for names; the UK rule pack with default settings by default. */
     public Builder matcher(PayeeMatcher value) {
       this.matcher = value;
@@ -702,7 +924,19 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       return this;
     }
 
-    /** Removes the faults of the {@code FAULT_} accounts in {@link SandboxScenarios}. */
+    /** Makes EU checks for {@code iban} always meet {@code fault}. */
+    public Builder fault(Iban iban, Fault fault) {
+      if (iban == null || fault == null) {
+        throw new IllegalArgumentException("iban and fault are required");
+      }
+      faults.put(iban.value(), fault);
+      return this;
+    }
+
+    /**
+     * Removes the faults of the {@code FAULT_} accounts in {@link SandboxScenarios} and {@link
+     * SandboxEuScenarios}.
+     */
     public Builder noStandardFaults() {
       standardFaults().keySet().forEach(faults::remove);
       return this;
@@ -780,6 +1014,13 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       if (matcher == null) {
         matcher = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
       }
+      if (euMatcher == null) {
+        euMatcher =
+            PayeeMatcher.builder()
+                .rulePack(RulePack.classpath("eu"))
+                .config(MatchConfig.epcRecommendations())
+                .build();
+      }
       if (publicHost == null) {
         publicHost = "0.0.0.0".equals(bindHost) || "::".equals(bindHost) ? "localhost" : bindHost;
       }
@@ -800,6 +1041,14 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       m.put(key(SandboxScenarios.FAULT_BAD_SIGNATURE), Fault.badSignature());
       m.put(key(SandboxScenarios.FAULT_CONNECTION_CLOSED), Fault.closeConnection());
       m.put(key(SandboxScenarios.FAULT_SLOW), Fault.delay(Duration.ofSeconds(1)));
+      m.put(SandboxEuScenarios.FAULT_TIMEOUT.value(), Fault.delay(Duration.ofSeconds(10)));
+      m.put(SandboxEuScenarios.FAULT_SERVER_ERROR.value(), Fault.status(500));
+      m.put(SandboxEuScenarios.FAULT_UNAVAILABLE.value(), Fault.status(503, Duration.ofSeconds(1)));
+      m.put(
+          SandboxEuScenarios.FAULT_RATE_LIMITED.value(), Fault.status(429, Duration.ofSeconds(1)));
+      m.put(SandboxEuScenarios.FAULT_MALFORMED.value(), Fault.malformedBody());
+      m.put(SandboxEuScenarios.FAULT_CONNECTION_CLOSED.value(), Fault.closeConnection());
+      m.put(SandboxEuScenarios.FAULT_SLOW.value(), Fault.delay(Duration.ofSeconds(1)));
       return m;
     }
   }

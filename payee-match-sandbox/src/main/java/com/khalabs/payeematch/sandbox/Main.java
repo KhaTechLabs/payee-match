@@ -25,6 +25,7 @@ import java.util.concurrent.CountDownLatch;
  *   --transport T       mutual-tls (default), tls or http
  *   --no-signing        do not sign answers or require signed requests
  *   --accounts FILE     accounts CSV to hold instead of the standard ones
+ *   --eu-accounts FILE  EU accounts CSV to hold instead of the standard ones
  *   --out DIR           folder for the generated files (default sandbox-out)
  * </pre>
  *
@@ -52,6 +53,12 @@ public final class Main {
           try (Reader r =
               Files.newBufferedReader(Path.of(value(rest, opt)), StandardCharsets.UTF_8)) {
             b.accounts(SandboxAccounts.fromCsv(r));
+          }
+        }
+        case "--eu-accounts" -> {
+          try (Reader r =
+              Files.newBufferedReader(Path.of(value(rest, opt)), StandardCharsets.UTF_8)) {
+            b.euAccounts(SandboxEuAccounts.fromCsv(r));
           }
         }
         case "--out" -> out = Path.of(value(rest, opt));
@@ -86,9 +93,11 @@ public final class Main {
         "Payee Match sandbox is running. Test use only: all keys and accounts are throwaway.");
     o.println("  check endpoint : " + sandbox.checkUri());
     o.println("  token endpoint : " + sandbox.tokenUri());
+    o.println("  EU endpoint    : " + sandbox.euCheckUri());
     o.println("  transport      : " + sandbox.transport());
     o.println("  signing        : " + (sandbox.signing() ? "on" : "off"));
     o.println("  accounts       : " + sandbox.accounts().size());
+    o.println("  EU accounts    : " + sandbox.euAccounts().size());
     o.println("  files          : " + out.toAbsolutePath());
     stopped.await();
   }
@@ -118,6 +127,6 @@ public final class Main {
     s.println(
         "Usage: com.khalabs.payeematch.sandbox.Main [--port N] [--bind HOST] [--public-host HOST]\n"
             + "       [--server-name NAME]... [--transport mutual-tls|tls|http] [--no-signing]\n"
-            + "       [--accounts FILE] [--out DIR]");
+            + "       [--accounts FILE] [--eu-accounts FILE] [--out DIR]");
   }
 }
