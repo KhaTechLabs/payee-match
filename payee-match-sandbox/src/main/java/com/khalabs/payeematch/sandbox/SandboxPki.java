@@ -57,6 +57,13 @@ public final class SandboxPki {
   /** Key id of the requester's message signing key. */
   public static final String REQUESTER_KID = "sandbox-requester";
 
+  /**
+   * PSD2 identifier in the requester's client certificate, listed with {@link
+   * SandboxEuScenarios#REQUESTER_BIC} in the sandbox's EPC directory. Country {@code XX} is not a
+   * real one.
+   */
+  public static final String REQUESTER_AUTHORISATION = "PSDXX-SBX-REQUESTER";
+
   /** Key id of the sandbox's message signing key. */
   public static final String RESPONDER_KID = "sandbox-responder";
 
@@ -96,7 +103,7 @@ public final class SandboxPki {
     clientKeys = ec(random);
     client =
         certificate(
-            "CN=" + CLIENT_ID,
+            "CN=" + CLIENT_ID + ",2.5.4.97=" + REQUESTER_AUTHORISATION,
             clientKeys,
             "CN=Payee Match Sandbox CA",
             caKeys,
@@ -136,7 +143,11 @@ public final class SandboxPki {
     return server;
   }
 
-  /** The requester's client certificate, subject {@code CN=sandbox-requester}. */
+  /**
+   * The requester's client certificate, subject {@code CN=sandbox-requester} with the PSD2
+   * identifier {@link #REQUESTER_AUTHORISATION} as its organizationIdentifier, as in an eIDAS
+   * certificate.
+   */
   public X509Certificate clientCertificate() {
     return client;
   }

@@ -1,5 +1,6 @@
 package com.khalabs.payeematch.sandbox;
 
+import com.khalabs.payeematch.requester.EpcVopClient;
 import com.khalabs.payeematch.requester.UkCopClient;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.extension.AfterAllCallback;
@@ -31,8 +32,8 @@ import org.junit.jupiter.api.extension.ParameterResolver;
  * <p>Registered on a static field, one sandbox serves the whole class; on an instance field, each
  * test gets its own. Faults set with {@link PayeeMatchSandbox#fault} and the recorded checks are
  * cleared after each test. Test methods can take a {@link PayeeMatchSandbox} or a ready {@link
- * UkCopClient} as a parameter. It can also be used with {@code @ExtendWith}, which gives the
- * default sandbox.
+ * UkCopClient} or {@link EpcVopClient} as a parameter. It can also be used with
+ * {@code @ExtendWith}, which gives the default sandbox.
  *
  * @author Navjyot Joshi
  */
@@ -46,6 +47,7 @@ public final class PayeeMatchSandboxExtension
   private final Supplier<PayeeMatchSandbox> factory;
   private PayeeMatchSandbox sandbox;
   private UkCopClient client;
+  private EpcVopClient euClient;
   private boolean perClass;
 
   /** A sandbox with the default settings. */
@@ -75,6 +77,14 @@ public final class PayeeMatchSandboxExtension
       client = sandbox().newClient();
     }
     return client;
+  }
+
+  /** An EU requester client for the running sandbox, made on first use. */
+  public synchronized EpcVopClient euClient() {
+    if (euClient == null) {
+      euClient = sandbox().newEuClient();
+    }
+    return euClient;
   }
 
   @Override
@@ -108,13 +118,19 @@ public final class PayeeMatchSandboxExtension
   @Override
   public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
     Class<?> type = parameter.getParameter().getType();
-    return type == PayeeMatchSandbox.class || type == UkCopClient.class;
+    return type == PayeeMatchSandbox.class
+        || type == UkCopClient.class
+        || type == EpcVopClient.class;
   }
 
   @Override
   public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
     startIfNeeded();
-    return parameter.getParameter().getType() == UkCopClient.class ? client() : sandbox();
+    Class<?> type = parameter.getParameter().getType();
+    if (type == UkCopClient.class) {
+      return client();
+    }
+    return type == EpcVopClient.class ? euClient() : sandbox();
   }
 
   private synchronized void startIfNeeded() {
@@ -124,6 +140,10 @@ public final class PayeeMatchSandboxExtension
   }
 
   private synchronized void stop() {
+    if (euClient != null) {
+      euClient.close();
+      euClient = null;
+    }
     if (client != null) {
       client.close();
       client = null;

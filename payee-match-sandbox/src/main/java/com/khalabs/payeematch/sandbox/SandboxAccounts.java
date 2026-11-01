@@ -191,7 +191,7 @@ public final class SandboxAccounts {
     return new SandboxAccount(account, holder, f.size() > 8 ? f.get(8) : "");
   }
 
-  private static <E extends Enum<E>> E enumValue(Class<E> type, String text, String what) {
+  static <E extends Enum<E>> E enumValue(Class<E> type, String text, String what) {
     try {
       return Enum.valueOf(type, text.strip().toUpperCase(Locale.ROOT));
     } catch (IllegalArgumentException e) {
@@ -199,7 +199,7 @@ public final class SandboxAccounts {
     }
   }
 
-  private static List<String> list(String text) {
+  static List<String> list(String text) {
     List<String> out = new ArrayList<>();
     int start = 0;
     while (start <= text.length()) {
@@ -214,7 +214,7 @@ public final class SandboxAccounts {
     return out;
   }
 
-  private static List<String> split(String line) {
+  static List<String> split(String line) {
     List<String> out = new ArrayList<>();
     StringBuilder field = new StringBuilder();
     boolean quoted = false;
@@ -245,7 +245,7 @@ public final class SandboxAccounts {
     return out;
   }
 
-  private static String quote(String s) {
+  static String quote(String s) {
     if (s.indexOf(',') < 0 && s.indexOf('"') < 0 && s.indexOf('\n') < 0) {
       return s;
     }
