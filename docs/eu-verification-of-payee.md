@@ -104,6 +104,8 @@ How `EpcVopResponder` answers:
 - **Matching** follows `MatchConfig.epcRecommendations()`: see the
   [configuration guide](configuration.md#eu-verification-of-payee). The responding PSP decides
   what counts as a match and carries the liability for its answer, so every setting can be changed.
+  How the preset does on real EU entity names and synthetic personal names is in the
+  [EU accuracy report](accuracy-report-eu.md).
 
 ## Sending a request (requester)
 

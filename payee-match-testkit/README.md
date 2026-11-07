@@ -17,6 +17,8 @@ synthetic data, on your own CSV file, or on a dataset you plug in from Java.
 | `SyntheticDataset` | Seeded generator of labelled pairs from small bundled name lists |
 | `GoldenDataset` | Hand-written cases, each labelled pair by pair, including known gaps |
 | `CompanyNamesSampler` / `CompanyNameDataset` | Reproducible sample of real company names from the Companies House register, and labelled pairs built from it |
+| `EuSyntheticDataset` | Seeded generator of EU pairs: personal names of 12 countries and EU business names, labelled after the EPC matching recommendations |
+| `GleifNamesSampler` / `GleifNameDataset` | Reproducible sample of real EU and EEA entity names from the GLEIF LEI register, and labelled pairs built from it, including real cross-script pairs |
 | `CsvPairDataset` | Reads and writes any dataset as CSV |
 | `AccuracyRunner` / `AccuracyReport` | Runs a matcher over a dataset and computes the metrics |
 | `Gates` | Pass/fail limits, plus a per-category regression check against a stored baseline |
@@ -94,6 +96,16 @@ EPC matching recommendations and run with the `eu` rule pack and
 `MatchConfig.epcRecommendations()`; the results are in `target/accuracy/golden-eu.md`. The origin
 column holds the language group of each personal name.
 
+### EU synthetic data
+
+`EuSyntheticDataset` generates EU pairs the same way: personal names following the naming tradition
+of 12 countries (accents, umlauts, particles, Spanish double surnames) and EU business names with
+their legal forms. The variations are labelled as the EPC matching recommendations describe them:
+umlauts written as two letters and the full name of one joint holder must match; a typo, an
+initial, a nickname, word order and a surname given alone may be close. `EuAccuracyTest` gates it
+in every build with the `eu` pack and `MatchConfig.epcRecommendations()`, and writes
+`target/accuracy/synthetic-eu-seed42-n20000.md`. The name lists are in `corpora/eu-*.txt`.
+
 ### Real company names (Companies House)
 
 The register's free snapshot holds about 5.5 million live company names. Draw a sample once, then
@@ -125,6 +137,30 @@ snapshot always gives the same sample, and a later snapshot keeps every company 
 The report for this dataset never includes names. The project does not commit the sample: Companies
 House places no rules on how register information is used and asks to be credited, but whether to
 keep real company names in a repository is your decision.
+
+### Real EU entity names (GLEIF)
+
+The GLEIF LEI register is published under CC0 1.0 and holds about 3.5 million legal entities, with
+their legal names and, for names in Greek or Cyrillic, a Latin name. Draw a sample once, then run
+the EU gates on it:
+
+```bash
+# Download the LEI-CDF golden copy CSV (about 490 MB); the latest file is listed at
+# https://goldencopy.gleif.org/api/v2/golden-copies/publishes/latest (lei2, full_file, csv)
+java -cp "$CP" com.khalabs.payeematch.testkit.GleifNamesSampler \
+  20261217-1600-gleif-goldencopy-lei2-golden-copy.csv.zip gleif-names.tsv 2000
+
+mvn -pl payee-match-testkit -am verify -Daccuracy.gleif=$PWD/gleif-names.tsv
+```
+
+The sampler keeps active entities of category `GENERAL` with a legal address in the EU or EEA, so
+funds, branches and sole proprietors (whose name is a person's) are left out. Per country it keeps
+the entities whose LEI has the lowest hash, so the same file always gives the same sample.
+`GleifNameDataset` builds pairs as `CompanyNameDataset` does, within each country, with umlauts
+written as two letters only where that is a convention. Names held in Greek or Cyrillic are paired
+with the Latin name of the same record; those pairs are reported in a separate file and not gated,
+because many Latin names are translations rather than transliterations. Names longer than the 140
+characters a VoP request can carry are left out. The reports never include names.
 
 ### 2. The command line runner (any dataset)
 
@@ -222,6 +258,7 @@ careful that **the label is true**:
 | Source | Safe use | Careful |
 |---|---|---|
 | Companies House free snapshot (company names, previous names) | Built in: see [Real company names](#real-company-names-companies-house). Unrelated and shared-word company pairs as `NEVER_MATCH`, variations as `MATCH_OR_CLOSE` | A company's *previous name* is often a rename to a completely different name. Only label it `MATCH_OR_CLOSE` after filtering to pairs that are textually similar, otherwise you are asserting the engine should match unrelated names |
+| GLEIF LEI golden copy (CC0) | Built in: see [Real EU entity names](#real-eu-entity-names-gleif). Different entities of one country as `NEVER_MATCH`, variations as labelled, the record's own Latin name for a Greek or Cyrillic legal name as `MATCH_OR_CLOSE` | Entities of one group often share a name; leave out pairs that are equal once legal forms and common words are ignored |
 | ONS baby names, US Census surnames | Realistic given-name and surname frequency to feed your own generator | These are name lists, not pairs. They carry no labels by themselves |
 | Wikidata aliases (CC0) | Alias of the same person as `MATCH_OR_CLOSE` | Aliases can be unrelated (pen names, other-script names). Filter to Latin-script aliases for the UK engine |
 
