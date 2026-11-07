@@ -18,7 +18,7 @@ final class NameParser {
   static ParsedName parse(String text, boolean personal, RulePack pack) {
     List<TextNormalizer.Piece> pieces = TextNormalizer.pieces(TextNormalizer.nfkc(text));
     if (!personal) {
-      pieces = joinSingleCharacters(pieces);
+      pieces = joinSingleCharacters(pieces, pack);
     }
     List<Token> tokens = new ArrayList<>();
     for (TextNormalizer.Piece piece : pieces) {
@@ -110,8 +110,13 @@ final class NameParser {
    * Joins each run of two or more one-character words of a business name into one word, so that
    * initials written with dots or spaces ("A.B.C.", "A B C") read the same as written together
    * ("ABC"). Personal names keep their initials apart: "J R Smith" has two initials.
+   *
+   * <p>A run that ends the name with a legal form written as single letters ("s.r.o.", "a.s.") is
+   * split before the legal form, so that a one-character word in front of it ("Hall 3 s.r.o.", "C
+   * &amp; K, a.s.") does not hide the legal form.
    */
-  static List<TextNormalizer.Piece> joinSingleCharacters(List<TextNormalizer.Piece> pieces) {
+  static List<TextNormalizer.Piece> joinSingleCharacters(
+      List<TextNormalizer.Piece> pieces, RulePack pack) {
     List<TextNormalizer.Piece> out = new ArrayList<>(pieces.size());
     int i = 0;
     while (i < pieces.size()) {
@@ -120,11 +125,11 @@ final class NameParser {
         end++;
       }
       if (end - i >= 2) {
-        StringBuilder joined = new StringBuilder();
-        for (int k = i; k < end; k++) {
-          joined.append(pieces.get(k).text());
+        int split = end == pieces.size() ? legalFormStart(pieces, i, end, pack) : i;
+        if (split > i) {
+          out.add(join(pieces, i, split));
         }
-        out.add(new TextNormalizer.Piece(joined.toString(), pieces.get(i).joinedToPrevious()));
+        out.add(join(pieces, split, end));
         i = end;
       } else {
         out.add(pieces.get(i));
@@ -132,6 +137,50 @@ final class NameParser {
       }
     }
     return out;
+  }
+
+  /**
+   * Where a legal form written as single letters starts within the run of one-character words from
+   * {@code from} to {@code end}, leaving at least one word before it; {@code from} if none does.
+   */
+  private static int legalFormStart(
+      List<TextNormalizer.Piece> pieces, int from, int end, RulePack pack) {
+    if (isLegalFormWord(pieces, from, end, pack)) {
+      return from; // the whole run is the legal form: "L.L.P."
+    }
+    for (int k = from + 1; k <= end - 2; k++) {
+      if (isLegalFormWord(pieces, k, end, pack)) {
+        return k;
+      }
+    }
+    return from;
+  }
+
+  private static boolean isLegalFormWord(
+      List<TextNormalizer.Piece> pieces, int from, int end, RulePack pack) {
+    StringBuilder joined = new StringBuilder();
+    for (int m = from; m < end; m++) {
+      joined.append(pieces.get(m).text());
+    }
+    String word = TextNormalizer.fold(TextNormalizer.lower(joined.toString()));
+    for (RulePack.LegalForm form : pack.legalForms()) {
+      if (form.tokens().size() == 1 && form.tokens().get(0).equals(word)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The words from {@code from} to {@code end} joined into one; a single word is kept as it is. */
+  private static TextNormalizer.Piece join(List<TextNormalizer.Piece> pieces, int from, int end) {
+    if (end - from == 1) {
+      return pieces.get(from);
+    }
+    StringBuilder joined = new StringBuilder();
+    for (int k = from; k < end; k++) {
+      joined.append(pieces.get(k).text());
+    }
+    return new TextNormalizer.Piece(joined.toString(), pieces.get(from).joinedToPrevious());
   }
 
   private static boolean isSingleCharacter(String word) {
@@ -176,13 +225,21 @@ final class NameParser {
     return true;
   }
 
-  /** Whether the tokens end with the given words, compared by folded form or by skeleton. */
+  /**
+   * Whether the tokens end with the given words, compared by folded form or by skeleton; by folded
+   * form an umlaut may also be written out (beschraenkter for beschränkter).
+   */
   private static boolean endsWith(List<Token> tokens, List<String> tail, boolean bySkeleton) {
     int offset = tokens.size() - tail.size();
     for (int i = 0; i < tail.size(); i++) {
       Token t = tokens.get(offset + i);
       String have = bySkeleton ? t.skel() : t.norm();
-      if (!have.equals(tail.get(i))) {
+      String want = tail.get(i);
+      if (!have.equals(want)
+          && (bySkeleton
+              || t.transliterated()
+              || want.length() < TYPO_MIN_LENGTH
+              || !TextNormalizer.writtenOut(have, want))) {
         return false;
       }
     }

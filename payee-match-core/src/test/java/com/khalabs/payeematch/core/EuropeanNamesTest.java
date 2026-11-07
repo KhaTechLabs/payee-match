@@ -54,6 +54,54 @@ class EuropeanNamesTest {
   }
 
   @Test
+  void wordsWithSeveralUmlautsMayMixSpellings() {
+    assertOutcome(MatchOutcome.MATCH, null, "Mette Froevaenget", "Mette Frøvænget");
+    assertOutcome(MatchOutcome.MATCH, null, "Mette Frovaenget", "Mette Frøvænget");
+    assertOutcome(MatchOutcome.MATCH, null, "Mette Frovanget", "Mette Frøvænget");
+    assertOutcome(MatchOutcome.MATCH, null, "Jens Skaelskoer", "Jens Skælskør");
+    assertOutcome(MatchOutcome.MATCH, null, "Gross Strasse", "Groß Straße");
+    assertOutcome(MatchOutcome.CLOSE_MATCH, null, "Mette Froevaengt", "Mette Frøvænget");
+    assertTrue(TextNormalizer.umlautEquivalent("frøvænget", "froevaenget"));
+    assertFalse(TextNormalizer.umlautEquivalent("frøvænget", "froevaengit"));
+    assertFalse(TextNormalizer.umlautEquivalent("muller", "mueller"));
+  }
+
+  @Test
+  void typedWordMixingScriptsIsASpoofEvenWithoutACounterpart() {
+    MatchResult r =
+        DEFAULTS.evaluate(
+            MatchRequest.of("Acme Hоldings Ltd", "Acme Ltd", AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.NO_MATCH, r.outcome(), r.toString());
+    assertTrue(r.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY), r.toString());
+    // A whole word in Cyrillic lookalike letters inside a Latin name: "Rent а Pin" with a Cyrillic
+    // а.
+    MatchResult word =
+        DEFAULTS.evaluate(
+            MatchRequest.of("Rent а Pin Ltd", "Rent a Pin Ltd", AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.NO_MATCH, word.outcome(), word.toString());
+    assertTrue(word.reasonCodes().contains(ReasonCode.HOMOGLYPH_PENALTY), word.toString());
+    assertTrue(TextNormalizer.writtenOut("beschraenkter", "beschrankter"));
+    assertTrue(TextNormalizer.writtenOut("haftungsbeschraenkt", "haftungsbeschrankt"));
+    assertFalse(TextNormalizer.writtenOut("beschrankter", "beschrankter"));
+    assertFalse(TextNormalizer.writtenOut("beschreenkter", "beschrankter"));
+    assertTrue(TextNormalizer.isMixedScript("hоldings"));
+    assertFalse(TextNormalizer.isMixedScript("holdings"));
+    assertFalse(TextNormalizer.isMixedScript("иван"));
+  }
+
+  @Test
+  void legalFormInSingleLettersIsNotHiddenByAOneCharacterWordBeforeIt() {
+    MatchResult r =
+        DEFAULTS.evaluate(
+            MatchRequest.of("Harbour Fund 3", "Harbour Fund 3 L.P.", AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.MATCH, r.outcome(), r.toString());
+    assertTrue(r.reasonCodes().contains(ReasonCode.SUFFIX_NORMALIZED), r.toString());
+    MatchResult initials =
+        DEFAULTS.evaluate(MatchRequest.of("HNP", "H.N.P. L.P.", AccountType.BUSINESS, "GB"));
+    assertEquals(MatchOutcome.MATCH, initials.outcome(), initials.toString());
+  }
+
+  @Test
   void twoLetterSpellingWithoutAnUmlautOnEitherSideIsStillATypo() {
     assertOutcome(MatchOutcome.CLOSE_MATCH, ReasonCode.EDIT_DIST_1, "Hans Muller", "Hans Mueller");
   }

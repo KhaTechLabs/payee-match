@@ -267,6 +267,131 @@ final class TextNormalizer {
     };
   }
 
+  /**
+   * Whether two lower-case words are the same once each umlaut and similar letter may be read as
+   * either of its accepted spellings, letter by letter: ä as a or ae, ö and ø as o or oe, ü as u or
+   * ue, å as a or aa, æ as a or ae, ß as ss. This accepts mixed spellings that one fixed
+   * alternative form cannot, such as Froevaenget for Frøvænget. Other letters are compared folded.
+   */
+  static boolean umlautEquivalent(String a, String b) {
+    if (isAscii(a) && isAscii(b)) {
+      return false;
+    }
+    int specials = 0;
+    for (int i = 0; i < a.length(); i++) {
+      specials += spellings(a.charAt(i)) != null ? 1 : 0;
+    }
+    for (int i = 0; i < b.length(); i++) {
+      specials += spellings(b.charAt(i)) != null ? 1 : 0;
+    }
+    if (specials == 0 || Math.abs(a.length() - b.length()) > specials) {
+      return false;
+    }
+    return equivalentFrom(a, 0, b, 0);
+  }
+
+  private static boolean equivalentFrom(String a, int i, String b, int j) {
+    while (i < a.length() && j < b.length()) {
+      String[] xs = spellings(a.charAt(i));
+      String[] ys = spellings(b.charAt(j));
+      if (xs == null && ys == null) {
+        if (!fold(String.valueOf(a.charAt(i))).equals(fold(String.valueOf(b.charAt(j))))) {
+          return false;
+        }
+        i++;
+        j++;
+        continue;
+      }
+      if (xs != null && ys != null && a.charAt(i) == b.charAt(j)) {
+        i++;
+        j++;
+        continue;
+      }
+      if (xs != null) {
+        for (String x : xs) {
+          if (b.startsWith(x, j) && equivalentFrom(a, i + 1, b, j + x.length())) {
+            return true;
+          }
+        }
+      }
+      if (ys != null) {
+        for (String y : ys) {
+          if (a.startsWith(y, i) && equivalentFrom(a, i + y.length(), b, j + 1)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+    return i == a.length() && j == b.length();
+  }
+
+  /**
+   * Whether the folded word {@code typed} is {@code folded} with some of its a, o and u written out
+   * as ae, aa, oe or ue: {@code beschraenkter} for the legal-form word {@code beschrankter}, folded
+   * from beschränkter. Rule-pack words are stored folded, so an umlaut written out in a typed word
+   * can only be recognised this way.
+   */
+  static boolean writtenOut(String typed, String folded) {
+    if (typed.length() <= folded.length() || typed.length() > folded.length() * 2) {
+      return false;
+    }
+    return writtenOutFrom(typed, 0, folded, 0);
+  }
+
+  private static boolean writtenOutFrom(String typed, int i, String folded, int j) {
+    while (i < typed.length() && j < folded.length()) {
+      char t = typed.charAt(i);
+      char f = folded.charAt(j);
+      if (t != f) {
+        return false;
+      }
+      char next = i + 1 < typed.length() ? typed.charAt(i + 1) : 0;
+      boolean pair =
+          ((f == 'a' || f == 'o' || f == 'u') && next == 'e') || (f == 'a' && next == 'a');
+      if (pair && writtenOutFrom(typed, i + 2, folded, j + 1)) {
+        return true;
+      }
+      i++;
+      j++;
+    }
+    return i == typed.length() && j == folded.length();
+  }
+
+  /** The accepted plain spellings of an umlaut or similar letter, or null for any other letter. */
+  private static String[] spellings(char ch) {
+    return switch (ch) {
+      case 'ä', 'æ' -> new String[] {"ae", "a"};
+      case 'ö', 'ø' -> new String[] {"oe", "o"};
+      case 'ü' -> new String[] {"ue", "u"};
+      case 'å' -> new String[] {"aa", "a"};
+      case 'ß' -> new String[] {"ss"};
+      default -> null;
+    };
+  }
+
+  /**
+   * Whether a word mixes Latin letters with Greek or Cyrillic ones. No real word does: it is a
+   * lookalike letter planted in a word, such as a Cyrillic а in a Latin name.
+   */
+  static boolean isMixedScript(String word) {
+    boolean latin = false;
+    boolean other = false;
+    int i = 0;
+    while (i < word.length()) {
+      int cp = word.codePointAt(i);
+      i += Character.charCount(cp);
+      if (!Character.isLetter(cp)) {
+        continue;
+      }
+      Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+      latin |= script == Character.UnicodeScript.LATIN;
+      other |=
+          script == Character.UnicodeScript.GREEK || script == Character.UnicodeScript.CYRILLIC;
+    }
+    return latin && other;
+  }
+
   /** ASCII text is unchanged by NFKC, decomposition and the fold table. */
   private static boolean isAscii(String s) {
     for (int i = 0; i < s.length(); i++) {

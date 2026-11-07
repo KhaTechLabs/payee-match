@@ -30,10 +30,16 @@ record Token(
 
   /**
    * Whether the two words are the same after folding: equal folded forms, or one side's umlaut
-   * written out as two letters (Müller and Mueller).
+   * written out as two letters (Müller and Mueller), letter by letter where a word has several
+   * (Frøvænget and Froevaenget).
    */
   boolean sameFolded(Token other) {
-    return norm.equals(other.norm) || alt.equals(other.norm) || norm.equals(other.alt);
+    return norm.equals(other.norm)
+        || alt.equals(other.norm)
+        || norm.equals(other.alt)
+        || (!transliterated
+            && !other.transliterated
+            && TextNormalizer.umlautEquivalent(lower, other.lower));
   }
 
   /**
