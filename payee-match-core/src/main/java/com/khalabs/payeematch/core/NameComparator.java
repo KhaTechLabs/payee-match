@@ -263,7 +263,8 @@ final class NameComparator {
 
     if (disguised(submitted, registered)
         || disguised(registered, submitted)
-        || homoglyphPresent(s, c)) {
+        || homoglyphPresent(s, c)
+        || hasMixedScriptWord(submitted)) {
       reasons.add(ReasonCode.HOMOGLYPH_PENALTY);
       ceiling = MatchOutcome.NO_MATCH;
     }
@@ -302,6 +303,43 @@ final class NameComparator {
     } else if (!submitted.legalFormText().equals(registered.legalFormText())) {
       reasons.add(ReasonCode.SUFFIX_NORMALIZED);
     }
+  }
+
+  /**
+   * Whether the typed name mixes scripts in a way no real name does: a word that mixes Latin with
+   * Greek or Cyrillic letters, which is a spoof even when the other name has nothing to compare it
+   * with (for example in an unrecognised legal form); or, in a name that also has Latin words, a
+   * Greek or Cyrillic word made only of letters that look like Latin ones, such as a Cyrillic а
+   * standing for the word "a" in "Rent а Pin".
+   */
+  private static boolean hasMixedScriptWord(ParsedName submitted) {
+    boolean latinWord = false;
+    boolean lookalikeWord = false;
+    for (Token t : submitted.tokens()) {
+      if (TextNormalizer.isMixedScript(t.lower())) {
+        return true;
+      }
+      if (t.transliterated()) {
+        lookalikeWord |= isAsciiLetters(t.skel());
+      } else if (hasLetter(t.lower())) {
+        latinWord = true;
+      }
+    }
+    return latinWord && lookalikeWord;
+  }
+
+  private static boolean isAsciiLetters(String s) {
+    for (int i = 0; i < s.length(); i++) {
+      char ch = s.charAt(i);
+      if (ch < 'a' || ch > 'z') {
+        return false;
+      }
+    }
+    return !s.isEmpty();
+  }
+
+  private static boolean hasLetter(String s) {
+    return s.codePoints().anyMatch(Character::isLetter);
   }
 
   /**
