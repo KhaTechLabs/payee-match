@@ -38,7 +38,8 @@ MatchResult result =
 
 `MatchConfig.epcRecommendations()` is the default configuration adjusted to the EPC
 *Recommendations for the Matching Processes under the VOP Scheme Rulebook* (EPC288-23): a trade name
-can match, the full name of one joint holder matches, and a surname given alone is a close match.
+can match, the full name of one joint holder matches, a surname given alone is a close match, and two
+business names that differ by a word (`unmatchedBusinessWords`) are at most a close match.
 Use it with the `eu` rule pack (`payee-match-rules-eu`):
 
 ```java
