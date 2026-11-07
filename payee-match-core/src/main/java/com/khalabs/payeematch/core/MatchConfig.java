@@ -96,12 +96,16 @@ public record MatchConfig(
   /**
    * The defaults adjusted to the EPC recommendations for the matching processes under the
    * Verification Of Payee scheme rulebook (EPC288-23): the full name of one holder of a joint
-   * account is a match, a trade name is a match, and a surname given alone is a close match. The
-   * recommendations assume the trade names given to the matcher are reliable, for example taken
-   * from the bank's own records or the LEI register.
+   * account is a match, a trade name is a match, a surname given alone is a close match, and two
+   * business names that differ by a word are at most a close match. The recommendations assume the
+   * trade names given to the matcher are reliable, for example taken from the bank's own records or
+   * the LEI register.
    */
   public static MatchConfig epcRecommendations() {
-    return defaults().withTradingNameCanMatch(true).withSurnameAloneIsCloseMatch(true);
+    return defaults()
+        .withTradingNameCanMatch(true)
+        .withSurnameAloneIsCloseMatch(true)
+        .withUnmatchedBusinessWords(MatchOutcome.CLOSE_MATCH);
   }
 
   /** Returns a copy with different thresholds. */
