@@ -14,8 +14,8 @@
 #
 # Private limited companies, the same kind as ltd.
 ltd,teoranta,teo,dac,designated activity company,clg,company limited by guarantee
-ltd,gmbh,gesellschaft mit beschrankter haftung,ges mbh,gesmbh,ug,ug haftungsbeschrankt,unternehmergesellschaft,unternehmergesellschaft haftungsbeschrankt
-ltd,sarl,societe a responsabilite limitee,eurl,entreprise unipersonnelle a responsabilite limitee
+ltd,gmbh,gesellschaft mit beschrankter haftung,gesellschaft mbh,ges mbh,gesmbh,mbh,ug,ug haftungsbeschrankt,unternehmergesellschaft,unternehmergesellschaft haftungsbeschrankt
+ltd,sarl,societe a responsabilite limitee,eurl,entreprise unipersonnelle a responsabilite limitee,s ar l
 ltd,bv,besloten vennootschap,besloten vennootschap met beperkte aansprakelijkheid,bvba,sprl
 ltd,srl,srls,societa a responsabilita limitata,societa a responsabilita limitata semplificata,societate cu raspundere limitata
 ltd,sl,slu,sociedad limitada,sociedad de responsabilidad limitada,sociedad limitada unipersonal
@@ -25,9 +25,9 @@ ltd,sro,spol sro,spolecnost s rucenim omezenym,spolocnost s rucenim obmedzenym
 ltd,kft,korlatolt felelossegu tarsasag
 ltd,doo,jdoo,druzba z omejeno odgovornostjo,drustvo s ogranicenom odgovornoscu
 ltd,ood,eood,druzhestvo s ogranichena otgovornost
-ltd,epe,ike,etaireia periorismenis efthynis,idiotiki kefalaiouchiki etaireia
+ltd,epe,ike,etaireia periorismenis efthynis,idiotiki kefalaiouchiki etaireia,monoprosopi ike,monoprosopi epe,pc,private company,single member pc,single member private company
 ltd,sia,sabiedriba ar ierobezotu atbildibu,uab,uzdaroji akcine bendrove,ou,osauhing
-ltd,aps,anpartsselskab,ivs,ab,aktiebolag,aktiebolaget,oy,osakeyhtio,ehf,einkahlutafelag
+ltd,aps,anpartsselskab,ivs,ab,aktiebolag,aktiebolaget,oy,osakeyhtio,ehf,einkahlutafelag,oy ab,oy ltd
 #
 # Public limited and joint-stock companies, the same kind as plc.
 plc,cpt,ag,aktiengesellschaft,se,societas europaea
@@ -36,10 +36,10 @@ plc,nv,naamloze vennootschap,spa,societa per azioni,spolka akcyjna,societate pe 
 plc,as,aktieselskab,aksjeselskap,asa,allmennaksjeselskap,aktsiaselts,akciju sabiedriba,akcine bendrove
 plc,akciova spolecnost,akciova spolocnost,zrt,nyrt,zartkoruen mukodo reszvenytarsasag,nyilvanosan mukodo reszvenytarsasag
 plc,dd,delniska druzba,dionicko drustvo,ad,ead,aktsionerno druzhestvo,ae,anonymi etaireia
-plc,oyj,julkinen osakeyhtio,abp,ab publ,hf,hlutafelag
+plc,oyj,julkinen osakeyhtio,abp,ab publ,hf,hlutafelag,oyj abp,monoprosopi ae,monoprosopi anonymi etaireia,single member sa,single member societe anonyme
 #
 # Limited partnerships, the same kind as lp.
-lp,kg,kommanditgesellschaft,gmbh and co kg,gmbh co kg,gmbh u co kg,ag and co kg
+lp,kg,kommanditgesellschaft,gmbh and co kg,gmbh co kg,gmbh u co kg,ag and co kg,mbh and co kg,mbh co kg,gesellschaft mbh and co kg,se and co kg,ug haftungsbeschrankt and co kg
 lp,scs,societe en commandite simple,cv,commanditaire vennootschap,commv,sociedad comanditaria
 lp,sp k,spolka komandytowa,ks,komanditni spolecnost,komanditna spolocnost,kommanditselskab
 lp,bt,beteti tarsasag,kd,komanditno drustvo,ee,eterorrythmi etaireia,kb,kommanditbolag
