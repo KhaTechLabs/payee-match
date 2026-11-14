@@ -1,0 +1,30 @@
+# SOURCE: authored by the project from general knowledge for synthetic testing.
+# Not derived from, and not a sample of, any third-party dataset or real customers.
+# Formal|short form. Some pairs are deliberately NOT in the EU rule pack, to expose dictionary gaps.
+Johannes|Hans
+Katharina|Kathi
+Wolfgang|Wolf
+Francisco|Paco
+José|Pepe
+Ignacio|Nacho
+Dolores|Lola
+Concepción|Concha
+Wilhelmus|Wim
+Cornelis|Kees
+Hendrik|Henk
+Pieter|Piet
+Giuseppe|Beppe
+Alessandro|Sandro
+Salvatore|Totò
+Vincenzo|Enzo
+Francesca|Franca
+Sebastião|Tião
+Gonçalo|Gonça
+Małgorzata|Gosia
+Katarzyna|Kasia
+Grzegorz|Grzesiek
+Wojciech|Wojtek
+Kateřina|Katka
+Erzsébet|Erzsi
+Antoine|Toine
+Stéphane|Steph
