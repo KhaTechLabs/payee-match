@@ -18,6 +18,10 @@ package com.khalabs.payeematch.core;
  * @param surnameAloneIsCloseMatch whether a personal name given as the surname alone ("Dupont" for
  *     Jean Dupont) is a close match rather than whatever the score says, which is usually no match;
  *     default false, true in {@link #epcRecommendations()}
+ * @param secondSurnameOmittedIsCloseMatch whether a personal name of two or more words given as the
+ *     registered name without its last word ("José García" for José García López, whose second
+ *     surname is left out, as is common in Spain) is a close match rather than whatever the score
+ *     says, which is usually no match; default false, true in {@link #epcRecommendations()}
  * @author Navjyot Joshi
  */
 public record MatchConfig(
@@ -29,7 +33,8 @@ public record MatchConfig(
     MatchLimits limits,
     MatchOutcome legalFormMismatch,
     MatchOutcome unmatchedBusinessWords,
-    boolean surnameAloneIsCloseMatch) {
+    boolean surnameAloneIsCloseMatch,
+    boolean secondSurnameOmittedIsCloseMatch) {
 
   /** Validates the configuration. */
   public MatchConfig {
@@ -81,13 +86,14 @@ public record MatchConfig(
         limits,
         MatchOutcome.CLOSE_MATCH,
         MatchOutcome.MATCH,
+        false,
         false);
   }
 
   /**
    * Defaults: match 0.92, close match 0.78, joint-holder match allowed, trading name capped, legal
    * form mismatch capped at close match, unmatched business words decided by score alone, a surname
-   * alone decided by score.
+   * alone and a second surname left out decided by score.
    */
   public static MatchConfig defaults() {
     return new MatchConfig(0.92, 0.78, true, false, DisclosurePolicy.defaults());
@@ -96,15 +102,16 @@ public record MatchConfig(
   /**
    * The defaults adjusted to the EPC recommendations for the matching processes under the
    * Verification Of Payee scheme rulebook (EPC288-23): the full name of one holder of a joint
-   * account is a match, a trade name is a match, a surname given alone is a close match, and two
-   * business names that differ by a word are at most a close match. The recommendations assume the
-   * trade names given to the matcher are reliable, for example taken from the bank's own records or
-   * the LEI register.
+   * account is a match, a trade name is a match, a surname given alone is a close match, a name
+   * given without its second surname is a close match, and two business names that differ by a word
+   * are at most a close match. The recommendations assume the trade names given to the matcher are
+   * reliable, for example taken from the bank's own records or the LEI register.
    */
   public static MatchConfig epcRecommendations() {
     return defaults()
         .withTradingNameCanMatch(true)
         .withSurnameAloneIsCloseMatch(true)
+        .withSecondSurnameOmittedIsCloseMatch(true)
         .withUnmatchedBusinessWords(MatchOutcome.CLOSE_MATCH);
   }
 
@@ -119,7 +126,8 @@ public record MatchConfig(
         limits,
         legalFormMismatch,
         unmatchedBusinessWords,
-        surnameAloneIsCloseMatch);
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch);
   }
 
   /** Returns a copy with a different disclosure policy. */
@@ -133,7 +141,8 @@ public record MatchConfig(
         limits,
         legalFormMismatch,
         unmatchedBusinessWords,
-        surnameAloneIsCloseMatch);
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch);
   }
 
   /** Returns a copy with a different joint-holder rule. */
@@ -147,7 +156,8 @@ public record MatchConfig(
         limits,
         legalFormMismatch,
         unmatchedBusinessWords,
-        surnameAloneIsCloseMatch);
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch);
   }
 
   /** Returns a copy with a different trading-name rule. */
@@ -161,7 +171,8 @@ public record MatchConfig(
         limits,
         legalFormMismatch,
         unmatchedBusinessWords,
-        surnameAloneIsCloseMatch);
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch);
   }
 
   /** Returns a copy with different request-size limits. */
@@ -175,7 +186,8 @@ public record MatchConfig(
         value,
         legalFormMismatch,
         unmatchedBusinessWords,
-        surnameAloneIsCloseMatch);
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch);
   }
 
   /** Returns a copy with a different cap for differing legal forms (Ltd against PLC). */
@@ -189,7 +201,8 @@ public record MatchConfig(
         limits,
         ceiling,
         unmatchedBusinessWords,
-        surnameAloneIsCloseMatch);
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch);
   }
 
   /** Returns a copy with a different cap for extra or missing words in business names. */
@@ -203,7 +216,8 @@ public record MatchConfig(
         limits,
         legalFormMismatch,
         ceiling,
-        surnameAloneIsCloseMatch);
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch);
   }
 
   /** Returns a copy with a different rule for a personal name given as the surname alone. */
@@ -217,6 +231,25 @@ public record MatchConfig(
         limits,
         legalFormMismatch,
         unmatchedBusinessWords,
+        value,
+        secondSurnameOmittedIsCloseMatch);
+  }
+
+  /**
+   * Returns a copy with a different rule for a personal name given without the last word of the
+   * registered name, such as a Spanish second surname.
+   */
+  public MatchConfig withSecondSurnameOmittedIsCloseMatch(boolean value) {
+    return new MatchConfig(
+        matchThreshold,
+        closeMatchThreshold,
+        singleJointHolderCanMatch,
+        tradingNameCanMatch,
+        disclosurePolicy,
+        limits,
+        legalFormMismatch,
+        unmatchedBusinessWords,
+        surnameAloneIsCloseMatch,
         value);
   }
 }

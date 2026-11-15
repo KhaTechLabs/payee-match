@@ -254,6 +254,21 @@ public final class PayeeMatcher {
                 cand.display(),
                 MatchOutcome.CLOSE_MATCH);
       }
+      if (personal
+          && config.secondSurnameOmittedIsCloseMatch()
+          && scored.outcome() == MatchOutcome.NO_MATCH
+          && ceiling != MatchOutcome.NO_MATCH
+          && NameComparator.isSecondSurnameOmitted(s, c)) {
+        reasons.remove(ReasonCode.TOKENS_UNMATCHED);
+        reasons.add(ReasonCode.SECOND_SURNAME_OMITTED);
+        scored =
+            new Scored(
+                Math.max(r.score(), config.closeMatchThreshold()),
+                ceiling,
+                reasons,
+                cand.display(),
+                MatchOutcome.CLOSE_MATCH);
+      }
       if (scored.outcome() != MatchOutcome.NO_MATCH) {
         if (cand.kind() == Kind.JOINT_HOLDER) {
           scored.reasons().add(ReasonCode.JOINT_HOLDER_MATCH);

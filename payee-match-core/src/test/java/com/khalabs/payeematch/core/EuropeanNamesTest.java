@@ -54,6 +54,30 @@ class EuropeanNamesTest {
   }
 
   @Test
+  void spanishSecondSurnameLeftOutIsACloseMatchUnderTheEpcPreset() {
+    MatchResult r = person(EPC, "José García", "José García López");
+    assertEquals(MatchOutcome.CLOSE_MATCH, r.outcome(), r.toString());
+    assertTrue(r.reasonCodes().contains(ReasonCode.SECOND_SURNAME_OMITTED), r.toString());
+    assertFalse(r.reasonCodes().contains(ReasonCode.TOKENS_UNMATCHED), r.toString());
+    assertEquals(Optional.of("José García López"), r.matchedName());
+    MatchResult accents = person(EPC, "Jose Garcia", "José García López");
+    assertEquals(MatchOutcome.CLOSE_MATCH, accents.outcome(), accents.toString());
+    MatchResult two = person(EPC, "María José García", "María José García López");
+    assertEquals(MatchOutcome.CLOSE_MATCH, two.outcome(), two.toString());
+    // Off by default.
+    assertEquals(
+        MatchOutcome.NO_MATCH, person(DEFAULTS, "José García", "José García López").outcome());
+    // The first surname left out already reads as a middle name.
+    assertEquals(MatchOutcome.MATCH, person(EPC, "José López", "José García López").outcome());
+    // Every other word must be the same: another first name, a typo, or the first name alone.
+    assertEquals(MatchOutcome.NO_MATCH, person(EPC, "Ana García", "José García López").outcome());
+    assertEquals(MatchOutcome.NO_MATCH, person(EPC, "José Gracia", "José García López").outcome());
+    assertEquals(MatchOutcome.NO_MATCH, person(EPC, "José", "José García").outcome());
+    assertTrue(MatchConfig.epcRecommendations().secondSurnameOmittedIsCloseMatch());
+    assertFalse(MatchConfig.defaults().secondSurnameOmittedIsCloseMatch());
+  }
+
+  @Test
   void wordsWithSeveralUmlautsMayMixSpellings() {
     assertOutcome(MatchOutcome.MATCH, null, "Mette Froevaenget", "Mette Frøvænget");
     assertOutcome(MatchOutcome.MATCH, null, "Mette Frovaenget", "Mette Frøvænget");
