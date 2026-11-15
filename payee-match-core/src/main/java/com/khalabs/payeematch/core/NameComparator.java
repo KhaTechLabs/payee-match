@@ -100,6 +100,25 @@ final class NameComparator {
     return false;
   }
 
+  /**
+   * Whether the submitted personal name is the registered name without its last word, every other
+   * word the same and in order, with at least two words left ("José García" for José García López).
+   * In Spain the last word is usually the second surname, which people often leave out.
+   */
+  static boolean isSecondSurnameOmitted(ParsedName submitted, ParsedName registered) {
+    List<Token> s = submitted.tokens();
+    List<Token> c = registered.tokens();
+    if (s.size() < 2 || s.size() != c.size() - 1) {
+      return false;
+    }
+    for (int i = 0; i < s.size(); i++) {
+      if (!s.get(i).sameFolded(c.get(i))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /** Joins words that a hyphen connected into single words; returns null if there are none. */
   private static ParsedName mergeHyphenated(ParsedName name) {
     boolean any = false;

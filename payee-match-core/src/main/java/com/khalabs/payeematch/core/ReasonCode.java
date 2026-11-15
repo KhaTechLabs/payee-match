@@ -57,5 +57,11 @@ public enum ReasonCode {
    * Only the surname was given for a personal name and it matches; reported as a close match when
    * {@link MatchConfig#surnameAloneIsCloseMatch} is set (EPC matching recommendations).
    */
-  SURNAME_ONLY
+  SURNAME_ONLY,
+  /**
+   * The registered personal name was given without its last word, such as a Spanish second surname
+   * (José García for José García López); reported as a close match when {@link
+   * MatchConfig#secondSurnameOmittedIsCloseMatch} is set.
+   */
+  SECOND_SURNAME_OMITTED
 }
