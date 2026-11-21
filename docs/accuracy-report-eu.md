@@ -2,10 +2,11 @@
 
 Rule pack `eu@0.1.0` (which extends `uk`), library `0.1.0-SNAPSHOT`. Date: 2026-12-17.
 Configuration: `MatchConfig.epcRecommendations()`, which keeps the default thresholds (match 0.92,
-close match 0.78) and adds four policies:
+close match 0.78) and adds five policies:
 - a trade name can match;
 - the full name of one joint holder matches;
 - a surname given alone is a close match;
+- a name given without its second surname is a close match (new in this release, see finding 7);
 - two business names that differ by a word are at most a close match (new in this release, see
   finding 2).
 
@@ -29,7 +30,7 @@ same after every fix below.
 | Dataset | Pairs | Names | Labels |
 |---|---|---|---|
 | Synthetic EU, seed 42 | 20,000 | Written by the project for 12 countries; 70% personal, 30% business | From the variation applied, following the EPC recommendations |
-| EU golden | 104 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; 2 marked as known gaps |
+| EU golden | 104 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; 1 marked as a known gap |
 | GLEIF, Latin script | 109,899 | 57,059 active entity names, 2,000 per country (fewer where the register has fewer), from the golden copy of 17 December 2026 | Different entities: true by construction. Same entity: from the variation applied |
 | GLEIF, other scripts | 2,230 | Greek, Bulgarian and Cypriot entity names held in Greek or Cyrillic, with the ASCII name from the same record | Real: the same LEI record. Reported, not gated (see finding 6) |
 
@@ -44,7 +45,7 @@ one group, so the right answer is unclear.
 | Metric | Synthetic EU | EU golden (all 104) | GLEIF | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
-| False rejection: same entity returned `NO_MATCH` | 0.56% | 2.27% | 0.16% | < 1.5% |
+| False rejection: same entity returned `NO_MATCH` | 0.35% | 1.14% | 0.16% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.11% | < 1% |
 | False close: different entity returned `CLOSE_MATCH` | 11.60% | 35.71% | 0.39% | reported |
@@ -52,8 +53,8 @@ one group, so the right answer is unclear.
 
 Every gate passes:
 - **Synthetic EU:** gated in every build.
-- **Golden:** gated in every build, apart from the 2 known gaps. Both golden false rejections are
-  those 2 gaps.
+- **Golden:** gated in every build, apart from the known gap. The one golden false rejection is
+  that gap.
 - **GLEIF:** gated when a sample is supplied (see [Reproduce](#reproduce)).
 
 How to read some of the figures:
@@ -89,13 +90,13 @@ treat as a close match:
 | Initial for the first name | 569 | 0.00% | 100.00% | 0.00% |
 | Word order | 555 | 0.00% | 100.00% | 0.00% |
 | Nickname | 105 | 0.00% | 63.81% | 36.19% |
-| Spanish second surname left out | 26 | 0.00% | 0.00% | 100.00% |
+| Spanish second surname left out | 26 | 0.00% | 100.00% | 0.00% |
 
 ### Origin
 
 On the synthetic data, false rejection of personal names is at most 1.38% for every country but
-Spain (3.68%, from the second surname, finding 7) and Hungary (1.83%, from nicknames the pack does
-not list, finding 8).
+Hungary (1.83%, from nicknames the pack does not list, finding 8). Spain was at 3.68% before
+finding 7 was fixed and is now 0%.
 
 ## Findings
 
@@ -197,15 +198,22 @@ Latin letters, so most banks hold one, and the LEI record has it too. With
 meant for: personal names, and company names whose Latin form spells out the Greek or Cyrillic one.
 The golden set's transliteration cases all match.
 
-### 7. A Spanish second surname left out is rejected (open)
+### 7. A Spanish second surname left out was rejected (fixed in the EPC preset)
 
-`María Rodríguez` against `María Rodríguez Gómez` is `NO_MATCH` (score 0.73). Spanish payers often
-give only the first surname. In the synthetic data this is 26 pairs, all rejected; it is also golden
-gap E033. Leaving out the *first* surname (`María Gómez` against `María Rodríguez Gómez`) already
-matches, because the first surname is read as a middle name; only the second is rejected. A rule
-that reads the last word of a three-word personal name as droppable would also
-apply to names that are not Spanish, so it needs data on how such names are held before it is
-added. It is the most important open gap for Spain.
+`María Rodríguez` against `María Rodríguez Gómez` was `NO_MATCH` (score 0.73). Spanish payers often
+give only the first surname. In the synthetic data this was 26 pairs, all rejected, and golden
+case E033 was a known gap. Leaving out the *first* surname (`María Gómez` against `María Rodríguez
+Gómez`) already matched, because the first surname is read as a middle name.
+
+A new setting, `secondSurnameOmittedIsCloseMatch`, makes a personal name that is the registered name
+without its last word a `CLOSE_MATCH` with `SECOND_SURNAME_OMITTED`, provided at least two words are
+left and each is the same as the registered word in its place (accents and case aside). The EPC
+preset turns it on; the UK defaults leave it off, so UK answers are unchanged. All 26 synthetic pairs
+and E033 are now close matches, and false acceptance and false close did not change.
+
+It is a close match, not a match, for two reasons. The rule cannot tell a second surname from any
+other last word (`Anna Maria` for Anna Maria Schmidt is also a close match). And the payer is then
+shown the full name held, which settles whether the right person was meant.
 
 ### 8. Nicknames the pack does not list are rejected (by design)
 
@@ -246,9 +254,11 @@ transliteration pairs, which are now reported apart.
 
 ## Known gaps in the golden set
 
+`José García` against `José García López` (E033) was a known gap and is now `CLOSE_MATCH`
+(finding 7).
+
 | Case | Expected | Today |
 |---|---|---|
-| `José García` against `José García López` (second surname left out) | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
 | `Mª José Pérez` against `María José Pérez` (abbreviated given name) | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
 
 ## What is not covered
