@@ -31,6 +31,7 @@ MatchResult result =
 | Disclosure | `withDisclosurePolicy(policy)` | disclose on close match, personal and business | Whether the registered name is returned on a `CLOSE_MATCH`. See below. |
 | Single joint holder | `withSingleJointHolderCanMatch(bool)` | `true` | When `false`, matching only one holder of a joint account gives at most `CLOSE_MATCH`. |
 | Trading name | `withTradingNameCanMatch(bool)` | `false` | When `true`, matching a trading name can give `MATCH`; otherwise at most `CLOSE_MATCH`. |
+| Second surname left out | `withSecondSurnameOmittedIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the registered name without its last word, with at least two words left and each the same (`José García` for `José García López`, as is common in Spain), is a `CLOSE_MATCH` with `SECOND_SURNAME_OMITTED`. Otherwise the score decides, which usually gives `NO_MATCH`. |
 | Surname alone | `withSurnameAloneIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the surname alone (`Dupont` for `Jean Dupont`, or one part of a double-barrelled surname) is a `CLOSE_MATCH` with `SURNAME_ONLY`, and the registered name can be disclosed. Otherwise the score decides, which usually gives `NO_MATCH`. |
 | Request limits | `withLimits(new MatchLimits(chars, words, listSize))` | 256 / 32 / 8 | Requests above a limit throw `RequestLimitExceededException` before any matching. |
 
@@ -38,7 +39,8 @@ MatchResult result =
 
 `MatchConfig.epcRecommendations()` is the default configuration adjusted to the EPC
 *Recommendations for the Matching Processes under the VOP Scheme Rulebook* (EPC288-23): a trade name
-can match, the full name of one joint holder matches, a surname given alone is a close match, and two
+can match, the full name of one joint holder matches, a surname given alone or a name without its
+second surname is a close match, and two
 business names that differ by a word (`unmatchedBusinessWords`) are at most a close match.
 Use it with the `eu` rule pack (`payee-match-rules-eu`):
 
