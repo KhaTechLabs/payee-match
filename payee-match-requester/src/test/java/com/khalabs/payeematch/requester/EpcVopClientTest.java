@@ -210,6 +210,10 @@ class EpcVopClientTest {
 
   @Test
   void unavailablePspIsRetriedWithTheSameRequestId() {
+    // Generous limits: this test is about the retry, not about how fast a loaded machine answers.
+    client.close();
+    client =
+        builder().attemptTimeout(Duration.ofSeconds(10)).deadline(Duration.ofSeconds(15)).build();
     responder.then((ex, b) -> StubVopResponder.sendJson(ex, 503, ""));
 
     EuVerificationResult r = verifyName(NAME);
