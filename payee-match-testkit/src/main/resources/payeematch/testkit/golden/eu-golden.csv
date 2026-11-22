@@ -31,7 +31,7 @@ E029,Piet Jansen,Pieter Jansen,PERSONAL,NL,MATCH_OR_CLOSE,nickname,NL,golden
 E030,Jan de Vries,Jan en Els de Vries,PERSONAL,NL,MATCH_OR_CLOSE,joint-holder,NL,golden
 E031,José García López,José García López,PERSONAL,ES,MATCH_REQUIRED,exact,ES,golden
 E032,Jose Garcia Lopez,José García López,PERSONAL,ES,MATCH_REQUIRED,diacritics,ES,golden
-E033,José García,José García López,PERSONAL,ES,MATCH_OR_CLOSE,gap-second-surname-dropped,ES,golden
+E033,José García,José García López,PERSONAL,ES,MATCH_OR_CLOSE,second-surname-dropped,ES,golden
 E034,Paco García,Francisco García,PERSONAL,ES,MATCH_OR_CLOSE,nickname,ES,golden
 E035,José Ortega y Gasset,José Ortega y Gasset,PERSONAL,ES,MATCH_REQUIRED,exact,ES,golden
 E036,Mª José Pérez,María José Pérez,PERSONAL,ES,MATCH_OR_CLOSE,gap-abbreviated-given-name,ES,golden
