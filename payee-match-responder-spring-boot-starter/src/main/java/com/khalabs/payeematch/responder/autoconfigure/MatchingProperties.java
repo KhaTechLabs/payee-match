@@ -21,6 +21,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param unmatchedBusinessWords best outcome when a business name has an extra or missing word
  * @param surnameAloneIsCloseMatch whether a personal name given as the surname alone is a close
  *     match, as the EPC matching recommendations suggest
+ * @param secondSurnameOmittedIsCloseMatch whether a personal name given without the last word of
+ *     the registered name, such as a Spanish second surname, is a close match
  * @param disclosure when the registered name is returned on a close match
  * @author Navjyot Joshi
  */
@@ -34,6 +36,7 @@ public record MatchingProperties(
     MatchOutcome legalFormMismatch,
     MatchOutcome unmatchedBusinessWords,
     Boolean surnameAloneIsCloseMatch,
+    Boolean secondSurnameOmittedIsCloseMatch,
     @DefaultValue Disclosure disclosure) {
 
   /**
@@ -86,6 +89,9 @@ public record MatchingProperties(
     }
     if (surnameAloneIsCloseMatch != null) {
       c = c.withSurnameAloneIsCloseMatch(surnameAloneIsCloseMatch);
+    }
+    if (secondSurnameOmittedIsCloseMatch != null) {
+      c = c.withSecondSurnameOmittedIsCloseMatch(secondSurnameOmittedIsCloseMatch);
     }
     return c;
   }
