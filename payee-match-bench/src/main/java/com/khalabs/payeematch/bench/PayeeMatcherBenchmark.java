@@ -1,11 +1,13 @@
 package com.khalabs.payeematch.bench;
 
 import com.khalabs.payeematch.core.AccountType;
+import com.khalabs.payeematch.core.MatchConfig;
 import com.khalabs.payeematch.core.MatchLimits;
 import com.khalabs.payeematch.core.MatchRequest;
 import com.khalabs.payeematch.core.MatchResult;
 import com.khalabs.payeematch.core.PayeeMatcher;
 import com.khalabs.payeematch.core.RulePack;
+import com.khalabs.payeematch.testkit.EuSyntheticDataset;
 import com.khalabs.payeematch.testkit.LabeledPair;
 import com.khalabs.payeematch.testkit.SyntheticDataset;
 import java.util.ArrayList;
@@ -52,6 +54,15 @@ public class PayeeMatcherBenchmark {
   private MatchRequest businessSuffix;
   private MatchRequest unknownType;
   private MatchRequest worstAllowed;
+  private MatchRequest worstAllowedLongWords;
+
+  private PayeeMatcher euMatcher;
+  private MatchRequest[] euMix;
+  private int euCursor;
+  private MatchRequest euUmlautSpelling;
+  private MatchRequest euTransliterated;
+  private MatchRequest euLegalFormInLetters;
+  private MatchRequest euWorstAllowed;
 
   /** Builds the matcher and the request set once per trial. */
   @Setup(Level.Trial)
@@ -83,6 +94,48 @@ public class PayeeMatcherBenchmark {
         MatchRequest.of(holders, manyWords, AccountType.UNKNOWN, "GB")
             .withJointHolders(list)
             .withTradingNames(list);
+
+    String longHeld = String.join(" ", Collections.nCopies(limits.maxTokens(), "abcdef"));
+    String longTyped = String.join(" ", Collections.nCopies(limits.maxTokens(), "abcdex"));
+    List<String> longList = new ArrayList<>(Collections.nCopies(limits.maxListSize(), longHeld));
+    worstAllowedLongWords =
+        MatchRequest.of(longTyped, longHeld, AccountType.UNKNOWN, "GB")
+            .withJointHolders(longList)
+            .withTradingNames(longList);
+
+    euMatcher =
+        PayeeMatcher.builder()
+            .rulePack(RulePack.classpath("eu"))
+            .config(MatchConfig.epcRecommendations())
+            .build();
+    List<LabeledPair> euPairs = EuSyntheticDataset.of(42, MIX_SIZE).pairs();
+    euMix = new MatchRequest[euPairs.size()];
+    for (int i = 0; i < euMix.length; i++) {
+      LabeledPair p = euPairs.get(i);
+      euMix[i] = MatchRequest.of(p.submitted(), p.registered(), p.type(), p.country());
+    }
+    euUmlautSpelling =
+        MatchRequest.of(
+            "Mette Froevaenget", "Mette Fr\u00f8v\u00e6nget", AccountType.PERSONAL, "DK");
+    euTransliterated =
+        MatchRequest.of(
+            "Georgios Papadopoulos",
+            "\u0393\u03b5\u03ce\u03c1\u03b3\u03b9\u03bf\u03c2"
+                + " \u03a0\u03b1\u03c0\u03b1\u03b4\u03cc\u03c0\u03bf\u03c5\u03bb\u03bf\u03c2",
+            AccountType.PERSONAL,
+            "GR");
+    euLegalFormInLetters =
+        MatchRequest.of("Exeter Hall 3", "Exeter Hall 3 s.r.o.", AccountType.BUSINESS, "CZ");
+    // Every word full of letters with two spellings, against words that only nearly fit them.
+    String held =
+        String.join(
+            " ", Collections.nCopies(limits.maxTokens(), "\u00e5\u00e4\u00f6\u00e5\u00e4\u00f6"));
+    String typed = String.join(" ", Collections.nCopies(limits.maxTokens(), "aaaeox"));
+    List<String> heldList = new ArrayList<>(Collections.nCopies(limits.maxListSize(), held));
+    euWorstAllowed =
+        MatchRequest.of(typed, held, AccountType.UNKNOWN, "SE")
+            .withJointHolders(heldList)
+            .withTradingNames(heldList);
   }
 
   /** Realistic blend: personal and business, trivial and real variations, differences, spoofs. */
@@ -120,5 +173,45 @@ public class PayeeMatcherBenchmark {
   @Benchmark
   public MatchResult worstAllowedRequest() {
     return matcher.evaluate(worstAllowed);
+  }
+
+  /**
+   * The most expensive request the default limits allow with realistic word lengths: every word six
+   * letters and one edit from the other side, so every pair of words is compared in full.
+   */
+  @Benchmark
+  public MatchResult worstAllowedLongWords() {
+    return matcher.evaluate(worstAllowedLongWords);
+  }
+
+  /** EU blend under the EPC preset: 12 countries, personal and business, variations and spoofs. */
+  @Benchmark
+  public MatchResult euMixedWorkload() {
+    euCursor = (euCursor + 1) % euMix.length;
+    return euMatcher.evaluate(euMix[euCursor]);
+  }
+
+  /** A word with two umlauts spelled two different ways, compared letter by letter. */
+  @Benchmark
+  public MatchResult euUmlautSpelling() {
+    return euMatcher.evaluate(euUmlautSpelling);
+  }
+
+  /** A Greek name against its Latin spelling. */
+  @Benchmark
+  public MatchResult euTransliterated() {
+    return euMatcher.evaluate(euTransliterated);
+  }
+
+  /** A Czech legal form written in single letters after a one-character word. */
+  @Benchmark
+  public MatchResult euLegalFormInLetters() {
+    return euMatcher.evaluate(euLegalFormInLetters);
+  }
+
+  /** The most expensive request the default limits allow, built from letters with two spellings. */
+  @Benchmark
+  public MatchResult euWorstAllowedRequest() {
+    return euMatcher.evaluate(euWorstAllowed);
   }
 }
