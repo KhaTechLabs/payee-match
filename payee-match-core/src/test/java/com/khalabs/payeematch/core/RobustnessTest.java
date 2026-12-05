@@ -48,6 +48,29 @@ class RobustnessTest {
   }
 
   @Test
+  void longWordsOfUmlautsCostLittle() {
+    // Read letter by letter with backtracking, "åååå..." against "aaaa...x" took exponential time:
+    // 28 letters took 21 seconds. Each such comparison is now bounded by the product of lengths.
+    String held = "Anna " + cp(0xE5).repeat(120);
+    String typed = "Anna " + "a".repeat(180) + "x";
+    assertTimeoutPreemptively(
+        Duration.ofSeconds(2),
+        () -> {
+          MatchResult r = MATCHER.evaluate(req(typed, held, AccountType.PERSONAL));
+          assertEquals(MatchOutcome.NO_MATCH, r.outcome());
+          MATCHER.evaluate(req(held, typed, AccountType.BUSINESS));
+          MATCHER.evaluate(
+              req("Acme " + "a".repeat(200) + "x", "Acme Aktiebolag", AccountType.BUSINESS));
+        });
+    assertTrue(
+        TextNormalizer.umlautEquivalent(cp(0xE5).repeat(100), "aa".repeat(50) + "a".repeat(50)));
+    assertFalse(TextNormalizer.umlautEquivalent(cp(0xE5).repeat(100), "a".repeat(150) + "x"));
+    assertFalse(
+        TextNormalizer.writtenOut("ae".repeat(100) + "x", "a".repeat(100) + "x".repeat(1) + "y"));
+    assertTrue(TextNormalizer.writtenOut("ae".repeat(60) + "aa".repeat(60), "a".repeat(120)));
+  }
+
+  @Test
   void rejectionNeverEchoesTheName() {
     String secret = "SecretCustomerName" + "x".repeat(300);
     RequestLimitExceededException e =

@@ -141,7 +141,8 @@ final class NameComparator {
                 prev.transliterated() || t.transliterated(),
                 prev.skel() + t.skel(),
                 prev.pattern() + t.pattern(),
-                prev.joinedToPrevious()));
+                prev.joinedToPrevious(),
+                prev.twoSpellings() || t.twoSpellings()));
       } else {
         out.add(t);
       }
@@ -358,7 +359,12 @@ final class NameComparator {
   }
 
   private static boolean hasLetter(String s) {
-    return s.codePoints().anyMatch(Character::isLetter);
+    for (int i = 0; i < s.length(); i++) {
+      if (Character.isLetter(s.charAt(i))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**

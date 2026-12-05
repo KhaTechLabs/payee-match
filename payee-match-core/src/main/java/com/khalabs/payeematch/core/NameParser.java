@@ -33,7 +33,15 @@ final class NameParser {
       String pattern = raw.indexOf('I') < 0 ? skel : TextNormalizer.skeleton(raw, lower, true);
       tokens.add(
           new Token(
-              lower, norm, canon, alt, latin != null, skel, pattern, piece.joinedToPrevious()));
+              lower,
+              norm,
+              canon,
+              alt,
+              latin != null,
+              skel,
+              pattern,
+              piece.joinedToPrevious(),
+              latin == null && TextNormalizer.hasTwoSpellings(lower)));
     }
 
     boolean honorificStripped = false;

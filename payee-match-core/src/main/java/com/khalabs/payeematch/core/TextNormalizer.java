@@ -287,43 +287,143 @@ final class TextNormalizer {
     if (specials == 0 || Math.abs(a.length() - b.length()) > specials) {
       return false;
     }
-    return equivalentFrom(a, 0, b, 0);
-  }
-
-  private static boolean equivalentFrom(String a, int i, String b, int j) {
-    while (i < a.length() && j < b.length()) {
-      String[] xs = spellings(a.charAt(i));
-      String[] ys = spellings(b.charAt(j));
-      if (xs == null && ys == null) {
-        if (!fold(String.valueOf(a.charAt(i))).equals(fold(String.valueOf(b.charAt(j))))) {
-          return false;
-        }
-        i++;
-        j++;
-        continue;
-      }
-      if (xs != null && ys != null && a.charAt(i) == b.charAt(j)) {
-        i++;
-        j++;
-        continue;
-      }
-      if (xs != null) {
-        for (String x : xs) {
-          if (b.startsWith(x, j) && equivalentFrom(a, i + 1, b, j + x.length())) {
-            return true;
-          }
-        }
-      }
-      if (ys != null) {
-        for (String y : ys) {
-          if (a.startsWith(y, i) && equivalentFrom(a, i + y.length(), b, j + 1)) {
-            return true;
-          }
-        }
-      }
+    // The spellings only add or drop vowels (and write ß as ss), so equivalent words have the same
+    // consonants. Checking that first is cheap and settles almost every pair.
+    if (!sameConsonants(a, b)) {
       return false;
     }
-    return i == a.length() && j == b.length();
+    return equivalentFrom(a, b);
+  }
+
+  /** Whether the word has a letter with two accepted spellings; see {@link #umlautEquivalent}. */
+  static boolean hasTwoSpellings(String lower) {
+    for (int i = 0; i < lower.length(); i++) {
+      if (spellings(lower.charAt(i)) != null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static final String[] SPELL_AE = {"ae", "a"};
+  private static final String[] SPELL_OE = {"oe", "o"};
+  private static final String[] SPELL_UE = {"ue", "u"};
+  private static final String[] SPELL_AA = {"aa", "a"};
+  private static final String[] SPELL_SS = {"ss"};
+
+  /** Base letter of each character up to U+017F whose fold is one letter; 0 where it is not. */
+  private static final char[] BASE = baseLetters();
+
+  private static char[] baseLetters() {
+    char[] out = new char[0x180];
+    for (char c = 0x80; c < 0x180; c++) {
+      String f = fold(String.valueOf(c));
+      if (f.length() == 1) {
+        out[c] = f.charAt(0);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * The folded letter of {@code c} where it is one letter, else {@code c} itself; no allocation.
+   */
+  private static char base(char c) {
+    if (c < 0x80) {
+      return c;
+    }
+    char b = c < 0x180 ? BASE[c] : 0;
+    return b != 0 ? b : c;
+  }
+
+  private static boolean sameConsonants(String a, String b) {
+    int[] pa = {0, 0};
+    int[] pb = {0, 0};
+    while (true) {
+      char x = nextConsonant(a, pa);
+      char y = nextConsonant(b, pb);
+      if (x != y) {
+        return false;
+      }
+      if (x == 0) {
+        return true;
+      }
+    }
+  }
+
+  /**
+   * The next consonant of {@code s} from position {@code p[0]}, folded; ß gives two s ({@code p[1]}
+   * holds the one still to come). 0 at the end.
+   */
+  private static char nextConsonant(String s, int[] p) {
+    if (p[1] > 0) {
+      p[1]--;
+      return 's';
+    }
+    while (p[0] < s.length()) {
+      char c = s.charAt(p[0]++);
+      if (c == 'ß') {
+        p[1] = 1;
+        return 's';
+      }
+      if (spellings(c) != null) {
+        continue;
+      }
+      char b = base(c);
+      if (b != 'a' && b != 'e' && b != 'i' && b != 'o' && b != 'u' && b != 'y') {
+        return b;
+      }
+    }
+    return 0;
+  }
+
+  /**
+   * Table of which prefixes of {@code a} and {@code b} can be read as the same, filled forwards, so
+   * the work is bounded by the product of the lengths. Trying the spellings by backtracking instead
+   * takes exponential time on words such as "åååå..." against "aaaa...x".
+   */
+  private static boolean equivalentFrom(String a, String b) {
+    int n = a.length();
+    int m = b.length();
+    int w = m + 1;
+    boolean[] reach = new boolean[(n + 1) * w];
+    reach[0] = true;
+    for (int i = 0; i < n; i++) {
+      for (int j = 0; j < m; j++) {
+        if (!reach[i * w + j]) {
+          continue;
+        }
+        char x = a.charAt(i);
+        char y = b.charAt(j);
+        String[] xs = spellings(x);
+        String[] ys = spellings(y);
+        if (xs == null && ys == null) {
+          if (base(x) == base(y)) {
+            reach[(i + 1) * w + j + 1] = true;
+          }
+          continue;
+        }
+        if (xs != null && ys != null && x == y) {
+          reach[(i + 1) * w + j + 1] = true;
+          continue;
+        }
+        if (xs != null) {
+          for (String s : xs) {
+            if (b.startsWith(s, j)) {
+              reach[(i + 1) * w + j + s.length()] = true;
+            }
+          }
+        }
+        if (ys != null) {
+          for (String s : ys) {
+            if (a.startsWith(s, i)) {
+              reach[(i + s.length()) * w + j + 1] = true;
+            }
+          }
+        }
+      }
+    }
+    return reach[n * w + m];
   }
 
   /**
@@ -336,36 +436,39 @@ final class TextNormalizer {
     if (typed.length() <= folded.length() || typed.length() > folded.length() * 2) {
       return false;
     }
-    return writtenOutFrom(typed, 0, folded, 0);
+    return writtenOutFrom(typed, folded);
   }
 
-  private static boolean writtenOutFrom(String typed, int i, String folded, int j) {
-    while (i < typed.length() && j < folded.length()) {
-      char t = typed.charAt(i);
-      char f = folded.charAt(j);
-      if (t != f) {
-        return false;
+  /** As {@link #equivalentFrom}: a table filled forwards, bounded by the product of the lengths. */
+  private static boolean writtenOutFrom(String typed, String folded) {
+    int n = typed.length();
+    int m = folded.length();
+    boolean[][] reach = new boolean[n + 1][m + 1];
+    reach[0][0] = true;
+    for (int i = 0; i < n; i++) {
+      for (int j = 0; j < m; j++) {
+        if (!reach[i][j] || typed.charAt(i) != folded.charAt(j)) {
+          continue;
+        }
+        char f = folded.charAt(j);
+        reach[i + 1][j + 1] = true;
+        char next = i + 1 < n ? typed.charAt(i + 1) : 0;
+        if (((f == 'a' || f == 'o' || f == 'u') && next == 'e') || (f == 'a' && next == 'a')) {
+          reach[i + 2][j + 1] = true;
+        }
       }
-      char next = i + 1 < typed.length() ? typed.charAt(i + 1) : 0;
-      boolean pair =
-          ((f == 'a' || f == 'o' || f == 'u') && next == 'e') || (f == 'a' && next == 'a');
-      if (pair && writtenOutFrom(typed, i + 2, folded, j + 1)) {
-        return true;
-      }
-      i++;
-      j++;
     }
-    return i == typed.length() && j == folded.length();
+    return reach[n][m];
   }
 
   /** The accepted plain spellings of an umlaut or similar letter, or null for any other letter. */
   private static String[] spellings(char ch) {
     return switch (ch) {
-      case 'ä', 'æ' -> new String[] {"ae", "a"};
-      case 'ö', 'ø' -> new String[] {"oe", "o"};
-      case 'ü' -> new String[] {"ue", "u"};
-      case 'å' -> new String[] {"aa", "a"};
-      case 'ß' -> new String[] {"ss"};
+      case 'ä', 'æ' -> SPELL_AE;
+      case 'ö', 'ø' -> SPELL_OE;
+      case 'ü' -> SPELL_UE;
+      case 'å' -> SPELL_AA;
+      case 'ß' -> SPELL_SS;
       default -> null;
     };
   }
@@ -375,6 +478,9 @@ final class TextNormalizer {
    * lookalike letter planted in a word, such as a Cyrillic а in a Latin name.
    */
   static boolean isMixedScript(String word) {
+    if (!hasGreekOrCyrillic(word)) {
+      return false; // the usual case, decided without looking up scripts
+    }
     boolean latin = false;
     boolean other = false;
     int i = 0;
@@ -390,6 +496,25 @@ final class TextNormalizer {
           script == Character.UnicodeScript.GREEK || script == Character.UnicodeScript.CYRILLIC;
     }
     return latin && other;
+  }
+
+  /**
+   * Whether the text has a character in a Greek or Cyrillic block: U+0370 to U+052F, U+1C80 to
+   * U+1C8F, U+1D26 to U+1D2B, U+1F00 to U+1FFF, U+2DE0 to U+2DFF, U+A640 to U+A69F.
+   */
+  private static boolean hasGreekOrCyrillic(String s) {
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if ((c >= 0x370 && c <= 0x52F)
+          || (c >= 0x1C80 && c <= 0x1C8F)
+          || (c >= 0x1D26 && c <= 0x1D2B)
+          || (c >= 0x1F00 && c <= 0x1FFF)
+          || (c >= 0x2DE0 && c <= 0x2DFF)
+          || (c >= 0xA640 && c <= 0xA69F)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** ASCII text is unchanged by NFKC, decomposition and the fold table. */
