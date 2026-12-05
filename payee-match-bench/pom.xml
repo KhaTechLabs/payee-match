@@ -43,6 +43,11 @@
       <artifactId>payee-match-rules-uk</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>com.khalabs</groupId>
+      <artifactId>payee-match-rules-eu</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <!-- Responder benchmark and load test: the engine, the sandbox as the server, the client. -->
     <dependency>
       <groupId>com.khalabs</groupId>
