@@ -119,6 +119,42 @@ class RulePackTest {
   }
 
   @Test
+  void surnameEndingsAreReadAddedAndRemoved() throws IOException {
+    write("group", "pack.properties", "extends=uk", "version=1");
+    write("group", "surname-endings.csv", "# Czech", "-, ová", "ý,á");
+    write("unit", "pack.properties", "extends=group", "version=1");
+    write("unit", "surname-endings.remove.csv", "ý,á");
+
+    RulePack group = load("group");
+    assertTrue(group.areSurnameForms("novak", "novakova"));
+    assertTrue(group.areSurnameForms("novakova", "novak"));
+    assertTrue(group.areSurnameForms("novotny", "novotna"));
+    assertTrue(!group.areSurnameForms("novak", "novak"));
+    assertTrue(!group.areSurnameForms("kaova", "ka"));
+    assertTrue(has(group, "Jana Novák", "Jana Nováková", ReasonCode.SURNAME_GENDER_FORM));
+    assertTrue(!has(group, "Jana Novák", "Jan Nováková", ReasonCode.SURNAME_GENDER_FORM));
+
+    RulePack unit = load("unit");
+    assertTrue(unit.areSurnameForms("novak", "novakova"));
+    assertTrue(!unit.areSurnameForms("novotny", "novotna"));
+    assertTrue(!RulePack.classpath("uk").areSurnameForms("novak", "novakova"));
+  }
+
+  @Test
+  void badSurnameEndingsFail() throws IOException {
+    write("one", "pack.properties", "extends=uk");
+    write("one", "surname-endings.csv", "ova");
+    write("digit", "pack.properties", "extends=uk");
+    write("digit", "surname-endings.csv", "-,o2");
+    write("gone", "pack.properties", "extends=uk");
+    write("gone", "surname-endings.remove.csv", "-,ova");
+
+    assertThrows(IllegalArgumentException.class, () -> load("one"));
+    assertThrows(IllegalArgumentException.class, () -> load("digit"));
+    assertThrows(IllegalArgumentException.class, () -> load("gone"));
+  }
+
+  @Test
   void circleAndMissingParentFail() throws IOException {
     write("a", "pack.properties", "extends=b");
     write("b", "pack.properties", "extends=a");

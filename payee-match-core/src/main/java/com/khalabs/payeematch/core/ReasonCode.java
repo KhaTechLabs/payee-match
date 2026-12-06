@@ -63,5 +63,10 @@ public enum ReasonCode {
    * (José García for José García López); reported as a close match when {@link
    * MatchConfig#secondSurnameOmittedIsCloseMatch} is set.
    */
-  SECOND_SURNAME_OMITTED
+  SECOND_SURNAME_OMITTED,
+  /**
+   * The surname was given in its other gendered form, as the rule pack's surname endings define it
+   * (Jana Novák for Jana Nováková, Ona Kazlauskas for Ona Kazlauskienė); reported as a close match.
+   */
+  SURNAME_GENDER_FORM
 }
