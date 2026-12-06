@@ -1,6 +1,7 @@
 # Performance report v1
 
-Library `0.1.0-SNAPSHOT`, rule pack `uk@0.1.0`. Date: 2026-12-16. Follows the first baseline
+Library `0.1.0-SNAPSHOT`, rule packs `uk@0.1.0` and `eu@0.1.0`. Date: 2026-12-16; the EU
+sections and the corrected worst case were added on 2026-12-18. Follows the first baseline
 ([performance-0.1.md](performance-0.1.md)). Each release gets a new version of this report.
 
 ## Read this first
@@ -39,11 +40,75 @@ The p50 column is the sampled mean, which is close to the median here. The bench
 - **p99 under 1 ms for ordinary requests:** met, 15 to 58 µs.
 - **More than 50,000 per second per core:** met, about 153,000 on the mixed workload.
 - **Allocation:** about 60% lower than the first baseline, after the December allocation work.
-- **The worst case:** 32-word names and 8 joint holders take about 3 ms, bounded by the request
-  limits.
+- **The worst case:** about 3 ms for `worstAllowedRequest`, but that benchmark uses one-letter
+  words. With longer words the worst case is about 15 to 22 ms: see
+  [The worst case, corrected](#the-worst-case-corrected).
 
 **Compared with the first baseline:** the mixed workload has the same median (13.7 µs before) and a
 lower p99 (82.7 µs before). The shorter cases are about twice as fast.
+
+### The worst case, corrected
+
+`worstAllowedRequest` fills every limit (32 words a name, 8 joint holders, 8 trading names), but
+its words are single letters. Single letters are cheap: most comparisons finish on the first
+character. The new `worstAllowedLongWords` benchmark fills the same limits with six-letter words
+that nearly match (`abcdef` against `abcdex`), so every word pair runs the full edit-distance
+check.
+
+| Benchmark | p50 | p99 | Allocated per call |
+|---|---|---|---|
+| `worstAllowedRequest` (one-letter words) | 0.8 ms | 3.0 ms | 0.9 MB |
+| `worstAllowedLongWords` (six-letter words) | 14.5 ms | 22.4 ms | 6.9 MB |
+
+These come from a shorter run than the table above (1 fork, 3 warm-up and 5 measured iterations),
+on the same laptop. The cost was there before the EU work: the commit before it shows the same
+figures.
+
+What this means: one core handles about 60 such requests a second. That is a cost-amplification
+risk for a responder open to many requesters, not a correctness problem. Until the scoring gets a
+cheaper path for long names:
+
+- keep a rate limit per requester in front of the responder;
+- lower `MatchLimits` if your scheme allows it. The cost grows with the square of the word count
+  and with the number of joint holders and trading names, so 16 words instead of 32 cuts it by
+  about four.
+
+## EU name matching
+
+One thread, EU rule pack, the EPC preset (`MatchConfig.epcRecommendations()`). Same laptop, shorter
+run: 1 fork, 3 warm-up and 5 measured iterations.
+
+| Benchmark | What it runs | p50 (µs) | p99 (µs) | Allocated per call |
+|---|---|---|---|---|
+| `euMixedWorkload` | 4,000 synthetic pairs from 12 countries | 18 | 92 | 12 KB |
+| `euUmlautSpelling` | `Mette Froevaenget` against `Mette Frøvænget` | 5.9 | 25 | 6.3 KB |
+| `euTransliterated` | `Georgios Papadopoulos` against the Greek spelling | 14.8 | 52 | 7.1 KB |
+| `euLegalFormInLetters` | `Exeter Hall 3` against `Exeter Hall 3 s.r.o.` | 16.5 | 47 | 4.7 KB |
+| `euWorstAllowedRequest` | Every limit filled with words like `åäöåäö` against `aaaeox` | 16,564 | 22,348 | 9.8 MB |
+
+**Against the targets:** ordinary EU checks are well under 1 ms, with p99 at most about 0.1 ms. The
+EU mix costs about three times the UK mix. Its names are harder: more accented letters, which
+take the slower Unicode path, more legal forms, Greek and Cyrillic spellings, and the EPC preset
+checks. The worst case is in line with the UK one above.
+
+**The UK matcher after the EU changes** (same short run, before and after, on the same laptop):
+`exactPersonal` p50 1.8 → 1.9 µs, `mixedWorkload` p50 6.0 → 6.6 µs, `worstAllowedRequest` p50 857
+→ 812 µs. Throughput is within the error bars; allocation per call rose by at most 4%.
+
+### Finding: comparing umlaut spellings could take exponential time (fixed)
+
+The EU work added two letter-by-letter comparisons: a word against its written-out umlaut spelling
+(`Müller` and `Mueller`, `Frøvænget` and `Froevaenget`), and the end of a name against a legal form
+with its umlauts written out (`beschraenkter` for `beschränkter`). The first versions tried every
+way to split the letters and backtracked. A crafted 28-letter word took 21 seconds.
+
+Both now fill one table bounded by the product of the two word lengths, after a cheap check that
+the consonants are the same, which rejects almost every pair at once. Words with no letter that
+has two spellings skip the comparison entirely. The same 28-letter word now takes a few
+milliseconds at most.
+The EU worst-case request went from 74 ms p50, 415 ms p99 and 47 MB per call to the figures in the
+table. `RobustnessTest.longWordsOfUmlautsCostLittle` fails if a 120-letter version takes more than
+2 seconds.
 
 ## The responder: `ResponderEngine.handle`
 
