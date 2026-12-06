@@ -119,6 +119,27 @@ final class NameComparator {
     return true;
   }
 
+  /**
+   * Whether the two personal names differ only in the form of their last word, which the pack knows
+   * as the male and female forms of one surname (Jana Novák for Jana Nováková). Every other word is
+   * the same and in the same place, and there are at least two words. Only the last word counts,
+   * because some endings also tell given names apart (Andreas and Andrea, Martin and Martina).
+   */
+  static boolean isOtherSurnameForm(ParsedName submitted, ParsedName registered, RulePack pack) {
+    List<Token> s = submitted.tokens();
+    List<Token> c = registered.tokens();
+    int last = s.size() - 1;
+    if (last < 1 || s.size() != c.size()) {
+      return false;
+    }
+    for (int i = 0; i < last; i++) {
+      if (!s.get(i).sameFolded(c.get(i))) {
+        return false;
+      }
+    }
+    return pack.areSurnameForms(s.get(last).norm(), c.get(last).norm());
+  }
+
   /** Joins words that a hyphen connected into single words; returns null if there are none. */
   private static ParsedName mergeHyphenated(ParsedName name) {
     boolean any = false;

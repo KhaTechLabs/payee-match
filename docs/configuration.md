@@ -115,7 +115,12 @@ Every rule file of a pack can be added to, and has a matching removal file: `nic
 `abbreviations` and `legal-forms` (`.csv`), and `honorifics`, `noise-words` and `trading-markers`
 (`.txt`), and `joint-words` (`.txt`): words that join the holders of a joint account besides "and"
 and `&`, such as `et` or `und`. Avoid one-letter words, which also join the two surnames of one
-person (`Ortega y Gasset`).
+person (`Ortega y Gasset`). And `surname-endings` (`.csv`): the endings of one surname's male and
+female forms, such as `-,ová` (`-` is no ending) for `Novák` and `Nováková`. When a personal
+name differs from the registered one only in its last word, and the two words share at least three
+letters and differ only in two endings of one line, the result is a `CLOSE_MATCH` with `SURNAME_GENDER_FORM`. A
+removal line repeats a whole line. The UK pack has none; the EU pack covers Czech, Slovak, Polish,
+Lithuanian, Latvian, Greek and Bulgarian surnames.
 
 - **CSV lines** are `canonical,variant,...`. An added line with an existing first word extends that
   group. A removal line such as `robert,bert` drops one variant; `william` alone drops the group.

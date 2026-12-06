@@ -269,6 +269,21 @@ public final class PayeeMatcher {
                 cand.display(),
                 MatchOutcome.CLOSE_MATCH);
       }
+      // Also named when spelling alone already made it close (Ozols and Ozola), to say why.
+      if (personal
+          && scored.outcome() != MatchOutcome.MATCH
+          && ceiling != MatchOutcome.NO_MATCH
+          && NameComparator.isOtherSurnameForm(s, c, pack)) {
+        reasons.remove(ReasonCode.TOKENS_UNMATCHED);
+        reasons.add(ReasonCode.SURNAME_GENDER_FORM);
+        scored =
+            new Scored(
+                Math.max(r.score(), config.closeMatchThreshold()),
+                ceiling,
+                reasons,
+                cand.display(),
+                MatchOutcome.CLOSE_MATCH);
+      }
       if (scored.outcome() != MatchOutcome.NO_MATCH) {
         if (cand.kind() == Kind.JOINT_HOLDER) {
           scored.reasons().add(ReasonCode.JOINT_HOLDER_MATCH);

@@ -29,7 +29,9 @@ import java.util.regex.Pattern;
  * noise-words.txt}, {@code trading-markers.txt}, {@code joint-words.txt} (words joining the holders
  * of a joint account besides "and"; one entry per line), {@code legal-forms.csv}
  * (canonical,variant,...), {@code nicknames.csv} and {@code abbreviations.csv}
- * (canonical,variant,...). Lines starting with {@code #} are comments.
+ * (canonical,variant,...), and {@code surname-endings.csv} (the endings of one surname's male and
+ * female forms, such as {@code -,ova} for Novák and Nováková, where {@code -} is no ending). Lines
+ * starting with {@code #} are comments.
  *
  * <p>A pack may set {@code extends=<id>} in {@code pack.properties} to build on another pack. It
  * then lists only its own entries, plus optional removal files named like {@code
@@ -56,6 +58,7 @@ public final class RulePack {
   private final Pattern tradingMarker;
   private final List<String> jointWords;
   private final Pattern jointPattern;
+  private final List<List<String>> surnameEndings;
 
   private RulePack(
       String id,
@@ -67,7 +70,8 @@ public final class RulePack {
       Map<String, Set<String>> nicknames,
       Map<String, String> abbreviations,
       Pattern tradingMarker,
-      List<String> jointWords) {
+      List<String> jointWords,
+      List<List<String>> surnameEndings) {
     this.id = id;
     this.version = version;
     this.countries = countries;
@@ -78,6 +82,7 @@ public final class RulePack {
     this.abbreviations = abbreviations;
     this.tradingMarker = tradingMarker;
     this.jointWords = jointWords;
+    this.surnameEndings = surnameEndings;
     StringBuilder alt = new StringBuilder("&");
     for (String word : jointWords) {
       alt.append('|').append(Pattern.quote(word));
@@ -98,7 +103,8 @@ public final class RulePack {
         Map.of(),
         Map.of(),
         null,
-        List.of(DEFAULT_JOINT_WORD));
+        List.of(DEFAULT_JOINT_WORD),
+        List.of());
   }
 
   /** Loads a pack from the classpath using the context class loader. */
@@ -150,7 +156,8 @@ public final class RulePack {
         Map.copyOf(overlapping(data.nicknames)),
         Collections.unmodifiableMap(flatten(data.abbreviations, "abbreviation")),
         trading,
-        List.copyOf(data.jointWords));
+        List.copyOf(data.jointWords),
+        List.copyOf(data.surnameEndings));
   }
 
   /** Entries collected across a pack and its parents. Groups map a canonical to its variants. */
@@ -165,6 +172,7 @@ public final class RulePack {
     final Map<String, Set<String>> legalForms = new LinkedHashMap<>();
     final Map<String, Set<String>> nicknames = new LinkedHashMap<>();
     final Map<String, Set<String>> abbreviations = new LinkedHashMap<>();
+    final Set<List<String>> surnameEndings = new LinkedHashSet<>();
   }
 
   private static void read(String id, ClassLoader loader, Data data, Set<String> seen) {
@@ -204,6 +212,38 @@ public final class RulePack {
     mergeGroups(data.legalForms, loader, dir + "legal-forms");
     mergeGroups(data.nicknames, loader, dir + "nicknames");
     mergeGroups(data.abbreviations, loader, dir + "abbreviations");
+    mergeEndings(data.surnameEndings, loader, dir + "surname-endings");
+  }
+
+  /** Applies a surname-endings file and its removals; a removal line repeats a whole line. */
+  private static void mergeEndings(Set<List<String>> groups, ClassLoader loader, String path) {
+    String removals = path + ".remove.csv";
+    for (String line : lines(loader, removals)) {
+      if (!groups.remove(endings(line))) {
+        throw unknownRemoval(removals, line);
+      }
+    }
+    for (String line : lines(loader, path + ".csv")) {
+      groups.add(endings(line));
+    }
+  }
+
+  /** One line of surname endings, folded; {@code -} stands for no ending. */
+  private static List<String> endings(String line) {
+    List<String> out = new ArrayList<>();
+    for (String col : columns(line)) {
+      String ending = col.equals("-") ? "" : TextNormalizer.fold(TextNormalizer.lower(col));
+      if (!col.equals("-") && !ending.chars().allMatch(c -> c >= 'a' && c <= 'z')) {
+        throw new IllegalArgumentException("A surname ending must be letters or '-': " + line);
+      }
+      if (!out.contains(ending)) {
+        out.add(ending);
+      }
+    }
+    if (out.size() < 2) {
+      throw new IllegalArgumentException("Surname endings need at least two forms: " + line);
+    }
+    return List.copyOf(out);
   }
 
   private static void mergeWords(Set<String> words, ClassLoader loader, String path) {
@@ -394,6 +434,37 @@ public final class RulePack {
     for (String group : groupsA) {
       if (groupsB.contains(group)) {
         return true;
+      }
+    }
+    return false;
+  }
+
+  /** Fewest letters a surname keeps once its ending is taken off, for the endings rule. */
+  private static final int MIN_SURNAME_STEM = 3;
+
+  /**
+   * Whether two folded words are forms of one surname under the pack's {@code surname-endings.csv}:
+   * Novák and Nováková, Novotný and Novotná, Kazlauskas and Kazlauskienė. Both share everything but
+   * the ending, and at least three letters.
+   */
+  boolean areSurnameForms(String a, String b) {
+    if (a.equals(b)) {
+      return false;
+    }
+    for (List<String> group : surnameEndings) {
+      for (String ea : group) {
+        int stem = a.length() - ea.length();
+        if (stem < MIN_SURNAME_STEM || !a.endsWith(ea)) {
+          continue;
+        }
+        for (String eb : group) {
+          if (!eb.equals(ea)
+              && b.length() == stem + eb.length()
+              && b.endsWith(eb)
+              && b.regionMatches(0, a, 0, stem)) {
+            return true;
+          }
+        }
       }
     }
     return false;
