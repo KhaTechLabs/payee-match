@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -22,6 +23,83 @@ class PrimitivesTest {
     assertEquals(1, EditDistance.distance("smith", "smyth"));
     assertEquals(3, EditDistance.distance("kitten", "sitting"));
     assertEquals(4, EditDistance.distance("", "abcd"));
+  }
+
+  @Test
+  void boundedEditDistanceAgreesWithTheFullTable() {
+    Random random = new Random(7);
+    for (int run = 0; run < 200_000; run++) {
+      String a = randomWord(random);
+      String b = random.nextInt(4) == 0 ? mutate(a, random) : randomWord(random);
+      int full = fullTable(a, b);
+      for (int limit = 0; limit <= 3; limit++) {
+        assertEquals(
+            Math.min(full, limit + 1),
+            EditDistance.distance(a, b, limit),
+            a + " / " + b + " limit " + limit);
+      }
+    }
+  }
+
+  private static String randomWord(Random random) {
+    StringBuilder sb = new StringBuilder();
+    int length = random.nextInt(9);
+    for (int i = 0; i < length; i++) {
+      sb.append((char) ('a' + random.nextInt(3)));
+    }
+    return sb.toString();
+  }
+
+  private static String mutate(String word, Random random) {
+    StringBuilder sb = new StringBuilder(word);
+    for (int edits = random.nextInt(3) + 1; edits > 0; edits--) {
+      int at = sb.length() == 0 ? 0 : random.nextInt(sb.length());
+      switch (random.nextInt(4)) {
+        case 0 -> sb.insert(at, (char) ('a' + random.nextInt(3)));
+        case 1 -> {
+          if (sb.length() > 0) {
+            sb.deleteCharAt(at);
+          }
+        }
+        case 2 -> {
+          if (sb.length() > 0) {
+            sb.setCharAt(at, (char) ('a' + random.nextInt(3)));
+          }
+        }
+        default -> {
+          if (at + 1 < sb.length()) {
+            char c = sb.charAt(at);
+            sb.setCharAt(at, sb.charAt(at + 1));
+            sb.setCharAt(at + 1, c);
+          }
+        }
+      }
+    }
+    return sb.toString();
+  }
+
+  /** Textbook optimal-string-alignment distance over the whole table, as a reference. */
+  private static int fullTable(String a, String b) {
+    int[][] d = new int[a.length() + 1][b.length() + 1];
+    for (int i = 0; i <= a.length(); i++) {
+      d[i][0] = i;
+    }
+    for (int j = 0; j <= b.length(); j++) {
+      d[0][j] = j;
+    }
+    for (int i = 1; i <= a.length(); i++) {
+      for (int j = 1; j <= b.length(); j++) {
+        int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+        d[i][j] = Math.min(Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1), d[i - 1][j - 1] + cost);
+        if (i > 1
+            && j > 1
+            && a.charAt(i - 1) == b.charAt(j - 2)
+            && a.charAt(i - 2) == b.charAt(j - 1)) {
+          d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return d[a.length()][b.length()];
   }
 
   @Test
