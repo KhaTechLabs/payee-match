@@ -1,6 +1,7 @@
 # Accuracy report v1: EU matching
 
-Rule pack `eu@0.1.0` (which extends `uk`), library `0.1.0-SNAPSHOT`. Date: 2026-12-17.
+Rule pack `eu@0.1.0` (which extends `uk`), library `0.1.0-SNAPSHOT`. Date: 2026-12-17; findings 11
+and 12 and the golden figures updated on 2026-12-18.
 Configuration: `MatchConfig.epcRecommendations()`, which keeps the default thresholds (match 0.92,
 close match 0.78) and adds five policies:
 - a trade name can match;
@@ -30,7 +31,7 @@ same after every fix below.
 | Dataset | Pairs | Names | Labels |
 |---|---|---|---|
 | Synthetic EU, seed 42 | 20,000 | Written by the project for 12 countries; 70% personal, 30% business | From the variation applied, following the EPC recommendations |
-| EU golden | 104 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; 1 marked as a known gap |
+| EU golden | 112 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; no known gaps left |
 | GLEIF, Latin script | 109,899 | 57,059 active entity names, 2,000 per country (fewer where the register has fewer), from the golden copy of 17 December 2026 | Different entities: true by construction. Same entity: from the variation applied |
 | GLEIF, other scripts | 2,230 | Greek, Bulgarian and Cypriot entity names held in Greek or Cyrillic, with the ASCII name from the same record | Real: the same LEI record. Reported, not gated (see finding 6) |
 
@@ -42,19 +43,20 @@ one group, so the right answer is unclear.
 
 ## Results
 
-| Metric | Synthetic EU | EU golden (all 104) | GLEIF | Gate |
+| Metric | Synthetic EU | EU golden (all 112) | GLEIF | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
-| False rejection: same entity returned `NO_MATCH` | 0.35% | 1.14% | 0.16% | < 1.5% |
+| False rejection: same entity returned `NO_MATCH` | 0.35% | 0.00% | 0.16% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.11% | < 1% |
-| False close: different entity returned `CLOSE_MATCH` | 11.60% | 35.71% | 0.39% | reported |
-| Friction: same entity, not a clean `MATCH` | 37.76% | 21.59% | 41.36% | reported |
+| False close: different entity returned `CLOSE_MATCH` | 11.60% | 33.33% | 0.39% | reported |
+| Friction: same entity, not a clean `MATCH` | 37.76% | 26.32% | 41.36% | reported |
 
 Every gate passes:
 - **Synthetic EU:** gated in every build.
-- **Golden:** gated in every build, apart from the known gap. The one golden false rejection is
-  that gap.
+- **Golden:** gated in every build. The last known gap, `Mª José Pérez`, is fixed (finding 11).
+  Golden friction rose from 21.59% because the new cases (abbreviated given names and gendered
+  surnames) are close matches by design.
 - **GLEIF:** gated when a sample is supplied (see [Reproduce](#reproduce)).
 
 How to read some of the figures:
@@ -235,6 +237,41 @@ the UK. Almost all the false close on the synthetic data (11.60%) comes from the
 names, different entities return a close match only 0.39% of the time, mostly because they share
 their first word. Banks that want such pairs to be `NO_MATCH` can set `legalFormMismatch`.
 
+### 11. A given name abbreviated with the ordinal sign was rejected (fixed)
+
+`Mª José Pérez` against `María José Pérez` was `NO_MATCH`. Spanish and Portuguese write María as
+`Mª` or `M.ª`, with the feminine ordinal sign. Unicode compatibility turns the sign into the letter
+a, so `Mª` was read as the word `Ma`, which matches nothing. The engine now reads the sign after a
+letter as the full stop of an abbreviation, so `Mª`, `M.ª` and `Mª.` are the initial M: a
+`CLOSE_MATCH` with `INITIAL_EXPANSION`. After a digit (`1ª`) it is still the letter a. Golden cases
+E036 and E071 are close matches.
+
+### 12. The other gendered form of a surname was rejected (fixed in the EU pack)
+
+In Czech, Slovak, Lithuanian and Latvian, and in Greek and Bulgarian, a woman's surname has its own
+ending: `Nováková` for Novák, `Kazlauskienė` (married) or `Kazlauskaitė` (unmarried) for
+Kazlauskas. A payer who uses the base form (`Jana Novák` for Jana Nováková) got `NO_MATCH` (score
+0.43), because the forms differ by more than two letters. Forms one letter apart (`Kowalski` and
+`Kowalska`, `Ivanov` and `Ivanova`) were already close matches by spelling.
+
+A new rule-pack file, `surname-endings.csv`, lists the endings of each surname's forms (`-,ová`,
+`ý,á`, `as,ienė,aitė,ė`, `os,ou` and others). When a personal name differs from the registered one
+only in its last word, and the two words differ only in two endings of one line after at least
+three shared letters, the result is a `CLOSE_MATCH` with `SURNAME_GENDER_FORM`. The UK pack has no
+such file, so UK answers are unchanged.
+
+The rule is kept narrow on purpose:
+- **Every other word must be the same.** `Jan Novák` against `Jana Nováková` is still `NO_MATCH`:
+  that is probably a husband and wife (golden case E073).
+- **Only the last word.** Some endings also tell given names apart (`Andreas` and `Andrea`,
+  `Martin` and `Martina`), so they are not read anywhere else. Such given names one letter apart are
+  close matches by spelling, as before: the payer is shown the name held.
+- **Personal names only.**
+
+Hungarian names written surname first (`Kovács János` for János Kovács) were already close matches
+with `WORD_ORDER_DIFFERENT`, which is what the EPC recommendations ask for. Golden cases E072 to
+E078 cover these.
+
 ## Changes to the test data during this run
 
 The first GLEIF run also found mistakes in how the project made its own variations, which inflated
@@ -254,12 +291,8 @@ transliteration pairs, which are now reported apart.
 
 ## Known gaps in the golden set
 
-`José García` against `José García López` (E033) was a known gap and is now `CLOSE_MATCH`
-(finding 7).
-
-| Case | Expected | Today |
-|---|---|---|
-| `Mª José Pérez` against `María José Pérez` (abbreviated given name) | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
+None. `José García` against `José García López` (E033) and `Mª José Pérez` against `María José
+Pérez` (E036) were known gaps and are now close matches (findings 7 and 11).
 
 ## What is not covered
 
