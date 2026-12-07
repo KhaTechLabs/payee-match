@@ -54,6 +54,18 @@ class EuropeanNamesTest {
   }
 
   @Test
+  void givenNameAbbreviatedWithTheOrdinalSignReadsAsAnInitial() {
+    for (String typed : List.of("Mª José Pérez", "M.ª José Pérez", "Mª. José Pérez")) {
+      MatchResult r = person(EPC, typed, "María José Pérez");
+      assertEquals(MatchOutcome.CLOSE_MATCH, r.outcome(), typed + ": " + r);
+      assertTrue(r.reasonCodes().contains(ReasonCode.INITIAL_EXPANSION), typed + ": " + r);
+    }
+    // After a digit the sign stays the letter a, as Unicode compatibility reads it.
+    assertEquals(
+        List.of("1a", "Planta"), TextNormalizer.tokenize(TextNormalizer.nfkc("1ª Planta")));
+  }
+
+  @Test
   void spanishSecondSurnameLeftOutIsACloseMatchUnderTheEpcPreset() {
     MatchResult r = person(EPC, "José García", "José García López");
     assertEquals(MatchOutcome.CLOSE_MATCH, r.outcome(), r.toString());

@@ -18,7 +18,34 @@ final class TextNormalizer {
     if (isAscii(s)) {
       return s;
     }
-    return Normalizer.normalize(s, Normalizer.Form.NFKC);
+    return Normalizer.normalize(abbreviationMarks(s), Normalizer.Form.NFKC);
+  }
+
+  private static final char FEMININE_ORDINAL = 'ª';
+
+  /**
+   * Treats the feminine ordinal sign after a letter as the full stop of an abbreviation, as in the
+   * Spanish and Portuguese Mª and M.ª for María: Mª becomes M. and M.ª becomes M., so the word
+   * reads as an initial. Left alone after a digit (1ª), where Unicode compatibility makes it the
+   * letter a.
+   */
+  private static String abbreviationMarks(String s) {
+    if (s.indexOf(FEMININE_ORDINAL) < 0) {
+      return s;
+    }
+    StringBuilder sb = new StringBuilder(s.length());
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      char before = i > 0 ? s.charAt(i - 1) : ' ';
+      if (c != FEMININE_ORDINAL) {
+        sb.append(c);
+      } else if (Character.isLetter(before) && before != FEMININE_ORDINAL) {
+        sb.append('.');
+      } else if (before != '.') {
+        sb.append(c);
+      }
+    }
+    return sb.toString();
   }
 
   static String lower(String s) {
