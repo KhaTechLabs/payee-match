@@ -41,6 +41,11 @@ final class NameComparator {
   private static final TokenMatch EDIT1 = new TokenMatch(Kind.EDIT1, 0.85);
   private static final TokenMatch EDIT2 = new TokenMatch(Kind.EDIT2, 0.75);
   private static final TokenMatch SIMILAR = new TokenMatch(Kind.SIMILAR, 0.70);
+  // Shortest longer word for which one edit, two edits or a similar spelling count as a close
+  // match.
+  private static final int EDIT1_MIN_LENGTH = 4;
+  private static final int EDIT2_MIN_LENGTH = 8;
+  private static final int SIMILAR_MIN_LENGTH = 6;
   private static final double SIMILAR_MIN_JW = 0.94;
   // Jaro-Winkler >= 0.94 needs Jaro >= 0.9, which needs shorter/longer length >= 0.7.
   private static final int SIMILAR_LENGTH_RATIO_PERCENT = 70;
@@ -502,15 +507,20 @@ final class NameComparator {
       }
     }
     int longest = Math.max(x.length(), y.length());
-    int distance = EditDistance.distance(x, y, 2);
-    if (distance == 1 && longest >= 4) {
+    if (longest < EDIT1_MIN_LENGTH) {
+      return NO_MATCH;
+    }
+    // A distance of 2 counts only for long words, so shorter ones need only know whether it is 1.
+    int limit = longest >= EDIT2_MIN_LENGTH ? 2 : 1;
+    int distance = EditDistance.distance(x, y, limit);
+    if (distance == 1) {
       return EDIT1;
     }
-    if (distance == 2 && longest >= 8) {
+    if (distance == 2 && limit == 2) {
       return EDIT2;
     }
     int shortest = Math.min(x.length(), y.length());
-    if (longest >= 6
+    if (longest >= SIMILAR_MIN_LENGTH
         && shortest * 100 >= longest * SIMILAR_LENGTH_RATIO_PERCENT
         && JaroWinkler.similarity(x, y) >= SIMILAR_MIN_JW) {
       return SIMILAR;
@@ -559,37 +569,44 @@ final class NameComparator {
     }
   }
 
-  /** Dynamic programme over submitted index and a bitmask of used registered words. */
+  /**
+   * Dynamic programme over submitted index and a bitmask of used registered words, filled from the
+   * last submitted word back. Row i only ever sees masks with at most i words used, so the others
+   * are skipped.
+   */
   private static final class ExactSolver {
     private final double[] gain;
     private final int n;
     private final int m;
-    private final double[] memo;
+    private final double[] table;
 
     ExactSolver(double[] gain, int n, int m) {
       this.gain = gain;
       this.n = n;
       this.m = m;
-      this.memo = new double[(n + 1) << m];
-      Arrays.fill(memo, Double.NaN);
+      int size = 1 << m;
+      this.table = new double[(n + 1) * size];
+      for (int i = n - 1; i >= 0; i--) {
+        int row = i * size;
+        int next = row + size;
+        for (int mask = 0; mask < size; mask++) {
+          if (Integer.bitCount(mask) > i) {
+            continue;
+          }
+          double best = table[next + mask];
+          for (int j = 0; j < m; j++) {
+            double g = gain[i * m + j];
+            if (g > 0 && (mask & (1 << j)) == 0) {
+              best = Math.max(best, g + table[next + (mask | (1 << j))]);
+            }
+          }
+          table[row + mask] = best;
+        }
+      }
     }
 
     double best(int i, int mask) {
-      if (i == n) {
-        return 0.0;
-      }
-      int key = (i << m) | mask;
-      if (!Double.isNaN(memo[key])) {
-        return memo[key];
-      }
-      double best = best(i + 1, mask);
-      for (int j = 0; j < m; j++) {
-        if ((mask & (1 << j)) == 0 && gain[i * m + j] > 0) {
-          best = Math.max(best, gain[i * m + j] + best(i + 1, mask | (1 << j)));
-        }
-      }
-      memo[key] = best;
-      return best;
+      return table[(i << m) + mask];
     }
 
     void solve(int[] result) {
