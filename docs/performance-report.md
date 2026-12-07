@@ -65,8 +65,31 @@ on the same laptop. The cost was there before the EU work: the commit before it 
 figures.
 
 What this means: one core handles about 60 such requests a second. That is a cost-amplification
-risk for a responder open to many requesters, not a correctness problem. Until the scoring gets a
-cheaper path for long names:
+risk for a responder open to many requesters, not a correctness problem.
+
+**Made cheaper on 2026-12-18, with the same answers.** The edit distance now leaves out the letters
+both words start and end with, fills only the cells near the diagonal that can still give a
+distance within the limit, and allocates one array instead of three. Words shorter than eight
+letters only need to know whether the distance is 1. The exact word-alignment search, used when
+the registered name has at most 10 words, fills a flat table instead of recursing. A property test
+checks the edit distance against the full table on 200,000 random pairs, and the UK answer snapshot
+and every golden and accuracy figure are unchanged.
+
+Measured back to back with the previous code, the best of seven runs each, on the same laptop while
+it was busy with other work (so the absolute figures are higher than above):
+
+| Request at the limits | Before | After |
+|---|---|---|
+| 32 six-letter words, each one edit from the held word | 20 to 29 ms | 7.4 to 7.9 ms |
+| 32 six-letter words, typed words all different | 31 ms | 18 ms |
+| 10 eight-letter words (exact alignment search) | 25 to 32 ms | 14 to 15 ms |
+| 32 one-letter words (`worstAllowedRequest`) | 9.5 to 9.8 ms | 5.2 to 5.3 ms |
+| 32 words of letters with two spellings (EU) | 48 to 56 ms | 33 to 34 ms |
+| `John Smith` against `John Smith` | 4 µs | 4 µs |
+
+On a quiet machine that should put the worst case at roughly 5 to 10 ms; it has not been
+re-measured there. Until the scoring gets a cheaper path for
+long names:
 
 - keep a rate limit per requester in front of the responder;
 - lower `MatchLimits` if your scheme allows it. The cost grows with the square of the word count
