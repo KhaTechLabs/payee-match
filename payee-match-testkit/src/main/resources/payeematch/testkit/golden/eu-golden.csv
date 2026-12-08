@@ -34,7 +34,7 @@ E032,Jose Garcia Lopez,José García López,PERSONAL,ES,MATCH_REQUIRED,diacritic
 E033,José García,José García López,PERSONAL,ES,MATCH_OR_CLOSE,second-surname-dropped,ES,golden
 E034,Paco García,Francisco García,PERSONAL,ES,MATCH_OR_CLOSE,nickname,ES,golden
 E035,José Ortega y Gasset,José Ortega y Gasset,PERSONAL,ES,MATCH_REQUIRED,exact,ES,golden
-E036,Mª José Pérez,María José Pérez,PERSONAL,ES,MATCH_OR_CLOSE,gap-abbreviated-given-name,ES,golden
+E036,Mª José Pérez,María José Pérez,PERSONAL,ES,MATCH_OR_CLOSE,abbreviated-given-name,ES,golden
 E037,João Silva,João Silva,PERSONAL,PT,MATCH_REQUIRED,exact,PT,golden
 E038,Joao Silva,João Silva,PERSONAL,PT,MATCH_REQUIRED,diacritics,PT,golden
 E039,Giuseppe Rossi,Giuseppe Rossi,PERSONAL,IT,MATCH_REQUIRED,exact,IT,golden
@@ -69,6 +69,14 @@ E067,Soren Kierkegaard,Søren Kierkegaard,PERSONAL,DK,MATCH_REQUIRED,diacritics,
 E068,Kari Saether,Kari Sæther,PERSONAL,NO,MATCH_REQUIRED,umlaut-two-letters,NO,golden
 E069,Mika Virtanen,Mikko Virtanen,PERSONAL,FI,NEVER_MATCH,distinct-given-name,FI,golden
 E070,Sean O Briain,Seán Ó Briain,PERSONAL,IE,MATCH_REQUIRED,diacritics,IE,golden
+E071,M.ª Luisa Fernández,María Luisa Fernández,PERSONAL,ES,MATCH_OR_CLOSE,abbreviated-given-name,ES,golden
+E072,Jana Novák,Jana Nováková,PERSONAL,CZ,MATCH_OR_CLOSE,surname-gender-form,CZ,golden
+E073,Jan Novák,Jana Nováková,PERSONAL,CZ,NEVER_MATCH,spouse-or-relative,CZ,golden
+E074,Zuzana Horváth,Zuzana Horváthová,PERSONAL,SK,MATCH_OR_CLOSE,surname-gender-form,SK,golden
+E075,Ona Kazlauskas,Ona Kazlauskienė,PERSONAL,LT,MATCH_OR_CLOSE,surname-gender-form,LT,golden
+E076,Rūta Petraitytė,Rūta Petraitienė,PERSONAL,LT,MATCH_OR_CLOSE,surname-gender-form,LT,golden
+E077,Kovács János,János Kovács,PERSONAL,HU,MATCH_OR_CLOSE,surname-first,HU,golden
+E078,Nagy Éva,Nagy Éva,PERSONAL,HU,MATCH_REQUIRED,exact,HU,golden
 B001,Müller GmbH,Müller GmbH,BUSINESS,DE,MATCH_REQUIRED,exact,BUSINESS,golden
 B002,Mueller GmbH,Müller GmbH,BUSINESS,DE,MATCH_REQUIRED,umlaut-two-letters,BUSINESS,golden
 B003,Müller,Müller GmbH,BUSINESS,DE,MATCH_REQUIRED,legal-form-dropped,BUSINESS,golden
