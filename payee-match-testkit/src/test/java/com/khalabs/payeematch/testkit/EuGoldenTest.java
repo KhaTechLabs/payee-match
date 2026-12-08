@@ -1,6 +1,5 @@
 package com.khalabs.payeematch.testkit;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.khalabs.payeematch.core.MatchConfig;
@@ -62,10 +61,12 @@ class EuGoldenTest {
     AccuracyReport report = AccuracyRunner.run(MATCHER, golden, null);
     Files.writeString(
         OUT.resolve("golden-eu.md"),
-        report.toMarkdown(true) + "\n## Known gaps\n\n" + String.join("\n", gaps.values()) + "\n",
+        report.toMarkdown(true)
+            + "\n## Known gaps\n\n"
+            + (gaps.isEmpty() ? "None." : String.join("\n", gaps.values()))
+            + "\n",
         StandardCharsets.UTF_8);
     assertTrue(failures.isEmpty(), "Golden cases not met:\n" + String.join("\n", failures));
-    assertFalse(gaps.isEmpty(), "the golden set keeps its known gaps visible");
   }
 
   @Test
