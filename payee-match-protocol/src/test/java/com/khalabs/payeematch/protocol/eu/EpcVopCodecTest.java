@@ -228,6 +228,30 @@ class EpcVopCodecTest {
   }
 
   @Test
+  void onlyTheElevenCharacterBicIsAcceptedOnTheWire() {
+    // Rulebook AT-C002 and AT-D002 and the API specification's BICFI pattern: eleven characters.
+    VopWire.Request ok = nameRequest();
+    assertFormatError(
+        "/partyAgent/financialInstitutionId/bicfi",
+        new VopWire.Request(
+            ok.party(), ok.partyAccount(), agent("ABCDBEBB"), ok.requestingAgent(), null));
+    assertFormatError(
+        "/requestingAgent/financialInstitutionId/bicfi",
+        new VopWire.Request(
+            ok.party(), ok.partyAccount(), ok.partyAgent(), agent("ABCDBEB0"), null));
+  }
+
+  @Test
+  void writesEightCharacterBicsAsElevenCharacters() {
+    VopCheck check =
+        VopCheck.ofName(
+            Iban.parse(IBAN), "Dupont Jean", Bic.parse("ABCDBEBB"), Bic.parse("ABCDBEB0"));
+    VopWire.Request wire = EpcVopCodec.encodeRequest(check);
+    assertEquals("ABCDBEBBXXX", wire.partyAgent().financialInstitutionId().bicfi());
+    assertEquals("ABCDBEB0XXX", wire.requestingAgent().financialInstitutionId().bicfi());
+  }
+
+  @Test
   void writesAndReadsResponses() {
     VopWire.Response close = EpcVopCodec.encodeResponse(VopAnswer.closeMatch("Dupond Jean"));
     assertEquals(new VopWire.Response("CMTC", null, "Dupond Jean"), close);

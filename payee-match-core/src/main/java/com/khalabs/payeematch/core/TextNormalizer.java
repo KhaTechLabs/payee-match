@@ -90,8 +90,9 @@ final class TextNormalizer {
 
   /**
    * The word with umlauts and similar letters written out as two letters, folded: ä, ö and ü as ae,
-   * oe and ue, ø as oe, å as aa, and æ as a (whose folded form is already ae). These are the
-   * equivalences of the EPC matching recommendations. Returns null when the word has none.
+   * oe and ue, ø as oe, å as aa, and æ as a (whose folded form is already ae). Version 1 of the EPC
+   * matching recommendations listed these equivalences; version 2.0 leaves them to the responder,
+   * and this engine accepts them. Returns null when the word has none.
    */
   static String expand(String lowerWord) {
     if (isAscii(lowerWord)) {
@@ -589,6 +590,7 @@ final class TextNormalizer {
       case 0x0142 -> "l"; // l-stroke
       case 0x0131 -> "i"; // dotless i
       case 0x0127 -> "h"; // h-stroke
+      case 0x0167 -> "t"; // t-stroke (Sami)
       default -> null;
     };
   }

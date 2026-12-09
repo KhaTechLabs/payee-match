@@ -302,8 +302,9 @@ Pérez` (E036) were known gaps and are now close matches (findings 7 and 11).
   has them. See recipe C in the [testkit README](../payee-match-testkit/README.md).
 - **Same-entity labels.** On entity names these still come from variations the project chose, apart
   from the transliteration pairs.
-- **The EPC recommendations v2.0.** The labels follow EPC288-23 as available to the project; check
-  them against the current version of the recommendations before relying on them.
+- **The EPC recommendations v2.0.** The labels were checked against the text of EPC288-23 v2.0
+  (November 2026; its footer still reads DRAFT). The umlaut labels are a project choice: v2.0 has no
+  list of letter equivalences and leaves the conversion to the responder.
 
 ## Reproduce
 

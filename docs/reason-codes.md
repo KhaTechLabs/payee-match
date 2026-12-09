@@ -35,7 +35,7 @@ decides.
 |---|---|---|---|
 | `EXACT_NORMALIZED` | none | The names are identical after case, spacing and punctuation normalisation **and nothing else applies**. Present only when no other code is. | `  JOHN   SMITH ` vs `John Smith` |
 | `TITLE_STRIPPED` | none | A leading honorific (Mr, Dr, Prof...) was ignored on either side. Personal accounts only. | `Dr. Jane Doe` vs `Jane Doe` |
-| `DIACRITIC_FOLDED` | none | Matched words differ only in accents or letter variants such as the Polish l-stroke, or one side writes an umlaut as two letters (ä, ö, ü as ae, oe, ue; ø as oe; å as aa; æ as a), as the EPC matching recommendations allow. | `Łukasz` vs `Lukasz`, `Müller` vs `Mueller` |
+| `DIACRITIC_FOLDED` | none | Matched words differ only in accents or letter variants such as the Polish l-stroke, or one side writes an umlaut as two letters (ä, ö, ü as ae, oe, ue; ø as oe; å as aa; æ as a), which this engine accepts (EPC288-23 v2.0 leaves such conversions to the responder). | `Łukasz` vs `Lukasz`, `Müller` vs `Mueller` |
 | `SUFFIX_NORMALIZED` | none | A legal form (Ltd, PLC...) is on one name only, or both carry the same form spelled differently. Business names. | `Acme Ltd` vs `ACME LIMITED` |
 | `LEGAL_FORM_MISMATCH` | `CLOSE_MATCH` by default; set with `MatchConfig.withLegalFormMismatch` | Both names carry a legal form and the forms differ. | `Acme Ltd` vs `Acme PLC` |
 | `ABBREVIATION_EXPANDED` | none | A business abbreviation from the rule pack was treated as equal to its full word. | `Acme Tech` vs `Acme Technologies` |

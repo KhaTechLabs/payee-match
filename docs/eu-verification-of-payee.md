@@ -8,8 +8,14 @@ match to a VOP answer. The EU rule pack, `payee-match-rules-eu`, supplies the na
 Unlike the UK scheme, the EPC publishes its API specification. The code follows the *Verification
 Of Payee Inter-PSP API Specifications* (EPC103-24 v1.1.1, effective 20 September 2026), the
 *Verification Of Payee Scheme Rulebook* (EPC218-23) and the *EPC Recommendations for the Matching
-Processes under the VOP Scheme Rulebook* (EPC288-23). Check them against the versions in force for
-you.
+Processes under the VOP Scheme Rulebook* (EPC288-23, version 2.0). Check them against the versions
+in force for you.
+
+Under v2.0, requests and responses carry only the limited Latin character set unless the two PSPs
+have a contract that says otherwise, and a message outside it without such a contract is rejected.
+The responder converts the name it holds to limited Latin before comparing. This library folds
+accents and accepts two-letter spellings (`Mueller` for `Müller`) on any UTF-8 name, and a close
+match returns the held name in basic Latin.
 
 ```xml
 <dependency>
@@ -52,6 +58,10 @@ JsonMapper json =
 
 Timestamps are ISO 8601 with a time zone and milliseconds without trailing zeros:
 `2025-07-10T14:36:25.46Z`, not `.460Z`. `VopTimestamp` writes and checks them.
+
+BICs of the two PSPs are exactly eleven characters on the wire (Rulebook AT-C002 and AT-D002). A
+request with an eight-character BIC gets a 400 `FORMAT_ERROR`. You may give the library an
+eight-character BIC; it writes it with the branch code `XXX`.
 
 ## Answering a request (responder)
 
@@ -138,8 +148,10 @@ For each check the client:
    from an IBAN-to-BIC table you hold, such as a national bank-code register.
    `IbanBicResolver.byPrefix` reads one keyed by country and bank code, the longest key winning;
 2. reads the PSP's endpoint from your `EpcDirectory`, and for an identification code, checks that
-   the PSP lists the code's scheme. `gateway(uri)` sends every request to a routing and
-   verification mechanism (RVM) instead;
+   the PSP lists the code's scheme. The endpoint is the full address as the EPC Directory Service
+   stores it, path included (for example `https://vop.example.com/vop/v1/payee-verifications`),
+   and is used as it is; the client adds nothing to it. `gateway(uri)` sends every request to a
+   routing and verification mechanism (RVM) instead, with its full address likewise;
 3. sends the request with an `X-Request-ID` and a fresh `X-Request-Timestamp`, retrying connection
    failures, timeouts, 429 and 5xx answers within the deadline (5 seconds by default, the
    scheme's limit) with the same request id. After several failures in a row a PSP is not called

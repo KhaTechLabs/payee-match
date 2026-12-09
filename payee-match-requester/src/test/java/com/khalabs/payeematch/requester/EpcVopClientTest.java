@@ -59,7 +59,7 @@ class EpcVopClientTest {
                 new VopParticipant(
                     PAYEE_PSP,
                     Set.of("PSDDE-BAFIN-100005"),
-                    Optional.of(responder.base()),
+                    Optional.of(responder.endpoint()),
                     Set.of("LEI")),
                 new VopParticipant(
                     NO_ENDPOINT, Set.of("PSDNL-DNB-1"), Optional.empty(), Set.of())));
@@ -119,7 +119,9 @@ class EpcVopClientTest {
     assertEquals(NAME, body.at("/party/name").asString());
     assertEquals(PERSON.value(), body.at("/partyAccount/iban").asString());
     assertEquals("COBADEFFXXX", body.at("/partyAgent/financialInstitutionId/bicfi").asString());
-    assertEquals("BNPAFRPP", body.at("/requestingAgent/financialInstitutionId/bicfi").asString());
+    // The client was given the eight-character BIC; the wire carries the eleven-character form.
+    assertEquals(
+        "BNPAFRPPXXX", body.at("/requestingAgent/financialInstitutionId/bicfi").asString());
     assertEquals("Sub 42", body.at("/unstructuredRemittanceInformation/0").asString());
     assertFalse(body.at("/party").has("identification"));
   }
@@ -351,6 +353,28 @@ class EpcVopClientTest {
     EuVerificationResult r = client.verifyAsync(EuPayeeCheck.name(PERSON, NAME)).join();
 
     assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
+  }
+
+  @Test
+  void theDirectoryAddressIsUsedAsStoredWithoutAddingAPath() {
+    // EDS stores the full endpoint address; the path is not always /vop/v1/payee-verifications.
+    StaticEpcDirectory prefixed =
+        StaticEpcDirectory.of(
+            List.of(
+                new VopParticipant(
+                    PAYEE_PSP,
+                    Set.of("PSDDE-BAFIN-100005"),
+                    Optional.of(responder.prefixedEndpoint()),
+                    Set.of("LEI"))));
+    EpcVopClient other =
+        EpcVopClient.builder(HTTP, prefixed, US)
+            .bicResolver(IbanBicResolver.byPrefix(Map.of("DE37040044", PAYEE_PSP)))
+            .build();
+
+    EuVerificationResult r = other.verify(EuPayeeCheck.name(PERSON, NAME));
+
+    assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
+    assertEquals(1, responder.received.size());
   }
 
   @Test

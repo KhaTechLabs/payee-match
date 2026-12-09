@@ -262,13 +262,15 @@ public final class EpcVopCodec {
         required(a.financialInstitutionId(), pointer + "/financialInstitutionId");
     String at = pointer + "/financialInstitutionId/bicfi";
     String bicfi = required(fi.bicfi(), at);
+    // The Rulebook (AT-C002, AT-D002) and the API specification (BICFI pattern) allow only the
+    // eleven-character form on the wire.
     return Bic.tryParse(bicfi)
-        .filter(b -> b.value().equals(bicfi))
-        .orElseThrow(() -> format("Invalid BIC", at));
+        .filter(b -> b.value().length() == 11 && b.value().equals(bicfi))
+        .orElseThrow(() -> format("Invalid BIC: eleven upper-case characters are required", at));
   }
 
   private static VopWire.Agent agent(Bic bic) {
-    return new VopWire.Agent(new VopWire.FinancialInstitutionId(bic.value()));
+    return new VopWire.Agent(new VopWire.FinancialInstitutionId(bic.bic11()));
   }
 
   private static void text(String value, int max, String pointer) {
