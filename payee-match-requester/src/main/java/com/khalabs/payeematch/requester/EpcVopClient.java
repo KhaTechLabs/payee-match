@@ -211,8 +211,8 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       return fail(VerificationFailure.NOT_IN_DIRECTORY, bic, requestId, 0, start);
     }
     VopParticipant participant = found.get();
-    Optional<URI> base = gateway.isPresent() ? gateway : participant.endpoint();
-    if (base.isEmpty()) {
+    Optional<URI> target = gateway.isPresent() ? gateway : participant.endpoint();
+    if (target.isEmpty()) {
       return fail(VerificationFailure.NOT_IN_DIRECTORY, bic, requestId, 0, start);
     }
     if (check.identifier().isPresent() && !supports(participant, check.identifier().get())) {
@@ -230,7 +230,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
             ownBic,
             check.accountInformation());
     byte[] body = MAPPER.writeValueAsBytes(EpcVopCodec.encodeRequest(first));
-    URI uri = endpoint(base.get());
+    URI uri = target.get();
     CircuitBreaker breaker =
         breakers.computeIfAbsent(
             participant.bic().bic11(),
@@ -281,14 +281,6 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
 
   private static boolean supports(VopParticipant participant, PartyIdentifier identifier) {
     return participant.identificationSchemes().contains(identifier.scheme());
-  }
-
-  private static URI endpoint(URI base) {
-    String s = base.toString();
-    while (s.endsWith("/")) {
-      s = s.substring(0, s.length() - 1);
-    }
-    return URI.create(s + VopWire.PATH);
   }
 
   private EuVerificationResult fail(
@@ -533,9 +525,11 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     }
 
     /**
-     * Sends every request to this base URI instead of the payee's PSP's endpoint, for example to a
-     * routing and verification mechanism (RVM) that forwards it. The payee's PSP must still be in
-     * the directory. Default none.
+     * Sends every request to this address instead of the payee's PSP's endpoint, for example to a
+     * routing and verification mechanism (RVM) that forwards it. Like an endpoint in the EPC
+     * Directory Service, it is the full address of the API, path included (for example {@code
+     * https://rvm.example/vop/v1/payee-verifications}), and is used as given. The payee's PSP must
+     * still be in the directory. Default none.
      */
     public Builder gateway(URI value) {
       if (value != null && !"https".equalsIgnoreCase(value.getScheme())) {

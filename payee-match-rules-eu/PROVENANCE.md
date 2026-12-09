@@ -13,8 +13,11 @@ commercial product or restricted payment scheme material, and they have not been
 checked against an authoritative reference such as the ISO 20275 Entity Legal Forms list.
 
 The equivalences of letters with umlauts and their two-letter spellings (ä and ae, ø and oe, å and
-aa) follow the public *EPC Recommendations for the Matching Processes under the VOP Scheme
-Rulebook* (EPC288-23). They are built into the engine, not stored in this pack.
+aa) are a project choice, built into the engine and not stored in this pack. Version 1 of the EPC
+recommendations listed them; version 2.0 of *EPC Recommendations for the Matching Processes under
+the VOP Scheme Rulebook* (EPC288-23) does not. It tells the responder to convert its stored name to
+the limited Latin character set (EPC217-08) before comparing, so the responder decides how
+`Mueller` and `Müller` compare.
 
 | File | Contents | Source | Licence | Added |
 |---|---|---|---|---|

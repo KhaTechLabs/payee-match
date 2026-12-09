@@ -42,7 +42,8 @@ public record EuSchemeProperties(
    *
    * @param bic its BIC
    * @param authorisations the PSD2 identifiers of its certificates, for PSPs that send checks
-   * @param endpoint the base URI of its VoP API, for PSPs that answer checks
+   * @param endpoint the full address of its VoP API, path included, as the EPC Directory Service
+   *     lists it, for PSPs that answer checks
    * @param identificationSchemes the identification codes it checks besides names, such as LEI
    */
   public record Psp(

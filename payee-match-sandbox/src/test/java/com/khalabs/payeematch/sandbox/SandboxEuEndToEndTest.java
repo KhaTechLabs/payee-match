@@ -220,7 +220,7 @@ class SandboxEuEndToEndTest {
                 new VopParticipant(
                     SandboxEuScenarios.BIC,
                     Set.of(),
-                    Optional.of(sandbox.baseUri()),
+                    Optional.of(sandbox.euCheckUri()),
                     Set.of("LEI"))));
     try (EpcVopClient client =
         EpcVopClient.builder(sandbox.httpClient(), withStranger, stranger)

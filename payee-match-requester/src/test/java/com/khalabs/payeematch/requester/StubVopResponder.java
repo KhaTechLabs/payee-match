@@ -84,8 +84,7 @@ final class StubVopResponder implements AutoCloseable {
   StubVopResponder() throws IOException {
     server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     server.setExecutor(threads);
-    server.createContext(
-        VopWire.PATH,
+    com.sun.net.httpserver.HttpHandler handler =
         exchange -> {
           try (exchange) {
             byte[] body = exchange.getRequestBody().readAllBytes();
@@ -93,13 +92,23 @@ final class StubVopResponder implements AutoCloseable {
             Behaviour b = queued.poll();
             (b == null ? (Behaviour) StubVopResponder::answer : b).handle(exchange, body);
           }
-        });
+        };
+    server.createContext(VopWire.PATH, handler);
+    server.createContext(PREFIXED_PATH, handler);
     server.start();
   }
 
-  /** The base URI, as listed in the directory. */
-  URI base() {
-    return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
+  /** A second path the stub answers on, to show that the directory's address is used as given. */
+  static final String PREFIXED_PATH = "/api" + VopWire.PATH;
+
+  /** The same endpoint under {@link #PREFIXED_PATH}. */
+  URI prefixedEndpoint() {
+    return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + PREFIXED_PATH);
+  }
+
+  /** The full endpoint address, path included, as the EPC Directory Service lists it. */
+  URI endpoint() {
+    return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + VopWire.PATH);
   }
 
   /** Handles the next request with {@code b} instead of answering. */

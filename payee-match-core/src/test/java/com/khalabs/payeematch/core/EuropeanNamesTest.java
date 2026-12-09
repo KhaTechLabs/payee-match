@@ -54,6 +54,16 @@ class EuropeanNamesTest {
   }
 
   @Test
+  void theSamiLetterTWithStrokeIsReadAsT() {
+    // EPC217-08 conversion table: U+0166 and U+0167 convert to T and t. The letter was once
+    // dropped.
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Mika Tt", "Mika Ŧt");
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Mika Ŧt", "Mika Tt");
+    assertOutcome(MatchOutcome.MATCH, ReasonCode.DIACRITIC_FOLDED, "Mika Tott", "Mika Toŧt");
+    assertEquals("Mika Tt", LatinText.toLatin("Mika Ŧt"));
+  }
+
+  @Test
   void givenNameAbbreviatedWithTheOrdinalSignReadsAsAnInitial() {
     for (String typed : List.of("Mª José Pérez", "M.ª José Pérez", "Mª. José Pérez")) {
       MatchResult r = person(EPC, typed, "María José Pérez");

@@ -55,7 +55,7 @@ demo:
       DE00000002: DEMODEF0XXX
     directory:
       - bic: SBOXDEF0XXX
-        endpoint: ${demo.sandbox-url}
+        endpoint: ${demo.sandbox-url}/vop/v1/payee-verifications
         identification-schemes: [LEI, TXID]
       - bic: SBRQDEF0XXX
         authorisations: [PSDXX-SBX-REQUESTER]

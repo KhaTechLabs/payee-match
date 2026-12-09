@@ -441,7 +441,8 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   public EpcDirectory euDirectory() {
     List<VopParticipant> list = new ArrayList<>();
     list.add(
-        new VopParticipant(SandboxEuScenarios.BIC, Set.of(), Optional.of(baseUri()), EU_SCHEMES));
+        new VopParticipant(
+            SandboxEuScenarios.BIC, Set.of(), Optional.of(euCheckUri()), EU_SCHEMES));
     euRequesters.forEach(
         (bic, authorisation) ->
             list.add(new VopParticipant(bic, Set.of(authorisation), Optional.empty(), Set.of())));
