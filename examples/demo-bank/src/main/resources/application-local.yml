@@ -10,6 +10,8 @@ payeematch:
   responder:
     signing:
       enabled: false                    # local only, so curl can call the responder; production signs
+    eu:
+      require-qwac: false               # the sandbox certificate is not a qualified one
 
 demo:
   # Folder the sandbox writes its certificates and keys to (its --out option).
@@ -41,3 +43,21 @@ demo:
         token-uri: ${demo.sandbox-url}/token
         first-sort-code: "112200"
         last-sort-code: "112299"
+
+  # EU Verification of Payee. The sandbox is the only other PSP: it holds the IBANs on bank code
+  # 00000001 (BIC SBOXDEF0XXX). Its requester certificate (client.crt) carries the PSD2 identifier
+  # PSDXX-SBX-REQUESTER and the sandbox only accepts checks from BIC SBRQDEF0XXX, so locally Demo
+  # Bank sends its checks under that identity, and accepts checks from it.
+  eu:
+    requester-bic: SBRQDEF0XXX
+    bank-codes:
+      DE00000001: SBOXDEF0XXX
+      DE00000002: DEMODEF0XXX
+    directory:
+      - bic: SBOXDEF0XXX
+        endpoint: ${demo.sandbox-url}
+        identification-schemes: [LEI, TXID]
+      - bic: SBRQDEF0XXX
+        authorisations: [PSDXX-SBX-REQUESTER]
+      - bic: DEMODEF0XXX
+        identification-schemes: [LEI]

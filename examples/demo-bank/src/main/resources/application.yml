@@ -24,3 +24,9 @@ payeematch:
     path: /payee-match/uk/cop
     proxy:
       client-id-header: x-client-id     # set by the gateway; used for audit and rate limits
+    # Answering EU Verification of Payee requests for the euro branch (POST /vop/v1/payee-verifications).
+    eu:
+      enabled: true
+      bics: [DEMODEF0XXX]               # made up: a location code ending in 0 marks a test BIC
+      identification-schemes: [LEI]
+      client-certificate-header: x-client-cert  # the requester's certificate, from the gateway

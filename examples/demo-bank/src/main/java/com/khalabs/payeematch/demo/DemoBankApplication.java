@@ -5,7 +5,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /**
- * Demo Bank: a made-up bank that uses payee-match on both sides of UK Confirmation of Payee.
+ * Demo Bank: a made-up bank that uses payee-match on both sides of UK Confirmation of Payee and,
+ * for its euro branch, of EU Verification of Payee.
  *
  * <ul>
  *   <li><b>Answering:</b> other institutions check names against Demo Bank's accounts. The
@@ -17,10 +18,14 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
  *       /api/payee-checks}, which checks the name with the payee's institution through the
  *       requester and turns the answer into advice for the customer ({@link
  *       com.khalabs.payeematch.demo.payments.PayeeCheckController}).
+ *   <li><b>EU:</b> the same for the euro branch. The responder starter answers on {@code POST
+ *       /vop/v1/payee-verifications} from {@link com.khalabs.payeematch.demo.eu.EuLedgerDirectory},
+ *       and {@code POST /api/eu/payee-checks} verifies payees with other PSPs ({@link
+ *       com.khalabs.payeematch.demo.eu.EuPayeeCheckController}).
  * </ul>
  *
- * <p>Not a real bank: accounts, sort codes and keys are made up. See {@code README.md} for running
- * it against the sandbox.
+ * <p>Not a real bank: accounts, sort codes, IBANs, BICs and keys are made up. See {@code README.md}
+ * for running it against the sandbox.
  *
  * @author Navjyot Joshi
  */
