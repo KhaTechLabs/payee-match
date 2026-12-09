@@ -1,0 +1,29 @@
+# ending,ending...   Endings of one surname's male and female forms, written in any order; '-' is
+# no ending. Two words that differ only in two endings of one line, after at least three shared
+# letters, are a close match when every other word of the name is the same.
+# Czech and Slovak: Novák / Nováková, Svoboda / Svobodová, Novotný / Novotná
+-,ová
+a,ová
+ý,á
+# Polish: Kowalski / Kowalska, Wolny / Wolna
+ski,ska
+cki,cka
+dzki,dzka
+ny,na
+# Lithuanian: Kazlauskas / Kazlauskienė (married), Kazlauskaitė (unmarried), Kazlauskė (neutral)
+as,ienė,aitė,ė
+is,ienė,ytė,ė
+ys,ienė,ytė,ė
+us,ienė,utė,ė
+# Latvian: Ozols / Ozola, Bērziņš / Bērziņa, Kalnietis / Kalniete
+s,a
+š,a
+is,e
+# Greek, in Latin letters: Papadopoulos / Papadopoulou, Georgiadis / Georgiadi, Karras / Karra
+os,ou
+is,i
+as,a
+# Bulgarian, in Latin letters: Ivanov / Ivanova, Petrov / Petrova, Dimitrov / Dimitrova
+ov,ova
+ev,eva
+in,ina

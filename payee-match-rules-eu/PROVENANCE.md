@@ -24,6 +24,7 @@ Rulebook* (EPC288-23). They are built into the engine, not stored in this pack.
 | `legal-forms.csv` | Company legal forms of EU, EEA and other SEPA countries | Project-authored, public naming conventions | Apache-2.0 | 2026-12-16 |
 | `nicknames.csv` | Short forms of given names | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
 | `noise-words.txt` | Leading words ignored on business names | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
+| `surname-endings.csv` | Endings of the male and female forms of one surname (Czech, Slovak, Polish, Lithuanian, Latvian, Greek, Bulgarian) | Project-authored, public naming conventions | Apache-2.0 | 2026-12-18 |
 | `trading-markers.txt` | "Trading as" markers | Project-authored, public naming conventions | Apache-2.0 | 2026-12-16 |
 
 `pack.properties` holds the pack version, its parent and country codes, not rule data.
