@@ -2,9 +2,17 @@ package com.khalabs.payeematch.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.khalabs.payeematch.demo.eu.EuLedger;
 import com.khalabs.payeematch.demo.ledger.Ledger;
+import com.khalabs.payeematch.protocol.eu.Bic;
+import com.khalabs.payeematch.protocol.eu.EpcVopCodec;
+import com.khalabs.payeematch.protocol.eu.Iban;
+import com.khalabs.payeematch.protocol.eu.PartyIdentifier;
+import com.khalabs.payeematch.protocol.eu.VopCheck;
+import com.khalabs.payeematch.protocol.eu.VopWire;
 import com.khalabs.payeematch.protocol.uk.UkAccount;
 import com.khalabs.payeematch.sandbox.PayeeMatchSandbox;
+import com.khalabs.payeematch.sandbox.SandboxEuScenarios;
 import com.khalabs.payeematch.sandbox.SandboxScenarios;
 import com.khalabs.payeematch.security.jws.DetachedJwsSigner;
 import com.khalabs.payeematch.security.jws.DetachedJwsVerifier;
@@ -49,6 +57,9 @@ class DemoBankTest {
   private static final KeyPair REQUESTER_KEYS;
   private static PayeeMatchSandbox sandbox;
 
+  /** The sandbox requester's certificate, Base64 DER, as a gateway would forward it. */
+  private static String requesterCertificate;
+
   static {
     try {
       DEMO_KEYS = ecKeys();
@@ -74,6 +85,12 @@ class DemoBankTest {
     registry.add("demo.sandbox-url", () -> sandbox.baseUri().toString());
     registry.add("demo.requester.attempt-timeout", () -> "600ms");
     registry.add("demo.requester.deadline", () -> "1500ms");
+    registry.add("demo.eu.attempt-timeout", () -> "600ms");
+    registry.add("demo.eu.deadline", () -> "1500ms");
+    requesterCertificate =
+        Files.readString(dir.resolve("client.crt"))
+            .replaceAll("-----[A-Z ]+-----", "")
+            .replaceAll("\\s", "");
 
     // The responder signs its answers, as in production.
     registry.add("payeematch.responder.signing.enabled", () -> "true");
@@ -232,7 +249,169 @@ class DemoBankTest {
     assertThat(json(response).get("status").asString()).isEqualTo("UP");
   }
 
+  // ---- EU answering: another PSP verifies a payee at Demo Bank's euro branch ----
+
+  private static final Bic DEMO_BIC = Bic.parse("DEMODEF0XXX");
+
+  @Test
+  void euNameMatchesAndCloseMatchReturnsTheNameHeld() throws Exception {
+    HttpResponse<String> exact = euResponder("DE79000000020000000001", "Katharina Weber");
+    assertThat(exact.statusCode()).as(exact.body()).isEqualTo(200);
+    assertThat(json(exact).get("partyNameMatch").asString()).isEqualTo("MTCH");
+    assertThat(exact.headers().firstValue("X-Request-ID")).isPresent();
+
+    // The other gendered form of the surname is close; the name comes back in basic Latin.
+    JsonNode close = json(euResponder("DE95000000020000000004", "Jana Novák"));
+    assertThat(close.get("partyNameMatch").asString()).isEqualTo("CMTC");
+    assertThat(close.get("matchedName").asString()).isEqualTo("Jana Novakova");
+
+    assertThat(
+            json(euResponder("DE52000000020000000002", "Jonas Fischer"))
+                .get("partyNameMatch")
+                .asString())
+        .isEqualTo("MTCH");
+    assertThat(
+            json(euResponder("DE25000000020000000003", "Lindner Tools"))
+                .get("partyNameMatch")
+                .asString())
+        .isEqualTo("MTCH");
+    assertThat(
+            json(euResponder("DE79000000020000000001", "Markus Weber"))
+                .get("partyNameMatch")
+                .asString())
+        .isEqualTo("NMTC");
+  }
+
+  @Test
+  void euClosedOrUnknownAccountIsNotPossible() throws Exception {
+    assertThat(
+            json(euResponder("DE68000000020000000005", "Felix Braun"))
+                .get("partyNameMatch")
+                .asString())
+        .isEqualTo("NOAP");
+    assertThat(
+            json(euResponder("DE14000000020000000007", "Felix Braun"))
+                .get("partyNameMatch")
+                .asString())
+        .isEqualTo("NOAP");
+  }
+
+  @Test
+  void euLeiIsChecked() throws Exception {
+    VopCheck check =
+        VopCheck.ofIdentifier(
+            Iban.parse("DE25000000020000000003"),
+            PartyIdentifier.lei(EuLedger.LINDNER_LEI),
+            DEMO_BIC,
+            SandboxEuScenarios.REQUESTER_BIC);
+    assertThat(json(euResponder(check, requesterCertificate)).get("partyIdMatch").asString())
+        .isEqualTo("MTCH");
+  }
+
+  @Test
+  void euRequestWithoutACertificateIsRefused() throws Exception {
+    VopCheck check =
+        VopCheck.ofName(
+            Iban.parse("DE79000000020000000001"),
+            "Katharina Weber",
+            DEMO_BIC,
+            SandboxEuScenarios.REQUESTER_BIC);
+    HttpResponse<String> response = euResponder(check, null);
+    assertThat(response.statusCode()).isEqualTo(401);
+    assertThat(json(response).get("code").asString()).isEqualTo("CLIENT_INVALID");
+    assertThat(response.body()).doesNotContain("Katharina");
+  }
+
+  // ---- EU sending: Demo Bank's payment screen verifies a payee held by the sandbox ----
+
+  @Test
+  void euPayeeWhoseNameMatchesCanBePaid() throws Exception {
+    JsonNode view = euPayeeCheck(SandboxEuScenarios.PERSONAL, "Juergen Mueller", null);
+    assertThat(view.get("action").asString()).isEqualTo("PROCEED");
+    assertThat(view.get("reasonCode").asString()).isEqualTo("MTCH");
+    assertThat(view.get("checkId").asString()).isNotBlank();
+  }
+
+  @Test
+  void euCloseMatchShowsTheNameToConfirm() throws Exception {
+    JsonNode view = euPayeeCheck(SandboxEuScenarios.PERSONAL, "Jurgen Mueler", null);
+    assertThat(view.get("action").asString()).isEqualTo("REVIEW");
+    assertThat(view.get("reasonCode").asString()).isEqualTo("CMTC");
+    assertThat(view.get("message").asString()).contains(view.get("accountName").asString());
+  }
+
+  @Test
+  void euLeiOfABusinessMatches() throws Exception {
+    JsonNode view = euPayeeCheck(SandboxEuScenarios.BUSINESS, null, SandboxEuScenarios.LEI.value());
+    assertThat(view.get("action").asString()).isEqualTo("PROCEED");
+    assertThat(view.get("headline").asString()).contains("identification code");
+  }
+
+  @Test
+  void euChecksThatCannotBeDoneAreNotAPass() throws Exception {
+    JsonNode unknown = euPayeeCheck(SandboxEuScenarios.UNKNOWN, "Anna Becker", null);
+    assertThat(unknown.get("action").asString()).isEqualTo("UNABLE");
+    assertThat(unknown.get("reasonCode").asString()).isEqualTo("NOAP");
+
+    JsonNode outside = euPayeeCheck(SandboxEuScenarios.NOT_IN_SCHEME, "Anna Becker", null);
+    assertThat(outside.get("action").asString()).isEqualTo("UNABLE");
+    assertThat(outside.get("failure").asString()).isEqualTo("NOT_IN_DIRECTORY");
+
+    JsonNode timedOut = euPayeeCheck(SandboxEuScenarios.FAULT_TIMEOUT, "Anna Becker", null);
+    assertThat(timedOut.get("action").asString()).isEqualTo("UNABLE");
+    assertThat(timedOut.get("failure").asString()).isEqualTo("TIMEOUT");
+  }
+
+  @Test
+  void euInvalidDetailsAreRefusedWithoutEchoingThem() throws Exception {
+    HttpResponse<String> response =
+        post("/api/eu/payee-checks", "{\"iban\":\"DE00123\",\"name\":\"Jurgen Muller\"}");
+    assertThat(response.statusCode()).isEqualTo(400);
+    assertThat(response.body()).contains("IBAN").doesNotContain("DE00123");
+
+    response =
+        post(
+            "/api/eu/payee-checks",
+            "{\"iban\":\"DE44000000010000000001\",\"name\":\"Jurgen Muller\","
+                + "\"lei\":\"5299009N8OZ9BFHT6V31\"}");
+    assertThat(response.statusCode()).isEqualTo(400);
+  }
+
   // ---- Helpers ----
+
+  private HttpResponse<String> euResponder(String iban, String name) throws Exception {
+    VopCheck check =
+        VopCheck.ofName(Iban.parse(iban), name, DEMO_BIC, SandboxEuScenarios.REQUESTER_BIC);
+    return euResponder(check, requesterCertificate);
+  }
+
+  private HttpResponse<String> euResponder(VopCheck check, String certificate) throws Exception {
+    VopWire.Request body = EpcVopCodec.encodeRequest(check);
+    HttpRequest.Builder rb =
+        HttpRequest.newBuilder(
+                URI.create("http://localhost:" + port + "/vop/v1/payee-verifications"))
+            .header("Content-Type", "application/json")
+            .header(VopWire.REQUEST_ID, EpcVopCodec.requestIdHeader(check))
+            .header(VopWire.REQUEST_TIMESTAMP, EpcVopCodec.timestampHeader(check))
+            .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
+    if (certificate != null) {
+      rb.header("x-client-cert", certificate);
+    }
+    return http.send(rb.build(), HttpResponse.BodyHandlers.ofString());
+  }
+
+  private JsonNode euPayeeCheck(Iban iban, String name, String lei) throws Exception {
+    String body =
+        "{\"iban\":\""
+            + iban.value()
+            + "\""
+            + (name == null ? "" : ",\"name\":\"" + name + "\"")
+            + (lei == null ? "" : ",\"lei\":\"" + lei + "\"")
+            + "}";
+    HttpResponse<String> response = post("/api/eu/payee-checks", body);
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+    return JSON.readTree(response.body());
+  }
 
   private HttpResponse<String> responder(String number, String name, String type, boolean signed)
       throws Exception {

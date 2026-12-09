@@ -1,0 +1,82 @@
+package com.khalabs.payeematch.demo.eu;
+
+import com.khalabs.payeematch.demo.payments.RequesterProperties;
+import com.khalabs.payeematch.protocol.eu.Bic;
+import com.khalabs.payeematch.protocol.eu.EpcDirectory;
+import com.khalabs.payeematch.protocol.eu.StaticEpcDirectory;
+import com.khalabs.payeematch.protocol.eu.VopParticipant;
+import com.khalabs.payeematch.requester.EpcVopClient;
+import com.khalabs.payeematch.requester.IbanBicResolver;
+import com.khalabs.payeematch.security.tls.TlsContextBuilder;
+import com.khalabs.payeematch.security.tls.TlsSetup;
+import java.io.IOException;
+import java.net.http.HttpClient;
+import java.security.GeneralSecurityException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Demo Bank in the EU Verification of Payee scheme, from {@link EuSchemeProperties}:
+ *
+ * <ul>
+ *   <li>the {@link EpcDirectory}, Demo Bank's copy of the EPC Directory Service. The responder
+ *       starter uses it to check who is asking (the BIC in the request must be listed with the PSD2
+ *       identifier of the client certificate); the client uses it to find each PSP's endpoint;
+ *   <li>the {@link EpcVopClient} that sends Demo Bank's checks over mutual TLS, finding the payee's
+ *       PSP from the IBAN's bank code.
+ * </ul>
+ *
+ * <p>A real PSP refreshes its copy of the EDS and builds a new directory when it changes. The
+ * scheme has no tokens and no message signatures: mutual TLS with the bank's QWAC is all.
+ *
+ * @author Navjyot Joshi
+ */
+@Configuration(proxyBeanMethods = false)
+public class EuSchemeConfiguration {
+
+  /** The local copy of the EPC Directory Service. */
+  @Bean
+  public EpcDirectory epcDirectory(EuSchemeProperties properties) {
+    List<VopParticipant> participants = new ArrayList<>();
+    for (EuSchemeProperties.Psp psp : properties.directory()) {
+      participants.add(
+          new VopParticipant(
+              Bic.parse(psp.bic()),
+              new LinkedHashSet<>(psp.authorisations()),
+              Optional.ofNullable(psp.endpoint()),
+              new LinkedHashSet<>(psp.identificationSchemes())));
+    }
+    return StaticEpcDirectory.of(participants);
+  }
+
+  /** The client; closed when the application stops. */
+  @Bean(destroyMethod = "close")
+  public EpcVopClient epcVopClient(
+      EuSchemeProperties properties, RequesterProperties requester, EpcDirectory directory)
+      throws IOException, GeneralSecurityException {
+    RequesterProperties.Transport t = requester.transport();
+    TlsSetup tls =
+        TlsContextBuilder.create().pem(t.certificate(), t.privateKey()).trustPem(t.trust()).build();
+    HttpClient http =
+        HttpClient.newBuilder()
+            .sslContext(tls.context())
+            .sslParameters(tls.parameters())
+            .connectTimeout(Duration.ofSeconds(2))
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build();
+    Map<String, Bic> bankCodes = new HashMap<>();
+    properties.bankCodes().forEach((prefix, bic) -> bankCodes.put(prefix, Bic.parse(bic)));
+    return EpcVopClient.builder(http, directory, Bic.parse(properties.requesterBic()))
+        .bicResolver(IbanBicResolver.byPrefix(bankCodes))
+        .attemptTimeout(properties.attemptTimeout())
+        .deadline(properties.deadline())
+        .build();
+  }
+}
