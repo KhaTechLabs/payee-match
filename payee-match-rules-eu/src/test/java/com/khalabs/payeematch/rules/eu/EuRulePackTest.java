@@ -274,4 +274,42 @@ class EuRulePackTest {
         business("Gebr. Müller Bau", "Gebrüder Müller Bau"),
         "Gebr.");
   }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "Jana Novák|Jana Nováková",
+        "Jana Nováková|Jana Novák",
+        "Eva Svoboda|Eva Svobodová",
+        "Zuzana Horvath|Zuzana Horváthová",
+        "Ona Kazlauskas|Ona Kazlauskienė",
+        "Ona Kazlauskaitė|Ona Kazlauskienė",
+        "Rūta Petraitis|Rūta Petraitytė",
+        "Ilze Ozols|Ilze Ozola",
+        "Anna Maria Wolny|Anna Maria Wolna"
+      })
+  void theOtherGenderedFormOfASurnameIsACloseMatch(String pair) {
+    int bar = pair.indexOf('|');
+    MatchResult result = person(pair.substring(0, bar), pair.substring(bar + 1));
+    assertResult(MatchOutcome.CLOSE_MATCH, ReasonCode.SURNAME_GENDER_FORM, result, pair);
+  }
+
+  @Test
+  void theSurnameFormRuleNeedsEveryOtherWordTheSame() {
+    // A different given name as well: probably a husband and wife.
+    assertEquals(MatchOutcome.NO_MATCH, person("Jan Novák", "Jana Nováková").outcome());
+    // Only the last word: an ending that also tells given names apart is not read there.
+    assertFalse(
+        person("Ivan Ivanov", "Ivana Ivanov")
+            .reasonCodes()
+            .contains(ReasonCode.SURNAME_GENDER_FORM));
+    // Not for businesses.
+    assertFalse(
+        business("Stavby Novák", "Stavby Nováková")
+            .reasonCodes()
+            .contains(ReasonCode.SURNAME_GENDER_FORM));
+    // Too short a stem.
+    assertFalse(
+        person("Eva Ka", "Eva Kaová").reasonCodes().contains(ReasonCode.SURNAME_GENDER_FORM));
+  }
 }
