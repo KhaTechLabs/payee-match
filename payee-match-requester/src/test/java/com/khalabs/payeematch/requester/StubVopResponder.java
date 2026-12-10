@@ -5,6 +5,7 @@ import com.khalabs.payeematch.core.MatchConfig;
 import com.khalabs.payeematch.core.PayeeMatcher;
 import com.khalabs.payeematch.core.RulePack;
 import com.khalabs.payeematch.protocol.RegisteredAccount;
+import com.khalabs.payeematch.protocol.eu.Bic;
 import com.khalabs.payeematch.protocol.eu.EpcVopCodec;
 import com.khalabs.payeematch.protocol.eu.EpcVopResponder;
 import com.khalabs.payeematch.protocol.eu.PartyIdentifier;
@@ -74,7 +75,7 @@ final class StubVopResponder implements AutoCloseable {
               .config(MatchConfig.epcRecommendations())
               .build(),
           Set.of("LEI"),
-          EpcVopResponder.NameCharacters.AS_HELD);
+          Set.of(Bic.parse("BNPAFRPP")));
 
   private final HttpServer server;
   private final ExecutorService threads = Executors.newCachedThreadPool();

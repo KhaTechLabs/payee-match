@@ -18,6 +18,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     the PSPs allowed to send checks to it
  * @param bankCodes which PSP holds the IBANs of each country and bank code, such as {@code
  *     DE00000001: SBOXDEF0XXX}; the longest matching key wins
+ * @param characterAgreements the BICs of PSPs Demo Bank has agreed with to exchange characters
+ *     beyond basic Latin; names go to every other PSP converted to basic Latin. Empty by default
  * @param attemptTimeout time allowed for one attempt
  * @param deadline time allowed for the whole check, retries included; at most the scheme's 5
  *     seconds
@@ -28,6 +30,7 @@ public record EuSchemeProperties(
     String requesterBic,
     List<Psp> directory,
     Map<String, String> bankCodes,
+    List<String> characterAgreements,
     @DefaultValue("3s") Duration attemptTimeout,
     @DefaultValue("5s") Duration deadline) {
 
@@ -35,6 +38,8 @@ public record EuSchemeProperties(
   public EuSchemeProperties {
     directory = directory == null ? List.of() : List.copyOf(directory);
     bankCodes = bankCodes == null ? Map.of() : Map.copyOf(bankCodes);
+    characterAgreements =
+        characterAgreements == null ? List.of() : List.copyOf(characterAgreements);
   }
 
   /**

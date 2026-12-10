@@ -14,8 +14,10 @@ in force for you.
 Under v2.0, requests and responses carry only the limited Latin character set unless the two PSPs
 have a contract that says otherwise, and a message outside it without such a contract is rejected.
 The responder converts the name it holds to limited Latin before comparing. This library folds
-accents and accepts two-letter spellings (`Mueller` for `Müller`) on any UTF-8 name, and a close
-match returns the held name in basic Latin.
+accents and accepts two-letter spellings (`Mueller` for `Müller`). A request from a PSP you have no
+character agreement with, whose name has characters outside basic Latin, is refused with 400
+`FORMAT_ERROR` at `/party/name`; a close match returns the held name in basic Latin. The requester
+converts outgoing names the same way. See "Characters" below.
 
 ```xml
 <dependency>
@@ -72,7 +74,7 @@ PayeeMatcher matcher =
         .config(MatchConfig.epcRecommendations())
         .build();
 EpcVopResponder responder =
-    new EpcVopResponder(matcher, Set.of("LEI", "TXID"), EpcVopResponder.NameCharacters.BASIC_LATIN);
+    new EpcVopResponder(matcher, Set.of("LEI", "TXID"), Set.of() /* character agreements */);
 
 VopWire.Response answer(String requestId, String timestamp, VopWire.Request body) {
   VopCheck check = EpcVopCodec.decodeRequest(requestId, timestamp, body); // VopException -> 400
@@ -106,11 +108,17 @@ How `EpcVopResponder` answers:
 - **The name returned with `CMTC`** is the one the matcher found closest. On a joint account it is
   only the holder the payer named, never the other holders. The scheme requires a name with every
   close match, so the responder refuses a matcher whose disclosure policy would withhold it.
-- **Characters.** By default the name is converted to the basic Latin set every PSP must accept
-  (`a-z A-Z 0-9 / - ? : ( ) . , ' +` and space): accents are removed, Greek and Cyrillic
-  transliterated, `&` written as `+`, anything else replaced by a space, and the result cut to 140
-  characters. `NameCharacters.AS_HELD` returns the name unchanged, for PSPs that agreed to exchange
-  other characters.
+- **Characters.** Only the basic Latin set (`a-z A-Z 0-9 / - ? : ( ) . , ' +` and space) is
+  exchanged unless two PSPs have agreed otherwise (API specification 3.1). You list the PSPs you
+  have such an agreement with, by BIC, in the third constructor argument (Spring Boot:
+  `payeematch.responder.eu.character-agreements`); the list is empty by default. A request from
+  any other BIC whose name has a character outside the set is refused with 400 `FORMAT_ERROR`
+  pointing at `/party/name`, before the account is looked up. The list is read only after the
+  requester's certificate and BIC have been checked against the directory. For a BIC on the list
+  the name is read as sent and a close match returns the name as held (cut to 140 characters); for
+  everyone else the close-match name is converted with the EPC217-08 SEPA conversion table
+  (accents removed, Greek and Cyrillic transliterated, `&` written as `+`, symbols the table does
+  not keep as a full stop) and cut to 140 characters.
 - **Matching** follows `MatchConfig.epcRecommendations()`: see the
   [configuration guide](configuration.md#eu-verification-of-payee). The responding PSP decides
   what counts as a match and carries the liability for its answer, so every setting can be changed.
@@ -129,10 +137,11 @@ HttpClient http = HttpClient.newBuilder()
     .build();
 EpcVopClient client = EpcVopClient.builder(http, directory, Bic.parse("BNPAFRPP"))
     .bicResolver(IbanBicResolver.byPrefix(Map.of("DE37040044", Bic.parse("COBADEFFXXX"))))
+    // .characterAgreements(List.of(...)) names the PSPs that accept characters beyond basic Latin
     .build();
 
 EuVerificationResult r = client.verify(
-    EuPayeeCheck.name(Iban.parse("DE89 3704 0044 0532 0130 00"), "Jürgen Müller"));
+    EuPayeeCheck.name(Iban.parse("DE89 3704 0044 0532 0130 00"), "Jürgen Müller")); // sent as "Jurgen Muller"
 switch (r.outcome()) {
   case MATCH -> pay();
   case CLOSE_MATCH -> warn(r.matchedName().orElseThrow());

@@ -28,9 +28,15 @@ import java.util.TreeSet;
  * </table>
  *
  * <p>The name returned with CMTC is the one the matcher found closest, so for a joint account only
- * the holder the payer named is disclosed. By default it is converted to the basic Latin character
- * set every PSP must accept; {@link NameCharacters#AS_HELD} returns it unchanged, for PSPs that
- * have agreed to exchange other characters. Instances are immutable and thread-safe.
+ * the holder the payer named is disclosed.
+ *
+ * <p>Characters: only the basic Latin set is exchanged unless the two PSPs have agreed otherwise
+ * (API specification 3.1). The responder holds the BICs of the PSPs it has such an agreement with.
+ * A request from any other BIC whose name has a character outside the basic set is refused with 400
+ * {@code FORMAT_ERROR}, and the name returned with a close match is converted to the basic set. For
+ * a BIC with an agreement the name is read as sent and returned as held. The BIC is only to be
+ * trusted after the requester's certificate and BIC have been checked against the directory.
+ * Instances are immutable and thread-safe.
  *
  * @author Navjyot Joshi
  */
@@ -39,17 +45,9 @@ public final class EpcVopResponder {
   /** Longest name the scheme carries. */
   public static final int NAME_MAX = 140;
 
-  /** How the name returned with a close match is written. */
-  public enum NameCharacters {
-    /** Converted to the basic Latin set every PSP must accept (see {@link SepaCharacters}). */
-    BASIC_LATIN,
-    /** As held, for PSPs that agreed to exchange other characters; cut to 140 characters. */
-    AS_HELD
-  }
-
   private final PayeeMatcher matcher;
   private final Set<String> supportedSchemes;
-  private final NameCharacters nameCharacters;
+  private final Set<String> characterAgreements;
 
   /**
    * Creates a responder.
@@ -59,12 +57,13 @@ public final class EpcVopResponder {
    * @param supportedSchemes the identification-code schemes this PSP has registered in the EPC
    *     Directory Service ({@code LEI}, {@code BIC}, ISO codes such as {@code TXID}, or proprietary
    *     names); compared without regard to case. Empty if the PSP checks names only
-   * @param nameCharacters how the name returned with a close match is written
+   * @param characterAgreements the PSPs this PSP has agreed with to exchange characters beyond the
+   *     basic Latin set; empty by default. Compared by BIC11
    * @throws IllegalArgumentException if the matcher would not disclose the name on a close match
    */
   public EpcVopResponder(
-      PayeeMatcher matcher, Set<String> supportedSchemes, NameCharacters nameCharacters) {
-    if (matcher == null || supportedSchemes == null || nameCharacters == null) {
+      PayeeMatcher matcher, Set<String> supportedSchemes, Set<Bic> characterAgreements) {
+    if (matcher == null || supportedSchemes == null || characterAgreements == null) {
       throw new IllegalArgumentException("arguments must not be null");
     }
     DisclosurePolicy d = matcher.config().disclosurePolicy();
@@ -77,21 +76,48 @@ public final class EpcVopResponder {
     TreeSet<String> schemes = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     schemes.addAll(supportedSchemes);
     this.supportedSchemes = schemes;
-    this.nameCharacters = nameCharacters;
+    this.characterAgreements =
+        characterAgreements.stream()
+            .map(Bic::bic11)
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
   }
 
-  /** A responder for name checks only, returning close-match names in basic Latin. */
+  /** A responder for name checks only, with no character agreements. */
   public EpcVopResponder(PayeeMatcher matcher) {
-    this(matcher, Set.of(), NameCharacters.BASIC_LATIN);
+    this(matcher, Set.of(), Set.of());
+  }
+
+  /** Whether this PSP has agreed with the requester to exchange characters beyond basic Latin. */
+  public boolean hasCharacterAgreement(Bic requester) {
+    return characterAgreements.contains(requester.bic11());
+  }
+
+  /**
+   * Refuses a name with characters outside the basic Latin set from a PSP without an agreement.
+   * Call it after the requester's certificate and BIC have been checked.
+   *
+   * @throws VopException with {@link VopErrorCode#FORMAT_ERROR} pointing at {@code /party/name}
+   */
+  public void requireAllowedCharacters(VopCheck check) {
+    if (check.name().isPresent()
+        && !SepaCharacters.isBasic(check.name().get())
+        && !hasCharacterAgreement(check.requester())) {
+      throw new VopException(
+          VopErrorCode.FORMAT_ERROR,
+          "Name has characters outside the basic Latin set",
+          "/party/name");
+    }
   }
 
   /**
    * Answers a checked request.
    *
    * @throws VopException with {@link VopErrorCode#FORMAT_ERROR} if the request sends an
-   *     identification-code type this PSP does not support, or a name beyond the matcher's limits
+   *     identification-code type this PSP does not support, a name beyond the matcher's limits, or
+   *     a name outside basic Latin from a PSP without an agreement
    */
   public VopAnswer respond(VopCheck check, VopAccountLookup lookup) {
+    requireAllowedCharacters(check);
     if (check.identifier().isPresent()) {
       return respondToIdentifier(check.identifier().get(), lookup);
     }
@@ -115,20 +141,20 @@ public final class EpcVopResponder {
       case MATCH -> VopAnswer.name(VopMatchCode.MTCH);
       case NO_MATCH -> VopAnswer.name(VopMatchCode.NMTC);
       case CLOSE_MATCH ->
-          matchedName(result)
+          matchedName(result, check.requester())
               .map(VopAnswer::closeMatch)
               .orElseGet(() -> VopAnswer.name(VopMatchCode.NOAP));
     };
   }
 
-  private Optional<String> matchedName(MatchResult result) {
+  private Optional<String> matchedName(MatchResult result, Bic requester) {
     return result
         .matchedName()
         .map(
             name ->
-                nameCharacters == NameCharacters.BASIC_LATIN
-                    ? SepaCharacters.toBasic(name, NAME_MAX)
-                    : cut(name.strip()))
+                hasCharacterAgreement(requester)
+                    ? cut(name.strip())
+                    : SepaCharacters.toBasic(name, NAME_MAX))
         .filter(name -> EpcVopCodec.isText(name, NAME_MAX));
   }
 

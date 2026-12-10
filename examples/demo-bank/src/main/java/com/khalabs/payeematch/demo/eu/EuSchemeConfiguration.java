@@ -75,6 +75,7 @@ public class EuSchemeConfiguration {
     properties.bankCodes().forEach((prefix, bic) -> bankCodes.put(prefix, Bic.parse(bic)));
     return EpcVopClient.builder(http, directory, Bic.parse(properties.requesterBic()))
         .bicResolver(IbanBicResolver.byPrefix(bankCodes))
+        .characterAgreements(properties.characterAgreements().stream().map(Bic::parse).toList())
         .attemptTimeout(properties.attemptTimeout())
         .deadline(properties.deadline())
         .build();

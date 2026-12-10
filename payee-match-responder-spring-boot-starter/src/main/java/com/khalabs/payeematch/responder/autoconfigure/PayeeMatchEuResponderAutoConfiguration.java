@@ -20,6 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -72,7 +73,9 @@ public class PayeeMatchEuResponderAutoConfiguration {
             .build();
     LOG.info("EU payee verification with rule pack {}", pack);
     return new EpcVopResponder(
-        matcher, new LinkedHashSet<>(eu.identificationSchemes()), eu.nameCharacters());
+        matcher,
+        new LinkedHashSet<>(eu.identificationSchemes()),
+        eu.characterAgreements().stream().map(Bic::parse).collect(Collectors.toSet()));
   }
 
   /** Checks requesters' certificates and BICs against the EPC Directory Service. */

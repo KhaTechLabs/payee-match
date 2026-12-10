@@ -1,6 +1,5 @@
 package com.khalabs.payeematch.responder.autoconfigure;
 
-import com.khalabs.payeematch.protocol.eu.EpcVopResponder;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -20,8 +19,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param identificationSchemes identification-code schemes this PSP checks besides names, as
  *     registered in the EPC Directory Service ({@code LEI}, {@code BIC}, {@code TXID}...); empty
  *     for names only
- * @param nameCharacters how the name returned with a close match is written; {@code basic-latin}
- *     unless the PSP has agreed to exchange other characters
+ * @param characterAgreements the BICs of the PSPs this PSP has agreed with to exchange characters
+ *     beyond the basic Latin set (API specification 3.1). Empty by default: a request from any
+ *     other BIC with such characters is refused, and close-match names are sent in basic Latin
  * @param requireQwac whether the requester's certificate must carry the qualified statements of a
  *     website authentication certificate; default true
  * @param timestampMaxAge how far in the past a request timestamp may be; default 60 seconds
@@ -39,7 +39,7 @@ public record EuResponderProperties(
     @DefaultValue("/vop/v1/payee-verifications") String path,
     List<String> bics,
     List<String> identificationSchemes,
-    @DefaultValue("basic-latin") EpcVopResponder.NameCharacters nameCharacters,
+    List<String> characterAgreements,
     @DefaultValue("true") boolean requireQwac,
     @DefaultValue("60s") Duration timestampMaxAge,
     @DefaultValue("10s") Duration timestampMaxAhead,
@@ -49,6 +49,8 @@ public record EuResponderProperties(
   /** Copies the lists. */
   public EuResponderProperties {
     bics = bics == null ? List.of() : List.copyOf(bics);
+    characterAgreements =
+        characterAgreements == null ? List.of() : List.copyOf(characterAgreements);
     identificationSchemes =
         identificationSchemes == null ? List.of() : List.copyOf(identificationSchemes);
   }

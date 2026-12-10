@@ -221,6 +221,7 @@ public final class EuResponderEngine {
     if (pseudonymiser != null) {
       trace.accountReference = Optional.of(pseudonymiser.reference(check.iban()));
     }
+    responder.requireAllowedCharacters(check);
     VopAnswer answer;
     Optional<VopAccountLookup> lookup = lookup(check);
     if (lookup.isEmpty()) {

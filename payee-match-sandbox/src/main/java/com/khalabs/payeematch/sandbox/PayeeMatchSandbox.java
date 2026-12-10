@@ -244,8 +244,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     server.setExecutor(threads);
     this.euEngine =
         EuResponderEngine.builder(
-                new EpcVopResponder(
-                    b.euMatcher, EU_SCHEMES, EpcVopResponder.NameCharacters.AS_HELD),
+                new EpcVopResponder(b.euMatcher, EU_SCHEMES, Set.of()),
                 (iban, info) -> euAccounts.lookup(iban),
                 new EpcClientCheck(euDirectory(), false))
             .ownBics(Set.of(SandboxEuScenarios.BIC))
