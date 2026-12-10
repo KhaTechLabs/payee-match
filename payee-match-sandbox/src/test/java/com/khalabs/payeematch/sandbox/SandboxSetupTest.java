@@ -39,6 +39,7 @@ import java.security.spec.X509EncodedKeySpec;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
@@ -52,6 +53,16 @@ import org.junit.jupiter.api.io.TempDir;
  * @author Navjyot Joshi
  */
 class SandboxSetupTest {
+
+  @Test
+  void theClientCertificateIsForClientAuthenticationAndTheServerOneForServerAuthentication()
+      throws Exception {
+    // The EPC API security framework asks for a PSD2 certificate with client-authentication usage
+    // on the requester side and a server-authentication certificate on the responder side.
+    SandboxPki pki = SandboxPki.generate();
+    assertEquals(List.of("1.3.6.1.5.5.7.3.2"), pki.clientCertificate().getExtendedKeyUsage());
+    assertEquals(List.of("1.3.6.1.5.5.7.3.1"), pki.serverCertificate().getExtendedKeyUsage());
+  }
 
   @Test
   void standardAccountsAreTheSameOnEveryRun() throws Exception {

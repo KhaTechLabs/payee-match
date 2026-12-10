@@ -1,5 +1,6 @@
 package com.khalabs.payeematch.protocol.eu;
 
+import com.khalabs.payeematch.core.AccountType;
 import com.khalabs.payeematch.core.DisclosurePolicy;
 import com.khalabs.payeematch.core.MatchRequest;
 import com.khalabs.payeematch.core.MatchResult;
@@ -21,6 +22,7 @@ import java.util.TreeSet;
  *   <tr><th>Situation</th><th>Name check</th><th>Identification-code check</th></tr>
  *   <tr><td>IBAN not held, or the account is not active</td><td>NOAP</td><td>NOAP</td></tr>
  *   <tr><td>Code type not supported by this PSP</td><td>n/a</td><td>error 400 FORMAT_ERROR</td></tr>
+ *   <tr><td>Natural person's account</td><td>n/a</td><td>NOAP</td></tr>
  *   <tr><td>No code of that type held for the payee</td><td>n/a</td><td>NOAP</td></tr>
  *   <tr><td>Name matches, or the code is the same</td><td>MTCH</td><td>MTCH</td></tr>
  *   <tr><td>Name close</td><td>CMTC with the name held</td><td>n/a</td></tr>
@@ -174,6 +176,10 @@ public final class EpcVopResponder {
     }
     if (!(lookup instanceof VopAccountLookup.Found found)
         || found.account().status() != AccountStatus.ACTIVE) {
+      return VopAnswer.id(VopMatchCode.NOAP);
+    }
+    if (found.account().type() == AccountType.PERSONAL) {
+      // Only name and IBAN can be checked for a natural person (API specification 4.2.1).
       return VopAnswer.id(VopMatchCode.NOAP);
     }
     boolean held = false;

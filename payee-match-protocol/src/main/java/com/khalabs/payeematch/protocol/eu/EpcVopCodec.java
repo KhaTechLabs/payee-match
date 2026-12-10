@@ -221,7 +221,9 @@ public final class EpcVopCodec {
     }
     String at = base + "/others/0";
     VopWire.GenericOrganisationId other = required(org.others().get(0), at);
-    text(required(other.identification(), at + "/identification"), ID_MAX, at + "/identification");
+    String code0 = required(other.identification(), at + "/identification");
+    text(code0, ID_MAX, at + "/identification");
+    reference(code0, at + "/identification");
     boolean code = other.schemeNameCode() != null;
     boolean proprietary = other.schemeNameProprietary() != null;
     if (code == proprietary) {
@@ -271,6 +273,21 @@ public final class EpcVopCodec {
 
   private static VopWire.Agent agent(Bic bic) {
     return new VopWire.Agent(new VopWire.FinancialInstitutionId(bic.bic11()));
+  }
+
+  /**
+   * An identification code is a reference field: basic Latin only, not starting or ending with a
+   * slash and without two slashes in a row (EPC217-08 section 6.3).
+   */
+  private static void reference(String value, String pointer) {
+    if (!SepaCharacters.isBasic(value)
+        || value.startsWith("/")
+        || value.endsWith("/")
+        || value.contains("//")) {
+      throw format(
+          "Must use basic Latin characters and neither start or end with / nor contain //",
+          pointer);
+    }
   }
 
   private static void text(String value, int max, String pointer) {

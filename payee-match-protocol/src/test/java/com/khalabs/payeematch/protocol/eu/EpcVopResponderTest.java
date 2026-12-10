@@ -111,6 +111,16 @@ class EpcVopResponderTest {
   }
 
   @Test
+  void aNaturalPersonCanBeCheckedByNameOnly() {
+    // API specification 4.2.1: for a natural person only name and IBAN are possible.
+    VopAccountLookup held =
+        VopAccountLookup.found(
+            person("Jean Dupont"), List.of(PartyIdentifier.code("TXID", "DE123456789")));
+    assertEquals(
+        VopAnswer.id(VopMatchCode.NOAP), id(PartyIdentifier.code("TXID", "DE123456789"), held));
+  }
+
+  @Test
   void answersIdentificationCodeChecks() {
     RegisteredAccount company = RegisteredAccount.of("Acme GmbH", AccountType.BUSINESS);
     VopAccountLookup withVat =

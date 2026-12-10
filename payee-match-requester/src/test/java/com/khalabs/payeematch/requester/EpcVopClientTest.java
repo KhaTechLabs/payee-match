@@ -338,6 +338,39 @@ class EpcVopClientTest {
   }
 
   @Test
+  void aResponseThatArrivesAfterTheDeadlineIsDiscarded() throws Exception {
+    // Rulebook 3.3.2: a response that comes after the requester was told the check was not possible
+    // is not used.
+    client.close();
+    client =
+        builder()
+            .maxAttempts(1)
+            .attemptTimeout(Duration.ofMillis(200))
+            .deadline(Duration.ofMillis(300))
+            .build();
+    responder.then(
+        (ex, b) -> {
+          try {
+            Thread.sleep(700);
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+          }
+          try {
+            StubVopResponder.answer(ex, b);
+          } catch (java.io.IOException e) {
+            // the client has gone away, as expected
+          }
+        });
+
+    EuVerificationResult r = verifyName(NAME);
+    Thread.sleep(1_000);
+
+    assertEquals(Optional.of(VerificationFailure.TIMEOUT), r.failure());
+    assertEquals(CheckOutcome.NOT_POSSIBLE, r.outcome());
+    assertEquals(List.of(r), heard, "one result, and the late answer changed nothing");
+  }
+
+  @Test
   void repeatedFailuresOpenTheCircuit() {
     client.close();
     client = builder().maxAttempts(1).circuitBreaker(2, Duration.ofMinutes(1)).build();

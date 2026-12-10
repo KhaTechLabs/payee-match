@@ -30,9 +30,11 @@ import java.util.Optional;
 import java.util.Set;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.BasicConstraints;
+import org.bouncycastle.asn1.x509.ExtendedKeyUsage;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.asn1.x509.GeneralNames;
+import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -293,6 +295,17 @@ public final class SandboxPki {
               authority
                   ? KeyUsage.keyCertSign | KeyUsage.cRLSign
                   : KeyUsage.digitalSignature | KeyUsage.keyAgreement));
+      if (!authority) {
+        // As the QWAC profile has it: a client certificate for client authentication, a server
+        // certificate for server authentication.
+        b.addExtension(
+            Extension.extendedKeyUsage,
+            false,
+            new ExtendedKeyUsage(
+                serverNames != null
+                    ? KeyPurposeId.id_kp_serverAuth
+                    : KeyPurposeId.id_kp_clientAuth));
+      }
       if (serverNames != null) {
         List<GeneralName> names = new ArrayList<>();
         for (String n : serverNames) {

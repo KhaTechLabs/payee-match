@@ -144,6 +144,40 @@ class EuResponderEngineTest {
   }
 
   @Test
+  void anUnknownRequesterWithAnUnknownCertificateIsInvalid() {
+    // API specification 4.4.2: neither the BIC nor the number is in the directory.
+    String body = nameBody("Jurgen Muller", HELD).replace("BNPAFRPPXXX", "UNKNFRPPXXX");
+    assertProblem(send(body, strangerCert), 401, "CLIENT_INVALID");
+  }
+
+  @Test
+  void remittanceInformationHasOneEntryOfAtMost140Characters() {
+    String base = nameBody("Jurgen Muller", HELD);
+    String head = base.substring(0, base.length() - 1) + ",\"unstructuredRemittanceInformation\":";
+    assertEquals(200, send(head + "[\"Invoice 42\"]}", requesterCert).status());
+    assertProblem(send(head + "[\"a\",\"b\"]}", requesterCert), 400, "FORMAT_ERROR");
+    assertProblem(
+        send(head + "[\"" + "x".repeat(141) + "\"]}", requesterCert), 400, "FORMAT_ERROR");
+    assertEquals(200, send(head + "[\"" + "x".repeat(140) + "\"]}", requesterCert).status());
+  }
+
+  @Test
+  void theResponseEchoesTheRequestIdAndCarriesAMillisecondTimestamp() {
+    ResponderEngine.Outbound out = send(nameBody("Jurgen Muller", HELD), requesterCert);
+    assertEquals("application/json", out.contentType());
+    assertEquals(ID, out.headers().get(VopWire.REQUEST_ID));
+    // ISO 8601 UTC, milliseconds without trailing zeros (API specification 4.2.9)
+    assertTrue(
+        out.headers()
+            .get(VopWire.RESPONSE_TIMESTAMP)
+            .matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d*[1-9])?Z"));
+    // every error body is problem+json with the response headers too
+    ResponderEngine.Outbound err = send("{\"party\":", requesterCert);
+    assertEquals(VopWire.PROBLEM_JSON, err.contentType());
+    assertTrue(err.headers().containsKey(VopWire.RESPONSE_TIMESTAMP));
+  }
+
+  @Test
   void aNameOutsideBasicLatinIsRefusedBeforeTheLookup() {
     ResponderEngine.Outbound refused = send(nameBody("Jürgen Müller", HELD), requesterCert);
     assertEquals(400, refused.status());

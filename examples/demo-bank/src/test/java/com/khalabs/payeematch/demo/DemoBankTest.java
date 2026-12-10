@@ -29,6 +29,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.spec.ECGenParameterSpec;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -365,6 +366,12 @@ class DemoBankTest {
     JsonNode timedOut = euPayeeCheck(SandboxEuScenarios.FAULT_TIMEOUT, "Anna Becker", null);
     assertThat(timedOut.get("action").asString()).isEqualTo("UNABLE");
     assertThat(timedOut.get("failure").asString()).isEqualTo("TIMEOUT");
+
+    // Rulebook PT-01.07 and PT-01.07R: for No Match, not possible and no answer, the payer is told
+    // that paying may send the money to an account not held by the payee.
+    for (JsonNode view : List.of(unknown, outside, timedOut)) {
+      assertThat(view.get("message").asString()).contains("not held by");
+    }
   }
 
   @Test
