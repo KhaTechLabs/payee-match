@@ -7,6 +7,8 @@ import com.khalabs.payeematch.protocol.eu.VopException;
 import com.khalabs.payeematch.protocol.eu.VopParticipant;
 import com.khalabs.payeematch.security.eidas.Psd2Certificate;
 import java.security.cert.X509Certificate;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Optional;
 
 /**
@@ -23,6 +25,8 @@ import java.util.Optional;
  *       <td>401 CLIENT_INVALID</td></tr>
  *   <tr><td>The BIC is listed with other identifiers, or the identifier belongs to another BIC</td>
  *       <td>401 CLIENT_INCONSISTENT</td></tr>
+ *   <tr><td>The BIC is listed with the certificate's identifier but the participant has no
+ *       requesting role, or is not yet in or no longer in the scheme</td><td>401 CLIENT_INVALID</td></tr>
  *   <tr><td>The BIC is listed with the certificate's identifier</td><td>allowed</td></tr>
  * </table>
  *
@@ -37,6 +41,7 @@ public final class EpcClientCheck {
 
   private final EpcDirectory directory;
   private final boolean requireQwac;
+  private final Clock clock;
 
   /**
    * Creates a check.
@@ -45,11 +50,23 @@ public final class EpcClientCheck {
    * @param requireQwac whether the certificate must carry the qualified statements of a QWAC
    */
   public EpcClientCheck(EpcDirectory directory, boolean requireQwac) {
+    this(directory, requireQwac, Clock.systemUTC());
+  }
+
+  /**
+   * Creates a check that reads the day from {@code clock}, for the participant dates.
+   *
+   * @param directory the local copy of the EPC Directory Service
+   * @param requireQwac whether the certificate must carry the qualified statements of a QWAC
+   * @param clock the clock
+   */
+  public EpcClientCheck(EpcDirectory directory, boolean requireQwac, Clock clock) {
     if (directory == null) {
       throw new IllegalArgumentException("directory must not be null");
     }
     this.directory = directory;
     this.requireQwac = requireQwac;
+    this.clock = clock;
   }
 
   /**
@@ -73,7 +90,11 @@ public final class EpcClientCheck {
     String authorisation = psd2.identifier().toString();
     Optional<VopParticipant> participant = directory.participant(requestingAgent);
     if (participant.isPresent() && participant.get().hasAuthorisation(authorisation)) {
-      return participant.get();
+      VopParticipant requester = participant.get();
+      if (!requester.canRequest() || !requester.isActiveOn(LocalDate.now(clock))) {
+        throw invalid("Requesting PSP is not an active requesting participant of the scheme");
+      }
+      return requester;
     }
     if (participant.isPresent() || directory.hasAuthorisation(authorisation)) {
       throw new VopException(

@@ -190,9 +190,21 @@ then check that this authorisation number and the BIC in `requestingAgent` are l
 its local copy of the EPC Directory Service (EDS).
 
 - `EpcDirectory` is how the library reads your copy of the EDS. `StaticEpcDirectory` holds one in
-  memory, built from `VopParticipant` entries (BIC, PSD2 identifiers, endpoint, supported
-  identification-code schemes); build a new one when your copy is refreshed. The EDS file format
-  is defined by the EPC and is not read by the library.
+  memory, built from `VopParticipant` entries; build a new one when your copy is refreshed. An
+  entry follows the EDS local file: the `participantBic`, its PSD2 identifiers, the BICs it
+  answers for (`accountHoldingBics`, for a routing and validation mechanism), its roles
+  (`REQUES`, `RESPON`), readiness and leaving dates, its API addresses (`VopEndpoint`: live or
+  test, API version, priority, validity) and its options (`VERLEI`, `VERBIC`, `VCTXID` and so
+  on, each from a readiness date to an optional leaving date). The directory finds an entry by
+  its own BIC or by one it answers for. The older four-argument constructor still works and
+  means one live address and options in force at all times. The EDS file format itself is not
+  read by the library.
+- The requester uses the records of its environment (`environment(...)`, live by default) that
+  are valid now, tries priority 1 first and moves to the next after a failed attempt. It does not
+  call a participant that lacks the `RESPON` role or is outside its dates, and sends an
+  identification code only inside the dates of the matching option.
+- The responder refuses a requester that lacks the `REQUES` role or is outside its dates with 401
+  `CLIENT_INVALID`. An entry that names no roles is read as having both.
 - `Psd2Certificate.from(certificate)` (in `payee-match-security`) reads the PSD2 identifier, the
   PSP roles, the competent authority and whether the certificate declares itself a qualified
   website authentication certificate. It parses the certificate with the JDK alone.
