@@ -22,6 +22,9 @@ package com.khalabs.payeematch.core;
  *     registered name without its last word ("José García" for José García López, whose second
  *     surname is left out, as is common in Spain) is a close match rather than whatever the score
  *     says, which is usually no match; default false, true in {@link #epcRecommendations()}
+ * @param sepaConversionEquivalent whether a name written with the EPC217-08 SEPA conversion table
+ *     (Weis for Weiß) is the same name as the original; default false, true in {@link
+ *     #epcRecommendations()}. Off, matching is exactly as it was without this setting
  * @author Navjyot Joshi
  */
 public record MatchConfig(
@@ -34,7 +37,8 @@ public record MatchConfig(
     MatchOutcome legalFormMismatch,
     MatchOutcome unmatchedBusinessWords,
     boolean surnameAloneIsCloseMatch,
-    boolean secondSurnameOmittedIsCloseMatch) {
+    boolean secondSurnameOmittedIsCloseMatch,
+    boolean sepaConversionEquivalent) {
 
   /** Validates the configuration. */
   public MatchConfig {
@@ -87,6 +91,7 @@ public record MatchConfig(
         MatchOutcome.CLOSE_MATCH,
         MatchOutcome.MATCH,
         false,
+        false,
         false);
   }
 
@@ -112,6 +117,7 @@ public record MatchConfig(
         .withTradingNameCanMatch(true)
         .withSurnameAloneIsCloseMatch(true)
         .withSecondSurnameOmittedIsCloseMatch(true)
+        .withSepaConversionEquivalent(true)
         .withUnmatchedBusinessWords(MatchOutcome.CLOSE_MATCH);
   }
 
@@ -127,7 +133,8 @@ public record MatchConfig(
         legalFormMismatch,
         unmatchedBusinessWords,
         surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch);
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent);
   }
 
   /** Returns a copy with a different disclosure policy. */
@@ -142,7 +149,8 @@ public record MatchConfig(
         legalFormMismatch,
         unmatchedBusinessWords,
         surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch);
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent);
   }
 
   /** Returns a copy with a different joint-holder rule. */
@@ -157,7 +165,8 @@ public record MatchConfig(
         legalFormMismatch,
         unmatchedBusinessWords,
         surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch);
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent);
   }
 
   /** Returns a copy with a different trading-name rule. */
@@ -172,7 +181,8 @@ public record MatchConfig(
         legalFormMismatch,
         unmatchedBusinessWords,
         surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch);
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent);
   }
 
   /** Returns a copy with different request-size limits. */
@@ -187,7 +197,8 @@ public record MatchConfig(
         legalFormMismatch,
         unmatchedBusinessWords,
         surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch);
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent);
   }
 
   /** Returns a copy with a different cap for differing legal forms (Ltd against PLC). */
@@ -202,7 +213,8 @@ public record MatchConfig(
         ceiling,
         unmatchedBusinessWords,
         surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch);
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent);
   }
 
   /** Returns a copy with a different cap for extra or missing words in business names. */
@@ -217,7 +229,8 @@ public record MatchConfig(
         legalFormMismatch,
         ceiling,
         surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch);
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent);
   }
 
   /** Returns a copy with a different rule for a personal name given as the surname alone. */
@@ -232,7 +245,8 @@ public record MatchConfig(
         legalFormMismatch,
         unmatchedBusinessWords,
         value,
-        secondSurnameOmittedIsCloseMatch);
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent);
   }
 
   /**
@@ -250,6 +264,23 @@ public record MatchConfig(
         legalFormMismatch,
         unmatchedBusinessWords,
         surnameAloneIsCloseMatch,
+        value,
+        sepaConversionEquivalent);
+  }
+
+  /** Returns a copy with a different rule for names written with the SEPA conversion table. */
+  public MatchConfig withSepaConversionEquivalent(boolean value) {
+    return new MatchConfig(
+        matchThreshold,
+        closeMatchThreshold,
+        singleJointHolderCanMatch,
+        tradingNameCanMatch,
+        disclosurePolicy,
+        limits,
+        legalFormMismatch,
+        unmatchedBusinessWords,
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch,
         value);
   }
 }

@@ -16,6 +16,47 @@ final class NameParser {
   private NameParser() {}
 
   static ParsedName parse(String text, boolean personal, RulePack pack) {
+    return parse(text, personal, pack, false);
+  }
+
+  /**
+   * Parses a name. With {@code sepa} each word also gets its form under the EPC217-08 SEPA
+   * conversion table; without it the table form is the lower-case word, which adds nothing to the
+   * comparison, so matching is as if the table did not exist.
+   */
+  static ParsedName parse(String text, boolean personal, RulePack pack, boolean sepa) {
+    ParsedName parsed = parseWords(text, personal, pack, sepa);
+    if (!sepa || !hasLigature(text)) {
+      return parsed;
+    }
+    // Compatibility normalisation turns the ligature ĳ into two letters before the table
+    // can be read for them, so read the table form from the text with the ligatures written as the
+    // table writes them. Used only when both parses give the same words.
+    ParsedName table = parseWords(tableLigatures(text), personal, pack, true);
+    if (table.tokens().size() != parsed.tokens().size()) {
+      return parsed;
+    }
+    List<Token> tokens = new ArrayList<>(parsed.tokens().size());
+    for (int i = 0; i < parsed.tokens().size(); i++) {
+      tokens.add(parsed.tokens().get(i).withTable(table.tokens().get(i).table()));
+    }
+    return new ParsedName(
+        List.copyOf(tokens),
+        parsed.honorificStripped(),
+        parsed.legalForm(),
+        parsed.legalFormText(),
+        parsed.lookalikeWords());
+  }
+
+  private static boolean hasLigature(String text) {
+    return text.indexOf(0x0132) >= 0 || text.indexOf(0x0133) >= 0;
+  }
+
+  private static String tableLigatures(String text) {
+    return text.replace('Ĳ', 'I').replace('ĳ', 'i');
+  }
+
+  private static ParsedName parseWords(String text, boolean personal, RulePack pack, boolean sepa) {
     List<TextNormalizer.Piece> pieces = TextNormalizer.pieces(TextNormalizer.nfkc(text));
     if (!personal) {
       pieces = joinSingleCharacters(pieces, pack);
@@ -41,6 +82,7 @@ final class NameParser {
               skel,
               pattern,
               piece.joinedToPrevious(),
+              sepa ? TextNormalizer.tableForm(raw) : lower,
               latin == null && TextNormalizer.hasTwoSpellings(lower)));
     }
 

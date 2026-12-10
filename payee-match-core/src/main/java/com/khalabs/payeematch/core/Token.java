@@ -16,6 +16,8 @@ package com.khalabs.payeematch.core;
  * @param pattern the skeleton with each capital I left open as i or l, for lookalike detection
  *     between two names (see {@link TextNormalizer#looksAlike})
  * @param joinedToPrevious whether a hyphen joined this word to the one before it (Smith-Jones)
+ * @param table the word as the EPC217-08 SEPA conversion table writes it (Weiß as weis), letters
+ *     and digits only; equal to {@code lower} for a word in plain letters
  * @param twoSpellings whether the word has a letter with two accepted spellings (ä, ö, ü, å, æ, ø,
  *     ß), so it may be compared letter by letter with {@link TextNormalizer#umlautEquivalent}
  * @author Navjyot Joshi
@@ -29,7 +31,23 @@ record Token(
     String skel,
     String pattern,
     boolean joinedToPrevious,
+    String table,
     boolean twoSpellings) {
+
+  /** This word with a different table form. */
+  Token withTable(String newTable) {
+    return new Token(
+        lower,
+        norm,
+        canon,
+        alt,
+        transliterated,
+        skel,
+        pattern,
+        joinedToPrevious,
+        newTable,
+        twoSpellings);
+  }
 
   /**
    * Whether the two words are the same after folding: equal folded forms, or one side's umlaut
@@ -40,6 +58,7 @@ record Token(
     return norm.equals(other.norm)
         || alt.equals(other.norm)
         || norm.equals(other.alt)
+        || table.equals(other.table)
         || ((twoSpellings || other.twoSpellings)
             && !transliterated
             && !other.transliterated

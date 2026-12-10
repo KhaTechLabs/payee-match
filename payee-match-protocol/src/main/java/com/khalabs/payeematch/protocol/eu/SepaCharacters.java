@@ -1,15 +1,8 @@
 package com.khalabs.payeematch.protocol.eu;
 
 import com.khalabs.payeematch.core.LatinText;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import com.khalabs.payeematch.core.SepaConversionTable;
 import java.text.Normalizer;
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * The basic Latin character set every PSP in the EPC Verification Of Payee scheme must accept:
@@ -39,33 +32,6 @@ public final class SepaCharacters {
         || " /-?:().,'+".indexOf(ch) >= 0;
   }
 
-  private static final Map<Integer, String> TABLE = load();
-
-  private static Map<Integer, String> load() {
-    Map<Integer, String> table = new HashMap<>();
-    try (InputStream in = SepaCharacters.class.getResourceAsStream("sepa-conversion-table.tsv")) {
-      if (in == null) {
-        throw new IllegalStateException("sepa-conversion-table.tsv is missing");
-      }
-      BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-      String line;
-      while ((line = reader.readLine()) != null) {
-        if (line.isEmpty() || line.charAt(0) == '#') {
-          continue;
-        }
-        int tab = line.indexOf('\t');
-        StringBuilder replacement = new StringBuilder();
-        for (String code : line.substring(tab + 1).split(" ", -1)) {
-          replacement.appendCodePoint(Integer.parseInt(code, 16));
-        }
-        table.put(Integer.parseInt(line.substring(0, tab), 16), replacement.toString());
-      }
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-    return Map.copyOf(table);
-  }
-
   /**
    * What one character becomes in the basic set, following the EPC217-08 SEPA Conversion Table and
    * the conversions API specification 3.1 adds for JSON ({@code "} {@code <} {@code >} {@code @}
@@ -84,7 +50,7 @@ public final class SepaCharacters {
       default:
         break;
     }
-    String mapped = TABLE.get(cp);
+    String mapped = SepaConversionTable.replacement(cp);
     if (mapped != null) {
       return mapped;
     }
@@ -109,8 +75,8 @@ public final class SepaCharacters {
       int cp = name.codePointAt(i);
       i += Character.charCount(cp);
       String one = new String(Character.toChars(cp));
-      if (TABLE.containsKey(cp) && !Normalizer.isNormalized(one, Normalizer.Form.NFC)) {
-        sb.append(TABLE.get(cp));
+      if (SepaConversionTable.contains(cp) && !Normalizer.isNormalized(one, Normalizer.Form.NFC)) {
+        sb.append(SepaConversionTable.replacement(cp));
       } else {
         sb.append(one);
       }
