@@ -81,10 +81,10 @@ class SandboxEuEndToEndTest {
   }
 
   @Test
-  void closeMatchReturnsTheNameAsHeld() {
+  void closeMatchReturnsTheNameInBasicLatin() {
     EuVerificationResult r = name(SandboxEuScenarios.PERSONAL, "Jurgen Mueler");
     assertEquals(Optional.of(VopMatchCode.CMTC), r.code());
-    assertEquals(Optional.of("Jürgen Müller"), r.matchedName());
+    assertEquals(Optional.of("Jurgen Muller"), r.matchedName());
   }
 
   @Test

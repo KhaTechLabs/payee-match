@@ -97,8 +97,7 @@ class EuResponderEngineTest {
     executor = Executors.newFixedThreadPool(2);
     engine =
         EuResponderEngine.builder(
-                new EpcVopResponder(
-                    matcher, Set.of("LEI"), EpcVopResponder.NameCharacters.BASIC_LATIN),
+                new EpcVopResponder(matcher, Set.of("LEI"), Set.of()),
                 accounts,
                 new EpcClientCheck(directory, true))
             .ownBics(Set.of(US))
@@ -145,6 +144,17 @@ class EuResponderEngineTest {
   }
 
   @Test
+  void aNameOutsideBasicLatinIsRefusedBeforeTheLookup() {
+    ResponderEngine.Outbound refused = send(nameBody("Jürgen Müller", HELD), requesterCert);
+    assertEquals(400, refused.status());
+    assertTrue(text(refused).contains("FORMAT_ERROR"));
+    assertTrue(text(refused).contains("/party/name"));
+    // A request that is not from a participant gets the certificate error, not this one: the
+    // agreement list is read only for a requester whose certificate and BIC have been checked.
+    assertProblem(send(nameBody("Jürgen Müller", HELD), strangerCert), 401, "CLIENT_INCONSISTENT");
+  }
+
+  @Test
   void answersANameCheck() {
     ResponderEngine.Outbound match = send(nameBody("Juergen Mueller", HELD), requesterCert);
     assertEquals(200, match.status(), text(match));
@@ -154,11 +164,11 @@ class EuResponderEngineTest {
         Map.of(VopWire.REQUEST_ID, ID, VopWire.RESPONSE_TIMESTAMP, "2026-12-16T10:00:00.5Z"),
         match.headers());
 
-    ResponderEngine.Outbound close = send(nameBody("J. Müller", HELD), requesterCert);
+    ResponderEngine.Outbound close = send(nameBody("J. Muller", HELD), requesterCert);
     assertEquals("{\"partyNameMatch\":\"CMTC\",\"matchedName\":\"Jurgen Muller\"}", text(close));
 
     ResponderEngine.Outbound unknown =
-        send(nameBody("Jürgen Müller", "NL91ABNA0417164300"), requesterCert);
+        send(nameBody("Jurgen Muller", "NL91ABNA0417164300"), requesterCert);
     assertEquals("{\"partyNameMatch\":\"NOAP\"}", text(unknown));
   }
 
@@ -184,17 +194,17 @@ class EuResponderEngineTest {
     long start = System.nanoTime();
     assertEquals(
         "{\"partyNameMatch\":\"NOAP\"}",
-        text(send(nameBody("Jürgen Müller", SLOW), requesterCert)));
+        text(send(nameBody("Jurgen Muller", SLOW), requesterCert)));
     assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 1_500);
     assertEquals(
         "{\"partyNameMatch\":\"NOAP\"}",
-        text(send(nameBody("Jürgen Müller", BROKEN), requesterCert)));
+        text(send(nameBody("Jurgen Muller", BROKEN), requesterCert)));
   }
 
   @Test
   void refusesRequestersTheDirectoryDoesNotVouchFor() {
-    assertProblem(send(nameBody("Jürgen Müller", HELD), null), 401, "CLIENT_INVALID");
-    assertProblem(send(nameBody("Jürgen Müller", HELD), strangerCert), 401, "CLIENT_INCONSISTENT");
+    assertProblem(send(nameBody("Jurgen Muller", HELD), null), 401, "CLIENT_INVALID");
+    assertProblem(send(nameBody("Jurgen Muller", HELD), strangerCert), 401, "CLIENT_INCONSISTENT");
   }
 
   @Test
@@ -202,14 +212,14 @@ class EuResponderEngineTest {
     assertProblem(send("{\"party\":", requesterCert), 400, "FORMAT_ERROR");
     ResponderEngine.Outbound unknownField =
         send(
-            nameBody("Jürgen Müller", HELD).replace("\"party\":{", "\"party\":{\"x\":1,"),
+            nameBody("Jurgen Muller", HELD).replace("\"party\":{", "\"party\":{\"x\":1,"),
             requesterCert);
     assertProblem(unknownField, 400, "FORMAT_ERROR");
     assertFalse(text(unknownField).contains("Müller"), "the body is not echoed");
     assertProblem(
-        send(nameBody("Jürgen Müller", HELD), "nope", TIME, requesterCert), 400, "FORMAT_ERROR");
+        send(nameBody("Jurgen Muller", HELD), "nope", TIME, requesterCert), 400, "FORMAT_ERROR");
     assertProblem(
-        send(nameBody("Jürgen Müller", HELD).replace("COBADEFFXXX", "DEUTDEFFXXX"), requesterCert),
+        send(nameBody("Jurgen Muller", HELD).replace("COBADEFFXXX", "DEUTDEFFXXX"), requesterCert),
         400,
         "FORMAT_ERROR");
     assertProblem(send("x".repeat(20_000), requesterCert), 400, "FORMAT_ERROR");
@@ -220,11 +230,11 @@ class EuResponderEngineTest {
     String old = VopTimestamp.format(NOW.minusSeconds(120));
     String future = VopTimestamp.format(NOW.plusSeconds(60));
     assertProblem(
-        send(nameBody("Jürgen Müller", HELD), ID, old, requesterCert), 400, "TIMESTAMP_INVALID");
+        send(nameBody("Jurgen Muller", HELD), ID, old, requesterCert), 400, "TIMESTAMP_INVALID");
     assertProblem(
-        send(nameBody("Jürgen Müller", HELD), ID, future, requesterCert), 400, "TIMESTAMP_INVALID");
+        send(nameBody("Jurgen Muller", HELD), ID, future, requesterCert), 400, "TIMESTAMP_INVALID");
     assertProblem(
-        send(nameBody("Jürgen Müller", HELD), ID, "2026-12-16T09:59:59.900Z", requesterCert),
+        send(nameBody("Jurgen Muller", HELD), ID, "2026-12-16T09:59:59.900Z", requesterCert),
         400,
         "TIMESTAMP_INVALID");
   }
@@ -232,8 +242,8 @@ class EuResponderEngineTest {
   @Test
   void recordsEachCheckWithoutPersonalData() {
     RECORDS.clear();
-    send(nameBody("J. Müller", HELD), requesterCert);
-    send(nameBody("Jürgen Müller", HELD), strangerCert);
+    send(nameBody("J. Muller", HELD), requesterCert);
+    send(nameBody("Jurgen Muller", HELD), strangerCert);
     assertEquals(2, RECORDS.size());
     CheckRecord ok = RECORDS.get(0);
     assertEquals(Optional.of("BNPAFRPPXXX"), ok.clientId());

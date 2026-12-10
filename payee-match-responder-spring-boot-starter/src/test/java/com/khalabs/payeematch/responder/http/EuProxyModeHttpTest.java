@@ -134,7 +134,7 @@ class EuProxyModeHttpTest {
   @Test
   void acceptsTheCertificateAsBase64Der() throws Exception {
     String der = Base64.getEncoder().encodeToString(requester.getEncoded());
-    HttpResponse<String> res = post(body("J. Müller"), UUID.randomUUID().toString(), der);
+    HttpResponse<String> res = post(body("J. Muller"), UUID.randomUUID().toString(), der);
     assertThat(res.statusCode()).isEqualTo(200);
     assertThat(res.body())
         .isEqualTo("{\"partyNameMatch\":\"CMTC\",\"matchedName\":\"Jurgen Muller\"}");
@@ -142,13 +142,13 @@ class EuProxyModeHttpTest {
 
   @Test
   void refusesARequestWithoutACertificate() throws Exception {
-    HttpResponse<String> res = post(body("Jürgen Müller"), UUID.randomUUID().toString(), null);
+    HttpResponse<String> res = post(body("Jurgen Muller"), UUID.randomUUID().toString(), null);
     assertThat(res.statusCode()).isEqualTo(401);
     assertThat(res.headers().firstValue("Content-Type"))
         .hasValueSatisfying(v -> assertThat(v).startsWith("application/problem+json"));
     assertThat(res.body()).contains("\"code\":\"CLIENT_INVALID\"");
     HttpResponse<String> garbage =
-        post(body("Jürgen Müller"), UUID.randomUUID().toString(), "not-a-certificate");
+        post(body("Jurgen Muller"), UUID.randomUUID().toString(), "not-a-certificate");
     assertThat(garbage.statusCode()).isEqualTo(401);
   }
 
@@ -156,7 +156,7 @@ class EuProxyModeHttpTest {
   void rejectsAnUnknownField() throws Exception {
     HttpResponse<String> res =
         post(
-            body("Jürgen Müller").replace("\"party\":{", "\"party\":{\"x\":1,"),
+            body("Jurgen Muller").replace("\"party\":{", "\"party\":{\"x\":1,"),
             UUID.randomUUID().toString(),
             URLEncoder.encode(pem(requester), StandardCharsets.UTF_8));
     assertThat(res.statusCode()).isEqualTo(400);

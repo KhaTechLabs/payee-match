@@ -27,8 +27,7 @@ class EpcVopResponderTest {
           .config(MatchConfig.epcRecommendations())
           .build();
   private static final EpcVopResponder RESPONDER =
-      new EpcVopResponder(
-          MATCHER, Set.of("lei", "TXID"), EpcVopResponder.NameCharacters.BASIC_LATIN);
+      new EpcVopResponder(MATCHER, Set.of("lei", "TXID"), Set.of());
   private static final Iban IBAN = new Iban("DE89370400440532013000");
   private static final Bic RESPONDER_BIC = new Bic("COBADEFFXXX");
   private static final Bic REQUESTER_BIC = new Bic("BNPAFRPPXXX");
@@ -47,7 +46,8 @@ class EpcVopResponderTest {
   void answersNameChecks() {
     assertEquals(
         VopAnswer.name(VopMatchCode.MTCH), name("Juergen Mueller", person("Jürgen Müller")));
-    assertEquals(VopAnswer.closeMatch("Jurgen Muller"), name("J. Müller", person("Jürgen Müller")));
+    assertEquals(
+        VopAnswer.closeMatch("Jurgen Muller"), name("J. Mueller", person("Jürgen Müller")));
     assertEquals(VopAnswer.name(VopMatchCode.NMTC), name("Klaus Weber", person("Jürgen Müller")));
     assertEquals(VopAnswer.closeMatch("Ivan Petrov"), name("I. Petrov", person("Иван Петров")));
     assertEquals(VopAnswer.closeMatch("Jean Dupont"), name("Dupont", person("Jean Dupont")));
@@ -62,8 +62,7 @@ class EpcVopResponderTest {
 
   @Test
   void theNameCanBeReturnedAsHeldByAgreement() {
-    EpcVopResponder asHeld =
-        new EpcVopResponder(MATCHER, Set.of(), EpcVopResponder.NameCharacters.AS_HELD);
+    EpcVopResponder asHeld = new EpcVopResponder(MATCHER, Set.of(), Set.of(REQUESTER_BIC));
     VopAnswer answer =
         asHeld.respond(
             VopCheck.ofName(IBAN, "J. Müller", RESPONDER_BIC, REQUESTER_BIC),
@@ -72,8 +71,33 @@ class EpcVopResponderTest {
   }
 
   @Test
-  void verificationIsNotPossibleForUnknownOrInactiveAccounts() {
+  void aNameOutsideBasicLatinIsRefusedWithoutAnAgreement() {
     VopCheck check = VopCheck.ofName(IBAN, "Jürgen Müller", RESPONDER_BIC, REQUESTER_BIC);
+    VopException e =
+        assertThrows(
+            VopException.class,
+            () -> RESPONDER.respond(check, VopAccountLookup.found(person("Jürgen Müller"))));
+    assertEquals(VopErrorCode.FORMAT_ERROR, e.code());
+    assertEquals(java.util.Optional.of("/party/name"), e.pointer());
+    // An agreement with another PSP does not help this one.
+    EpcVopResponder other = new EpcVopResponder(MATCHER, Set.of(), Set.of(new Bic("DEUTDEFFXXX")));
+    assertThrows(
+        VopException.class, () -> other.respond(check, VopAccountLookup.found(person("x"))));
+  }
+
+  @Test
+  void aNameOutsideBasicLatinIsReadAsSentFromAPspWithAnAgreement() {
+    EpcVopResponder agreed = new EpcVopResponder(MATCHER, Set.of(), Set.of(new Bic("BNPAFRPP")));
+    assertEquals(
+        VopAnswer.name(VopMatchCode.MTCH),
+        agreed.respond(
+            VopCheck.ofName(IBAN, "Jürgen Müller", RESPONDER_BIC, REQUESTER_BIC),
+            VopAccountLookup.found(person("Jürgen Müller"))));
+  }
+
+  @Test
+  void verificationIsNotPossibleForUnknownOrInactiveAccounts() {
+    VopCheck check = VopCheck.ofName(IBAN, "Jurgen Muller", RESPONDER_BIC, REQUESTER_BIC);
     assertEquals(
         VopAnswer.name(VopMatchCode.NOAP), RESPONDER.respond(check, VopAccountLookup.notFound()));
     for (AccountStatus status :

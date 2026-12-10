@@ -122,7 +122,7 @@ class EpcVopClientTest {
     assertNotNull(VopTimestamp.parse(in.header(VopWire.REQUEST_TIMESTAMP)));
     assertEquals("application/json", in.header("Content-Type"));
     JsonNode body = StubVopResponder.STRICT.readTree(in.body());
-    assertEquals(NAME, body.at("/party/name").asString());
+    assertEquals("Jurgen Muller", body.at("/party/name").asString(), "converted to basic Latin");
     assertEquals(PERSON.value(), body.at("/partyAccount/iban").asString());
     assertEquals("COBADEFFXXX", body.at("/partyAgent/financialInstitutionId/bicfi").asString());
     // The client was given the eight-character BIC; the wire carries the eleven-character form.
@@ -407,6 +407,29 @@ class EpcVopClientTest {
   private VopEndpoint record(
       java.net.URI uri, EdsEnvironment env, int priority, Instant from, Optional<Instant> until) {
     return new VopEndpoint(uri, env, VopEndpoint.CURRENT_VERSION, priority, from, until);
+  }
+
+  @Test
+  void aNameIsSentAsGivenOnlyToAPspWithACharacterAgreement() throws Exception {
+    EpcVopClient agreed = builder().characterAgreements(List.of(PAYEE_PSP)).build();
+    agreed.verify(EuPayeeCheck.name(PERSON, NAME));
+    EpcVopClient elsewhere = builder().characterAgreements(List.of(Bic.parse("DEUTDEFF"))).build();
+    elsewhere.verify(EuPayeeCheck.name(PERSON, NAME));
+
+    assertEquals(
+        NAME,
+        StubVopResponder.STRICT
+            .readTree(responder.received.get(0).body())
+            .at("/party/name")
+            .asString());
+    assertEquals(
+        "Jurgen Muller",
+        StubVopResponder.STRICT
+            .readTree(responder.received.get(1).body())
+            .at("/party/name")
+            .asString());
+    agreed.close();
+    elsewhere.close();
   }
 
   @Test

@@ -5,6 +5,8 @@ import com.khalabs.payeematch.protocol.eu.Bic;
 import com.khalabs.payeematch.protocol.eu.EdsEnvironment;
 import com.khalabs.payeematch.protocol.eu.EpcDirectory;
 import com.khalabs.payeematch.protocol.eu.EpcVopCodec;
+import com.khalabs.payeematch.protocol.eu.EpcVopResponder;
+import com.khalabs.payeematch.protocol.eu.SepaCharacters;
 import com.khalabs.payeematch.protocol.eu.VopAnswer;
 import com.khalabs.payeematch.protocol.eu.VopCheck;
 import com.khalabs.payeematch.protocol.eu.VopEndpoint;
@@ -27,6 +29,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -113,6 +116,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
   private final boolean ownsExecutor;
   private final Clock clock;
   private final EdsEnvironment environment;
+  private final Set<String> characterAgreements;
   private final ConcurrentHashMap<String, CircuitBreaker> breakers = new ConcurrentHashMap<>();
 
   private EpcVopClient(Builder b) {
@@ -131,6 +135,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     this.listeners = List.copyOf(b.listeners);
     this.clock = b.clock;
     this.environment = b.environment;
+    this.characterAgreements = Set.copyOf(b.characterAgreements);
     if (b.executor != null) {
       this.executor = b.executor;
       this.ownsExecutor = false;
@@ -238,7 +243,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
             requestId,
             clock.instant().atOffset(ZoneOffset.UTC),
             check.iban(),
-            check.name(),
+            check.name().map(n -> outgoingName(n, participant, payeeBic)),
             check.identifier(),
             payeeBic,
             ownBic,
@@ -295,6 +300,19 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     Optional<VopErrorCode> code = last == null ? Optional.empty() : last.errorCode();
     return EuVerificationResult.failed(
         failure, code, Optional.of(payeeBic), requestId, attempts, since(start));
+  }
+
+  /**
+   * The name as it is sent: converted to the basic Latin set unless the payee's PSP is one this PSP
+   * has agreed to exchange other characters with.
+   */
+  private String outgoingName(String name, VopParticipant participant, Bic payeeBic) {
+    if (characterAgreements.contains(participant.bic().bic11())
+        || characterAgreements.contains(payeeBic.bic11())
+        || SepaCharacters.isBasic(name)) {
+      return name;
+    }
+    return SepaCharacters.toBasic(name, EpcVopResponder.NAME_MAX);
   }
 
   private EuVerificationResult fail(
@@ -520,6 +538,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     private int asyncQueue = 1_000;
     private Clock clock = Clock.systemUTC();
     private EdsEnvironment environment = EdsEnvironment.LIVE;
+    private final Set<String> characterAgreements = new java.util.HashSet<>();
 
     private Builder(HttpClient http, EpcDirectory directory, Bic ownBic) {
       if (http == null || directory == null || ownBic == null) {
@@ -635,6 +654,20 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       }
       this.asyncThreads = threads;
       this.asyncQueue = queue;
+      return this;
+    }
+
+    /**
+     * The PSPs this PSP has agreed with to exchange characters beyond the basic Latin set (API
+     * specification 3.1). Names go to any other PSP converted to basic Latin; to these as given.
+     * None by default.
+     */
+    public Builder characterAgreements(java.util.Collection<Bic> bics) {
+      if (bics == null) {
+        throw new IllegalArgumentException("bics must not be null");
+      }
+      characterAgreements.clear();
+      bics.forEach(b -> characterAgreements.add(b.bic11()));
       return this;
     }
 

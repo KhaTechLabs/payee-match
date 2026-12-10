@@ -261,9 +261,14 @@ class DemoBankTest {
     assertThat(exact.headers().firstValue("X-Request-ID")).isPresent();
 
     // The other gendered form of the surname is close; the name comes back in basic Latin.
-    JsonNode close = json(euResponder("DE95000000020000000004", "Jana Novák"));
+    JsonNode close = json(euResponder("DE95000000020000000004", "Jana Novak"));
     assertThat(close.get("partyNameMatch").asString()).isEqualTo("CMTC");
     assertThat(close.get("matchedName").asString()).isEqualTo("Jana Novakova");
+
+    // Without a character agreement a name outside basic Latin is refused, not matched.
+    HttpResponse<String> accented = euResponder("DE95000000020000000004", "Jana Novák");
+    assertThat(accented.statusCode()).isEqualTo(400);
+    assertThat(json(accented).get("code").asString()).isEqualTo("FORMAT_ERROR");
 
     assertThat(
             json(euResponder("DE52000000020000000002", "Jonas Fischer"))

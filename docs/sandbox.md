@@ -229,7 +229,7 @@ Lines starting with `#` are skipped.
 The same sandbox also answers EU Verification of Payee requests on
 `POST /vop/v1/payee-verifications`, in the EPC message format (EPC103-24), for its own set of
 about 130 EU accounts. The answers come from the same `EuResponderEngine` the responder starter
-uses, with the EU rule pack and the EPC matching preset; a close match returns the name as held.
+uses, with the EU rule pack and the EPC matching preset; a close match returns the name in basic Latin, as the scheme requires without a character agreement.
 
 ```java
 @Test
@@ -237,7 +237,7 @@ void warnsOnCloseMatch(EpcVopClient client) {
   EuVerificationResult r = client.verify(
       EuPayeeCheck.name(SandboxEuScenarios.PERSONAL, "Jurgen Mueler"));
   assertEquals(Optional.of(VopMatchCode.CMTC), r.code());
-  assertEquals(Optional.of("Jürgen Müller"), r.matchedName());
+  assertEquals(Optional.of("Jurgen Muller"), r.matchedName());
 }
 ```
 
