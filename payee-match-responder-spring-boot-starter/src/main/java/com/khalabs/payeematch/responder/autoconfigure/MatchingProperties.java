@@ -25,6 +25,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     the registered name, such as a Spanish second surname, is a close match
  * @param sepaConversionEquivalent whether a name written with the EPC217-08 SEPA conversion table
  *     (Weis for Weiß) is the same name as the original; on in the EU preset, off otherwise
+ * @param phoneticMatch whether words that differ only by letters that sound the same (Stefan and
+ *     Stephan) are a close match; on in the EU preset, off otherwise
  * @param disclosure when the registered name is returned on a close match
  * @author Navjyot Joshi
  */
@@ -40,6 +42,7 @@ public record MatchingProperties(
     Boolean surnameAloneIsCloseMatch,
     Boolean secondSurnameOmittedIsCloseMatch,
     Boolean sepaConversionEquivalent,
+    Boolean phoneticMatch,
     @DefaultValue Disclosure disclosure) {
 
   /**
@@ -98,6 +101,9 @@ public record MatchingProperties(
     }
     if (sepaConversionEquivalent != null) {
       c = c.withSepaConversionEquivalent(sepaConversionEquivalent);
+    }
+    if (phoneticMatch != null) {
+      c = c.withPhoneticMatch(phoneticMatch);
     }
     return c;
   }

@@ -27,6 +27,8 @@ public enum ReasonCode {
   EDIT_DIST_1,
   /** Two character edits were tolerated in a long word. */
   EDIT_DIST_2,
+  /** Words differ only by letters that sound the same (Stefan and Stephan, Meier and Meyer). */
+  PHONETIC_MATCH,
   /** Words are highly similar by Jaro-Winkler although not within edit tolerance. */
   SIMILAR_SPELLING,
   /** The same words appear in a different order. */

@@ -43,6 +43,7 @@ decides.
 | `NICKNAME_MATCH` | `CLOSE_MATCH` | A short form was matched against the formal name via the rule pack. | `Bob Taylor` vs `Robert Taylor` |
 | `EDIT_DIST_1` | `CLOSE_MATCH` | A word differs by one edit (insertion, deletion, substitution or adjacent swap). Words of 4+ characters. A missing or extra hyphen in a hyphenated word (`SmithJones` for `Smith-Jones`) also counts as one edit. | `Jhon Smith` vs `John Smith` |
 | `EDIT_DIST_2` | `CLOSE_MATCH` | A word differs by two edits. Words of 8+ characters. | `Fitzgerald` vs `Fitzgarld` |
+| `PHONETIC_MATCH` | `CLOSE_MATCH` | Words differ only by letters that sound the same (`ph`/`f`, `c`/`k`, `y`/`i`, `ei`/`ay`, `th`/`t`, `z`/`s`, a silent `h`, doubled letters). Words of 4+ letters; business names only with the same legal form. Only when `phoneticMatch` is on (EPC preset). | |
 | `SIMILAR_SPELLING` | `CLOSE_MATCH` | A word is highly similar by Jaro-Winkler (0.94 or more) without being within edit tolerance. Words of 6+ characters. | |
 | `WORD_ORDER_DIFFERENT` | `CLOSE_MATCH` | The same words appear in a different order. | `Smith John` vs `John Smith` |
 | `MIDDLE_NAME_OMITTED` | none | The registered name has a middle word the payer left out, and every other word lines up: all typed words matched, as did the registered first name and surname. Otherwise an unmatched middle word is `TOKENS_UNMATCHED`. The score drops slightly. | `John Smith` vs `John Andrew Smith` |

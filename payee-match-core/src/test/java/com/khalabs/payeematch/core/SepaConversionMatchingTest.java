@@ -59,6 +59,22 @@ class SepaConversionMatchingTest {
   }
 
   @Test
+  void soundAlikeMatchingIsOffUnlessTheConfigurationAsksForIt() {
+    PayeeMatcher plain =
+        PayeeMatcher.builder()
+            .rulePack(RulePack.classpath("uk"))
+            .config(MatchConfig.defaults())
+            .build();
+    assertEquals(
+        MatchOutcome.NO_MATCH,
+        plain
+            .evaluate(MatchRequest.of("Stefan Meier", "Stephan Meier", AccountType.PERSONAL, "GB"))
+            .outcome());
+    assertEquals(false, MatchConfig.defaults().phoneticMatch());
+    assertEquals(true, MatchConfig.epcRecommendations().phoneticMatch());
+  }
+
+  @Test
   void theLigatureIjMatchesItsTableForm() {
     assertEquals(MatchOutcome.MATCH, outcome("Winand de Boer", "Wĳnand de Boer"));
     assertEquals(MatchOutcome.MATCH, outcome("Wijnand de Boer", "Wĳnand de Boer"));
