@@ -16,7 +16,7 @@ final class NameParser {
   private NameParser() {}
 
   static ParsedName parse(String text, boolean personal, RulePack pack) {
-    return parse(text, personal, pack, false);
+    return parse(text, personal, pack, false, false);
   }
 
   /**
@@ -24,15 +24,16 @@ final class NameParser {
    * conversion table; without it the table form is the lower-case word, which adds nothing to the
    * comparison, so matching is as if the table did not exist.
    */
-  static ParsedName parse(String text, boolean personal, RulePack pack, boolean sepa) {
-    ParsedName parsed = parseWords(text, personal, pack, sepa);
+  static ParsedName parse(
+      String text, boolean personal, RulePack pack, boolean sepa, boolean phonetic) {
+    ParsedName parsed = parseWords(text, personal, pack, sepa, phonetic);
     if (!sepa || !hasLigature(text)) {
       return parsed;
     }
     // Compatibility normalisation turns the ligature ĳ into two letters before the table
     // can be read for them, so read the table form from the text with the ligatures written as the
     // table writes them. Used only when both parses give the same words.
-    ParsedName table = parseWords(tableLigatures(text), personal, pack, true);
+    ParsedName table = parseWords(tableLigatures(text), personal, pack, true, phonetic);
     if (table.tokens().size() != parsed.tokens().size()) {
       return parsed;
     }
@@ -56,7 +57,8 @@ final class NameParser {
     return text.replace('Ĳ', 'I').replace('ĳ', 'i');
   }
 
-  private static ParsedName parseWords(String text, boolean personal, RulePack pack, boolean sepa) {
+  private static ParsedName parseWords(
+      String text, boolean personal, RulePack pack, boolean sepa, boolean phonetic) {
     List<TextNormalizer.Piece> pieces = TextNormalizer.pieces(TextNormalizer.nfkc(text));
     if (!personal) {
       pieces = joinSingleCharacters(pieces, pack);
@@ -83,6 +85,7 @@ final class NameParser {
               pattern,
               piece.joinedToPrevious(),
               sepa ? TextNormalizer.tableForm(raw) : lower,
+              phonetic && latin == null ? PhoneticKey.of(norm) : "",
               latin == null && TextNormalizer.hasTwoSpellings(lower)));
     }
 

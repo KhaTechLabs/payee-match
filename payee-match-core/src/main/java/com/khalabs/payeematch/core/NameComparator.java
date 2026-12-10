@@ -23,6 +23,7 @@ final class NameComparator {
     HOMOGLYPH,
     INITIAL,
     NICKNAME,
+    PHONETIC,
     EDIT1,
     EDIT2,
     SIMILAR,
@@ -38,6 +39,7 @@ final class NameComparator {
   private static final TokenMatch HOMOGLYPH = new TokenMatch(Kind.HOMOGLYPH, 0.0);
   private static final TokenMatch INITIAL = new TokenMatch(Kind.INITIAL, 0.85);
   private static final TokenMatch NICKNAME = new TokenMatch(Kind.NICKNAME, 0.90);
+  private static final TokenMatch PHONETIC = new TokenMatch(Kind.PHONETIC, 0.80);
   private static final TokenMatch EDIT1 = new TokenMatch(Kind.EDIT1, 0.85);
   private static final TokenMatch EDIT2 = new TokenMatch(Kind.EDIT2, 0.75);
   private static final TokenMatch SIMILAR = new TokenMatch(Kind.SIMILAR, 0.70);
@@ -46,6 +48,8 @@ final class NameComparator {
   private static final int EDIT1_MIN_LENGTH = 4;
   private static final int EDIT2_MIN_LENGTH = 8;
   private static final int SIMILAR_MIN_LENGTH = 6;
+  // Shortest word, on both sides, that may match by sound.
+  private static final int PHONETIC_MIN_LENGTH = 4;
   private static final double SIMILAR_MIN_JW = 0.94;
   // Jaro-Winkler >= 0.94 needs Jaro >= 0.9, which needs shorter/longer length >= 0.7.
   private static final int SIMILAR_LENGTH_RATIO_PERCENT = 70;
@@ -169,6 +173,9 @@ final class NameComparator {
                 prev.pattern() + t.pattern(),
                 prev.joinedToPrevious(),
                 prev.table() + t.table(),
+                prev.phonetic().isEmpty() || t.phonetic().isEmpty()
+                    ? ""
+                    : prev.phonetic() + t.phonetic(),
                 prev.twoSpellings() || t.twoSpellings()));
       } else {
         out.add(t);
@@ -187,6 +194,12 @@ final class NameComparator {
 
   private static Result compareTokens(
       ParsedName submitted, ParsedName registered, boolean personal, RulePack p) {
+    // Matching by sound is for personal names, and for a business name only when both carry the
+    // same legal form, because sound-alike company names are a way to impersonate one.
+    boolean phonetic =
+        personal
+            || (submitted.legalForm() != null
+                && submitted.legalForm().equals(registered.legalForm()));
     List<Token> s = submitted.tokens();
     List<Token> c = registered.tokens();
     double[] ws = weights(s, personal);
@@ -197,7 +210,7 @@ final class NameComparator {
     double[] gain = new double[s.size() * cols];
     for (int i = 0; i < s.size(); i++) {
       for (int j = 0; j < cols; j++) {
-        TokenMatch m = tokenMatch(s.get(i), c.get(j), personal, p);
+        TokenMatch m = tokenMatch(s.get(i), c.get(j), personal, p, phonetic);
         matches[i * cols + j] = m;
         gain[i * cols + j] = (ws[i] + wc[j]) / 2.0 * m.value();
       }
@@ -248,6 +261,10 @@ final class NameComparator {
         }
         case EDIT2 -> {
           reasons.add(ReasonCode.EDIT_DIST_2);
+          ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
+        }
+        case PHONETIC -> {
+          reasons.add(ReasonCode.PHONETIC_MATCH);
           ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
         }
         case SIMILAR -> {
@@ -486,7 +503,12 @@ final class NameComparator {
     return n - g > 1 ? g : n;
   }
 
-  private static TokenMatch tokenMatch(Token a, Token b, boolean personal, RulePack p) {
+  private static int shortestOf(String x, String y) {
+    return Math.min(x.length(), y.length());
+  }
+
+  private static TokenMatch tokenMatch(
+      Token a, Token b, boolean personal, RulePack p, boolean phonetic) {
     if (a.sameFolded(b)) {
       return EXACT;
     }
@@ -519,6 +541,12 @@ final class NameComparator {
     }
     if (distance == 2 && limit == 2) {
       return EDIT2;
+    }
+    if (phonetic
+        && shortestOf(x, y) >= PHONETIC_MIN_LENGTH
+        && !a.phonetic().isEmpty()
+        && a.phonetic().equals(b.phonetic())) {
+      return PHONETIC;
     }
     int shortest = Math.min(x.length(), y.length());
     if (longest >= SIMILAR_MIN_LENGTH

@@ -43,12 +43,14 @@ public final class PayeeMatcher {
   private static final class Parses {
     private final RulePack pack;
     private final boolean sepa;
+    private final boolean phonetic;
     private Map<String, ParsedName> personal;
     private Map<String, ParsedName> business;
 
-    Parses(RulePack pack, boolean sepa) {
+    Parses(RulePack pack, boolean sepa, boolean phonetic) {
       this.pack = pack;
       this.sepa = sepa;
+      this.phonetic = phonetic;
     }
 
     ParsedName get(String text, boolean forPersonal) {
@@ -60,7 +62,7 @@ public final class PayeeMatcher {
       }
       ParsedName parsed = cache.get(text);
       if (parsed == null) {
-        parsed = NameParser.parse(text, forPersonal, pack, sepa);
+        parsed = NameParser.parse(text, forPersonal, pack, sepa, phonetic);
         cache.put(text, parsed);
       }
       return parsed;
@@ -92,7 +94,7 @@ public final class PayeeMatcher {
     checkLimits(request);
     RulePack pack =
         packsByCountry.getOrDefault(request.country().toUpperCase(Locale.ROOT), fallback);
-    Parses parses = new Parses(pack, config.sepaConversionEquivalent());
+    Parses parses = new Parses(pack, config.sepaConversionEquivalent(), config.phoneticMatch());
     return switch (request.accountType()) {
       case PERSONAL -> toResult(run(request, pack, parses, true), AccountType.PERSONAL, pack);
       case BUSINESS -> toResult(run(request, pack, parses, false), AccountType.BUSINESS, pack);

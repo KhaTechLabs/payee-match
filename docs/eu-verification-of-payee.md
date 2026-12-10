@@ -15,7 +15,9 @@ Under v2.0, requests and responses carry only the limited Latin character set un
 have a contract that says otherwise, and a message outside it without such a contract is rejected.
 The responder converts the name it holds to limited Latin before comparing. This library folds
 accents and accepts two-letter spellings (`Mueller` for `Müller`). A name written with the EPC217-08
-conversion table (`Weis` for `Weiß`) is accepted as the same name. A request from a PSP you have no
+conversion table (`Weis` for `Weiß`) is accepted as the same name. Words that differ only by letters
+that sound the same (`Stefan` and `Stephan`, `Meier` and `Meyer`) are a close match with reason code
+`PHONETIC_MATCH`, never a match; for business names only when both carry the same legal form. A request from a PSP you have no
 character agreement with, whose name has characters outside basic Latin, is refused with 400
 `FORMAT_ERROR` at `/party/name`; a close match returns the held name in basic Latin. The requester
 converts outgoing names the same way. See "Characters" below.

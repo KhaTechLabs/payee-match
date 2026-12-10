@@ -18,6 +18,8 @@ package com.khalabs.payeematch.core;
  * @param joinedToPrevious whether a hyphen joined this word to the one before it (Smith-Jones)
  * @param table the word as the EPC217-08 SEPA conversion table writes it (Weiß as weis), letters
  *     and digits only; equal to {@code lower} for a word in plain letters
+ * @param phonetic the sound-alike key of the word, or empty when phonetic matching is off or the
+ *     word is not in plain letters
  * @param twoSpellings whether the word has a letter with two accepted spellings (ä, ö, ü, å, æ, ø,
  *     ß), so it may be compared letter by letter with {@link TextNormalizer#umlautEquivalent}
  * @author Navjyot Joshi
@@ -32,6 +34,7 @@ record Token(
     String pattern,
     boolean joinedToPrevious,
     String table,
+    String phonetic,
     boolean twoSpellings) {
 
   /** This word with a different table form. */
@@ -46,6 +49,7 @@ record Token(
         pattern,
         joinedToPrevious,
         newTable,
+        phonetic,
         twoSpellings);
   }
 
