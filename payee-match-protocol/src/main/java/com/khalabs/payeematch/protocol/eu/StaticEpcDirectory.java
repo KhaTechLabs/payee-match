@@ -26,9 +26,11 @@ public final class StaticEpcDirectory implements EpcDirectory {
   }
 
   /**
-   * A directory of the given participants.
+   * A directory of the given participants. A participant is found by its own BIC and by each BIC it
+   * answers for; its own BIC wins where another participant lists it as account-holding.
    *
-   * @throws IllegalArgumentException if two participants have the same BIC
+   * @throws IllegalArgumentException if two participants have the same BIC, or two answer for one
+   *     BIC
    */
   public static StaticEpcDirectory of(Collection<VopParticipant> participants) {
     Map<String, VopParticipant> byBic = new HashMap<>();
@@ -39,6 +41,20 @@ public final class StaticEpcDirectory implements EpcDirectory {
       }
       authorisations.addAll(p.authorisations());
     }
+    Map<String, VopParticipant> hosted = new HashMap<>();
+    for (VopParticipant p : participants) {
+      for (Bic held : p.accountHoldingBics()) {
+        String key = held.bic11();
+        if (byBic.containsKey(key)) {
+          continue;
+        }
+        VopParticipant other = hosted.put(key, p);
+        if (other != null && !other.equals(p)) {
+          throw new IllegalArgumentException("Two participants answer for BIC " + held);
+        }
+      }
+    }
+    byBic.putAll(hosted);
     return new StaticEpcDirectory(Map.copyOf(byBic), Set.copyOf(authorisations));
   }
 
@@ -52,7 +68,7 @@ public final class StaticEpcDirectory implements EpcDirectory {
     return authorisation != null && authorisations.contains(authorisation.toUpperCase(Locale.ROOT));
   }
 
-  /** Number of participants. */
+  /** Number of BICs the directory answers for. */
   public int size() {
     return byBic.size();
   }

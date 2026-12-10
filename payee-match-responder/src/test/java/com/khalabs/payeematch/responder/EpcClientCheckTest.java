@@ -8,6 +8,7 @@ import com.khalabs.payeematch.protocol.eu.StaticEpcDirectory;
 import com.khalabs.payeematch.protocol.eu.VopErrorCode;
 import com.khalabs.payeematch.protocol.eu.VopException;
 import com.khalabs.payeematch.protocol.eu.VopParticipant;
+import com.khalabs.payeematch.protocol.eu.VopRole;
 import java.net.URI;
 import java.security.cert.X509Certificate;
 import java.util.List;
@@ -95,5 +96,43 @@ class EpcClientCheckTest {
   private static void assertError(VopErrorCode code, X509Certificate cert, Bic bic) {
     VopException e = assertThrows(VopException.class, () -> CHECK.check(Optional.of(cert), bic));
     assertEquals(code, e.code(), e.getMessage());
+  }
+
+  @Test
+  void aParticipantWithoutTheRequestingRoleOrOutsideItsDatesIsInvalid() {
+    Bic bank = new Bic("RESPFRPPXXX");
+    EpcClientCheck check =
+        new EpcClientCheck(
+            StaticEpcDirectory.of(
+                List.of(
+                    new VopParticipant(
+                        bank,
+                        Set.of("PSDFR-ACPR-30004"),
+                        List.of(),
+                        java.util.Map.of(),
+                        Set.of(VopRole.RESPON),
+                        Set.of(),
+                        Optional.empty(),
+                        Optional.empty()))),
+            false);
+    VopException e =
+        assertThrows(VopException.class, () -> check.check(Optional.of(requesterQwac), bank));
+    assertEquals(VopErrorCode.CLIENT_INVALID, e.code());
+
+    EpcClientCheck notYet =
+        new EpcClientCheck(
+            StaticEpcDirectory.of(
+                List.of(
+                    new VopParticipant(
+                        bank,
+                        Set.of("PSDFR-ACPR-30004"),
+                        List.of(),
+                        java.util.Map.of(),
+                        Set.of(),
+                        Set.of(),
+                        Optional.of(java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1)),
+                        Optional.empty()))),
+            false);
+    assertThrows(VopException.class, () -> notYet.check(Optional.of(requesterQwac), bank));
   }
 }

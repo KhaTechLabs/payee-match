@@ -2,11 +2,12 @@ package com.khalabs.payeematch.requester;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.khalabs.payeematch.protocol.eu.Bic;
+import com.khalabs.payeematch.protocol.eu.EdsEnvironment;
 import com.khalabs.payeematch.protocol.eu.EpcDirectory;
 import com.khalabs.payeematch.protocol.eu.EpcVopCodec;
-import com.khalabs.payeematch.protocol.eu.PartyIdentifier;
 import com.khalabs.payeematch.protocol.eu.VopAnswer;
 import com.khalabs.payeematch.protocol.eu.VopCheck;
+import com.khalabs.payeematch.protocol.eu.VopEndpoint;
 import com.khalabs.payeematch.protocol.eu.VopErrorCode;
 import com.khalabs.payeematch.protocol.eu.VopException;
 import com.khalabs.payeematch.protocol.eu.VopParticipant;
@@ -20,6 +21,8 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -109,6 +112,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
   private final ExecutorService executor;
   private final boolean ownsExecutor;
   private final Clock clock;
+  private final EdsEnvironment environment;
   private final ConcurrentHashMap<String, CircuitBreaker> breakers = new ConcurrentHashMap<>();
 
   private EpcVopClient(Builder b) {
@@ -126,6 +130,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     this.breakerOpenFor = b.breakerOpenFor;
     this.listeners = List.copyOf(b.listeners);
     this.clock = b.clock;
+    this.environment = b.environment;
     if (b.executor != null) {
       this.executor = b.executor;
       this.ownsExecutor = false;
@@ -211,11 +216,20 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       return fail(VerificationFailure.NOT_IN_DIRECTORY, bic, requestId, 0, start);
     }
     VopParticipant participant = found.get();
-    Optional<URI> target = gateway.isPresent() ? gateway : participant.endpoint();
-    if (target.isEmpty()) {
+    Instant now = clock.instant();
+    LocalDate today = now.atZone(ZoneOffset.UTC).toLocalDate();
+    if (!participant.canRespond() || !participant.isActiveOn(today)) {
       return fail(VerificationFailure.NOT_IN_DIRECTORY, bic, requestId, 0, start);
     }
-    if (check.identifier().isPresent() && !supports(participant, check.identifier().get())) {
+    List<URI> targets =
+        gateway.isPresent()
+            ? List.of(gateway.get())
+            : participant.addresses(environment, VopEndpoint.CURRENT_VERSION, now);
+    if (targets.isEmpty()) {
+      return fail(VerificationFailure.NOT_IN_DIRECTORY, bic, requestId, 0, start);
+    }
+    if (check.identifier().isPresent()
+        && !participant.supportsScheme(check.identifier().get().scheme(), today)) {
       return fail(VerificationFailure.NOT_SUPPORTED, bic, requestId, 0, start);
     }
     Bic payeeBic = bic.get();
@@ -230,7 +244,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
             ownBic,
             check.accountInformation());
     byte[] body = MAPPER.writeValueAsBytes(EpcVopCodec.encodeRequest(first));
-    URI uri = target.get();
+    int address = 0;
     CircuitBreaker breaker =
         breakers.computeIfAbsent(
             participant.bic().bic11(),
@@ -251,7 +265,8 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       }
       attempts++;
       Duration timeout = Duration.ofNanos(Math.min(attemptTimeout.toNanos(), remaining));
-      last = send(uri, payeeBic, body, requestId, check.name().isPresent(), timeout);
+      last =
+          send(targets.get(address), payeeBic, body, requestId, check.name().isPresent(), timeout);
       switch (last.health()) {
         case UP -> breaker.onSuccess();
         case DOWN -> breaker.onFailure();
@@ -263,6 +278,9 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       }
       if (!last.retry() || attempts >= maxAttempts) {
         break;
+      }
+      if (last.health() == Health.DOWN && address + 1 < targets.size()) {
+        address++; // the backup address, if the directory lists one
       }
       Duration pause = pause(attempts, last.retryAfter());
       if (System.nanoTime() + pause.toNanos() >= end) {
@@ -277,10 +295,6 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     Optional<VopErrorCode> code = last == null ? Optional.empty() : last.errorCode();
     return EuVerificationResult.failed(
         failure, code, Optional.of(payeeBic), requestId, attempts, since(start));
-  }
-
-  private static boolean supports(VopParticipant participant, PartyIdentifier identifier) {
-    return participant.identificationSchemes().contains(identifier.scheme());
   }
 
   private EuVerificationResult fail(
@@ -505,6 +519,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     private int asyncThreads = 16;
     private int asyncQueue = 1_000;
     private Clock clock = Clock.systemUTC();
+    private EdsEnvironment environment = EdsEnvironment.LIVE;
 
     private Builder(HttpClient http, EpcDirectory directory, Bic ownBic) {
       if (http == null || directory == null || ownBic == null) {
@@ -620,6 +635,17 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       }
       this.asyncThreads = threads;
       this.asyncQueue = queue;
+      return this;
+    }
+
+    /**
+     * Which EDS records to use: live (the default) or test. Ignored when a gateway address is set.
+     */
+    public Builder environment(EdsEnvironment value) {
+      if (value == null) {
+        throw new IllegalArgumentException("environment must not be null");
+      }
+      this.environment = value;
       return this;
     }
 

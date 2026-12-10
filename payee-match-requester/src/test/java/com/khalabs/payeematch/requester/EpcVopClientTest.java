@@ -8,20 +8,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.khalabs.payeematch.protocol.CheckOutcome;
 import com.khalabs.payeematch.protocol.eu.Bic;
+import com.khalabs.payeematch.protocol.eu.EdsEnvironment;
 import com.khalabs.payeematch.protocol.eu.EpcDirectory;
 import com.khalabs.payeematch.protocol.eu.Iban;
+import com.khalabs.payeematch.protocol.eu.OptionPeriod;
 import com.khalabs.payeematch.protocol.eu.PartyIdentifier;
 import com.khalabs.payeematch.protocol.eu.StaticEpcDirectory;
 import com.khalabs.payeematch.protocol.eu.VopAnswer;
+import com.khalabs.payeematch.protocol.eu.VopEndpoint;
 import com.khalabs.payeematch.protocol.eu.VopErrorCode;
 import com.khalabs.payeematch.protocol.eu.VopMatchCode;
 import com.khalabs.payeematch.protocol.eu.VopParticipant;
+import com.khalabs.payeematch.protocol.eu.VopRole;
 import com.khalabs.payeematch.protocol.eu.VopTimestamp;
 import com.khalabs.payeematch.protocol.eu.VopWire;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -375,6 +381,145 @@ class EpcVopClientTest {
 
     assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
     assertEquals(1, responder.received.size());
+  }
+
+  private EpcVopClient clientFor(EdsEnvironment env, VopParticipant... participants) {
+    return EpcVopClient.builder(HTTP, StaticEpcDirectory.of(List.of(participants)), US)
+        .bicResolver(IbanBicResolver.byPrefix(Map.of("DE37040044", PAYEE_PSP)))
+        .environment(env)
+        .backoff(Duration.ofMillis(10))
+        .build();
+  }
+
+  private VopParticipant payee(
+      List<VopEndpoint> endpoints, Map<String, OptionPeriod> options, Set<VopRole> roles) {
+    return new VopParticipant(
+        PAYEE_PSP,
+        Set.of("PSDDE-BAFIN-100005"),
+        endpoints,
+        options,
+        roles,
+        Set.of(),
+        Optional.empty(),
+        Optional.empty());
+  }
+
+  private VopEndpoint record(
+      java.net.URI uri, EdsEnvironment env, int priority, Instant from, Optional<Instant> until) {
+    return new VopEndpoint(uri, env, VopEndpoint.CURRENT_VERSION, priority, from, until);
+  }
+
+  @Test
+  void theBackupAddressIsUsedWhenThePrimaryDoesNotAnswer() {
+    java.net.URI dead = java.net.URI.create("https://127.0.0.1:1/vop/v1/payee-verifications");
+    // the stub speaks plain http, so the dead primary is https on a closed port
+    EpcVopClient other =
+        clientFor(
+            EdsEnvironment.LIVE,
+            payee(
+                List.of(
+                    record(
+                        responder.endpoint(),
+                        EdsEnvironment.LIVE,
+                        2,
+                        Instant.MIN,
+                        Optional.empty()),
+                    record(dead, EdsEnvironment.LIVE, 1, Instant.MIN, Optional.empty())),
+                Map.of(),
+                Set.of()));
+
+    EuVerificationResult r = other.verify(EuPayeeCheck.name(PERSON, NAME));
+
+    assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
+    assertEquals(2, r.attempts());
+  }
+
+  @Test
+  void onlyRecordsOfTheChosenEnvironmentAndTheCurrentTimeAreUsed() {
+    Instant now = Instant.now();
+    VopParticipant test =
+        payee(
+            List.of(
+                record(
+                    responder.endpoint(), EdsEnvironment.TEST, 1, Instant.MIN, Optional.empty())),
+            Map.of(),
+            Set.of());
+    assertEquals(
+        VerificationFailure.NOT_IN_DIRECTORY,
+        clientFor(EdsEnvironment.LIVE, test)
+            .verify(EuPayeeCheck.name(PERSON, NAME))
+            .failure()
+            .get());
+    assertEquals(
+        Optional.of(VopMatchCode.MTCH),
+        clientFor(EdsEnvironment.TEST, test).verify(EuPayeeCheck.name(PERSON, NAME)).code());
+
+    VopParticipant expired =
+        payee(
+            List.of(
+                record(
+                    responder.endpoint(),
+                    EdsEnvironment.LIVE,
+                    1,
+                    Instant.MIN,
+                    Optional.of(now.minusSeconds(60)))),
+            Map.of(),
+            Set.of());
+    VopParticipant future =
+        payee(
+            List.of(
+                record(
+                    responder.endpoint(),
+                    EdsEnvironment.LIVE,
+                    1,
+                    now.plusSeconds(3600),
+                    Optional.empty())),
+            Map.of(),
+            Set.of());
+    for (VopParticipant p : List.of(expired, future)) {
+      assertEquals(
+          VerificationFailure.NOT_IN_DIRECTORY,
+          clientFor(EdsEnvironment.LIVE, p)
+              .verify(EuPayeeCheck.name(PERSON, NAME))
+              .failure()
+              .get());
+    }
+  }
+
+  @Test
+  void aParticipantWithoutTheRespondingRoleIsNotCalled() {
+    VopParticipant requesterOnly =
+        payee(List.of(VopEndpoint.live(responder.endpoint())), Map.of(), Set.of(VopRole.REQUES));
+    assertEquals(
+        VerificationFailure.NOT_IN_DIRECTORY,
+        clientFor(EdsEnvironment.LIVE, requesterOnly)
+            .verify(EuPayeeCheck.name(PERSON, NAME))
+            .failure()
+            .get());
+  }
+
+  @Test
+  void anIdentificationCodeIsSupportedOnlyInsideItsDates() {
+    LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
+    VopParticipant ended =
+        payee(
+            List.of(VopEndpoint.live(responder.endpoint())),
+            Map.of(
+                "VERLEI", new OptionPeriod(today.minusDays(30), Optional.of(today.minusDays(1)))),
+            Set.of());
+    VopParticipant notYet =
+        payee(
+            List.of(VopEndpoint.live(responder.endpoint())),
+            Map.of("VERLEI", OptionPeriod.from(today.plusDays(1))),
+            Set.of());
+    for (VopParticipant p : List.of(ended, notYet)) {
+      assertEquals(
+          VerificationFailure.NOT_SUPPORTED,
+          clientFor(EdsEnvironment.LIVE, p)
+              .verify(EuPayeeCheck.identifier(PERSON, PartyIdentifier.lei("5493001KJTIIGC8Y1R12")))
+              .failure()
+              .get());
+    }
   }
 
   @Test
