@@ -27,8 +27,9 @@ public final class EuPayeeAdvice {
           result,
           Action.UNABLE,
           "We could not check the payee",
-          "The payee's bank could not be reached just now. You can try again later. If you pay"
-              + " now, make sure you trust the details you have.");
+          "We could not check that the details match. The payee's bank did not answer in time."
+              + " If you pay now, the money may go to an account that is not held by the person you"
+              + " mean to pay. You can try again later.");
     }
     VopMatchCode code = result.code().orElseThrow();
     String what = nameCheck ? "name" : "identification code";
@@ -54,15 +55,17 @@ public final class EuPayeeAdvice {
               "The " + what + " does not match",
               "The "
                   + what
-                  + " you entered does not match the account. If you pay anyway and the money goes"
-                  + " to the wrong account, you may not get it back.");
+                  + " you entered does not match the account. If you pay anyway, the money may go to an"
+                  + " account that is not held by the person you mean to pay, and you may not get it"
+                  + " back.");
       case NOAP ->
           view(
               result,
               Action.UNABLE,
               "The payee could not be checked",
-              "The payee's bank could not check this account. Make sure you trust the details you"
-                  + " have before paying.");
+              "The payee's bank could not check this account. If you pay now, the money may go to an"
+                  + " account that is not held by the person you mean to pay. Make sure you trust the"
+                  + " details you have.");
     };
   }
 

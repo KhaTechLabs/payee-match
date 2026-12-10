@@ -39,6 +39,22 @@ class EpcVopCodecTest {
     return new VopWire.Agent(new VopWire.FinancialInstitutionId(bic));
   }
 
+  @Test
+  void identificationCodesFollowTheReferenceFieldRules() {
+    // EPC217-08 section 6.3: basic Latin, no leading or trailing slash, no double slash.
+    for (String bad : List.of("/DE123", "DE123/", "DE//123", "DÉ123")) {
+      assertFormatError(
+          "/party/identification/organisationId/others/0/identification",
+          withOthers(List.of(new VopWire.GenericOrganisationId(bad, "TXID", null, null))));
+    }
+    VopCheck ok =
+        EpcVopCodec.decodeRequest(
+            ID,
+            TIME,
+            withOthers(List.of(new VopWire.GenericOrganisationId("DE/123", "TXID", null, null))));
+    assertEquals("DE/123", ok.identifier().orElseThrow().value());
+  }
+
   private static VopWire.Request withParty(VopWire.Party party) {
     VopWire.Request r = nameRequest();
     return new VopWire.Request(party, r.partyAccount(), r.partyAgent(), r.requestingAgent(), null);
