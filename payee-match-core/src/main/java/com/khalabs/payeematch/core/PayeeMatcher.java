@@ -42,11 +42,13 @@ public final class PayeeMatcher {
   /** Parses each distinct text once per request and path; one instance per evaluation. */
   private static final class Parses {
     private final RulePack pack;
+    private final boolean sepa;
     private Map<String, ParsedName> personal;
     private Map<String, ParsedName> business;
 
-    Parses(RulePack pack) {
+    Parses(RulePack pack, boolean sepa) {
       this.pack = pack;
+      this.sepa = sepa;
     }
 
     ParsedName get(String text, boolean forPersonal) {
@@ -58,7 +60,7 @@ public final class PayeeMatcher {
       }
       ParsedName parsed = cache.get(text);
       if (parsed == null) {
-        parsed = NameParser.parse(text, forPersonal, pack);
+        parsed = NameParser.parse(text, forPersonal, pack, sepa);
         cache.put(text, parsed);
       }
       return parsed;
@@ -90,7 +92,7 @@ public final class PayeeMatcher {
     checkLimits(request);
     RulePack pack =
         packsByCountry.getOrDefault(request.country().toUpperCase(Locale.ROOT), fallback);
-    Parses parses = new Parses(pack);
+    Parses parses = new Parses(pack, config.sepaConversionEquivalent());
     return switch (request.accountType()) {
       case PERSONAL -> toResult(run(request, pack, parses, true), AccountType.PERSONAL, pack);
       case BUSINESS -> toResult(run(request, pack, parses, false), AccountType.BUSINESS, pack);

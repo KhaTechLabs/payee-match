@@ -272,11 +272,13 @@ class AutoConfigurationTest {
                 MatchOutcome.CLOSE_MATCH,
                 true,
                 true,
+                true,
                 new MatchingProperties.Disclosure(false, null))
             .toConfig();
     MatchConfig defaults = MatchConfig.defaults();
     assertThat(config.surnameAloneIsCloseMatch()).isTrue();
     assertThat(config.secondSurnameOmittedIsCloseMatch()).isTrue();
+    assertThat(config.sepaConversionEquivalent()).isTrue();
     assertThat(config.matchThreshold()).isEqualTo(0.95);
     assertThat(config.closeMatchThreshold()).isEqualTo(defaults.closeMatchThreshold());
     assertThat(config.singleJointHolderCanMatch()).isFalse();
@@ -289,6 +291,7 @@ class AutoConfigurationTest {
     MatchConfig untouched =
         new MatchingProperties(
                 "uk",
+                null,
                 null,
                 null,
                 null,

@@ -23,6 +23,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     match, as the EPC matching recommendations suggest
  * @param secondSurnameOmittedIsCloseMatch whether a personal name given without the last word of
  *     the registered name, such as a Spanish second surname, is a close match
+ * @param sepaConversionEquivalent whether a name written with the EPC217-08 SEPA conversion table
+ *     (Weis for Weiß) is the same name as the original; on in the EU preset, off otherwise
  * @param disclosure when the registered name is returned on a close match
  * @author Navjyot Joshi
  */
@@ -37,6 +39,7 @@ public record MatchingProperties(
     MatchOutcome unmatchedBusinessWords,
     Boolean surnameAloneIsCloseMatch,
     Boolean secondSurnameOmittedIsCloseMatch,
+    Boolean sepaConversionEquivalent,
     @DefaultValue Disclosure disclosure) {
 
   /**
@@ -92,6 +95,9 @@ public record MatchingProperties(
     }
     if (secondSurnameOmittedIsCloseMatch != null) {
       c = c.withSecondSurnameOmittedIsCloseMatch(secondSurnameOmittedIsCloseMatch);
+    }
+    if (sepaConversionEquivalent != null) {
+      c = c.withSepaConversionEquivalent(sepaConversionEquivalent);
     }
     return c;
   }

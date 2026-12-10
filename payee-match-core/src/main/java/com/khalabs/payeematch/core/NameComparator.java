@@ -168,6 +168,7 @@ final class NameComparator {
                 prev.skel() + t.skel(),
                 prev.pattern() + t.pattern(),
                 prev.joinedToPrevious(),
+                prev.table() + t.table(),
                 prev.twoSpellings() || t.twoSpellings()));
       } else {
         out.add(t);

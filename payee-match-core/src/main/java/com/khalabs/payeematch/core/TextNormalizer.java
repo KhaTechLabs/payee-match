@@ -596,6 +596,41 @@ final class TextNormalizer {
   }
 
   /**
+   * The word as the EPC217-08 SEPA conversion table writes it, in lower case, letters and digits
+   * only: ß as s, Æ as a. The table is read for the letter as typed, because it lists a capital and
+   * its small letter separately (and not always alike). A letter the table does not list is folded
+   * as usual. A word with a letter that is not Latin is returned as it is, so that a lookalike
+   * letter never makes it equal to a Latin word.
+   */
+  static String tableForm(String raw) {
+    if (isAscii(raw)) {
+      return lower(raw);
+    }
+    StringBuilder sb = new StringBuilder(raw.length());
+    for (int i = 0; i < raw.length(); ) {
+      int cp = raw.codePointAt(i);
+      i += Character.charCount(cp);
+      Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+      if (script != Character.UnicodeScript.LATIN && script != Character.UnicodeScript.COMMON) {
+        // The table turns Cyrillic and Greek lookalikes into Latin letters; a word with one is not
+        // the same as the Latin word it imitates.
+        return lower(raw);
+      }
+      String out = SepaConversionTable.replacement(cp);
+      if (out == null) {
+        out = fold(lower(new String(Character.toChars(cp))));
+      }
+      for (int k = 0; k < out.length(); k++) {
+        char ch = out.charAt(k);
+        if (Character.isLetterOrDigit(ch)) {
+          sb.append(Character.toLowerCase(ch));
+        }
+      }
+    }
+    return sb.toString();
+  }
+
+  /**
    * Splits into word tokens, keeping original case. Letters and digits are kept, apostrophes are
    * dropped without splitting ("Joe's" becomes "Joes"), an ampersand becomes the word "and" and
    * every other character separates tokens.
