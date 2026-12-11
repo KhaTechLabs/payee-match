@@ -82,7 +82,7 @@ class EuResponderEngineTest {
             }
             case SLOW -> {
               try {
-                Thread.sleep(2_000);
+                Thread.sleep(4_000);
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
               }
@@ -94,14 +94,14 @@ class EuResponderEngineTest {
             }
           }
         };
-    executor = Executors.newFixedThreadPool(2);
+    executor = Executors.newFixedThreadPool(4);
     engine =
         EuResponderEngine.builder(
                 new EpcVopResponder(matcher, Set.of("LEI"), Set.of()),
                 accounts,
                 new EpcClientCheck(directory, true))
             .ownBics(Set.of(US))
-            .lookupExecutor(executor, Duration.ofMillis(300))
+            .lookupExecutor(executor, Duration.ofSeconds(1))
             .pseudonymiser(new AccountPseudonymiser(new byte[32]))
             .listeners(List.of(RECORDS::add))
             .clock(Clock.fixed(NOW, ZoneOffset.UTC))
@@ -229,7 +229,7 @@ class EuResponderEngineTest {
     assertEquals(
         "{\"partyNameMatch\":\"NOAP\"}",
         text(send(nameBody("Jurgen Muller", SLOW), requesterCert)));
-    assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 1_500);
+    assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 3_000);
     assertEquals(
         "{\"partyNameMatch\":\"NOAP\"}",
         text(send(nameBody("Jurgen Muller", BROKEN), requesterCert)));

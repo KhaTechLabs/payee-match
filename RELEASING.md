@@ -33,7 +33,8 @@ version tag is pushed. This page lists the one-off setup and the steps for each 
 
 ## Each release
 
-1. On `develop`, set the release version and commit it:
+1. On `develop`, move the entries under *Unreleased* in [CHANGELOG.md](CHANGELOG.md) to a heading with
+   the version and date, set the release version and commit it:
 
    ```
    mvn versions:set -DnewVersion=0.5.0 -DgenerateBackupPoms=false
@@ -42,7 +43,7 @@ version tag is pushed. This page lists the one-off setup and the steps for each 
 
 2. Bring the release commits to `main`, push, and wait for CI to pass on `main`.
 3. If there is an earlier release, check the public API against it. Breaking changes are allowed
-   before 1.0, but must be listed in the release notes:
+   before 1.0, but must be listed in the release notes and in [CHANGELOG.md](CHANGELOG.md):
 
    ```
    mvn verify -Djapicmp.baseline=0.4.0

@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to payee-match. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Breaking changes are allowed before 1.0 and are listed under **Breaking**. At each release, move the
+entries under *Unreleased* to a heading with the version and date (see [RELEASING.md](RELEASING.md)).
+
+## Unreleased
+
+### Breaking
+
+- **EU directory addresses are used as stored.** `EpcVopClient` calls the address in the directory
+  entry (and the `gateway` address) exactly as given and no longer adds `/vop/v1/payee-verifications`.
+  Give the full address, path included, as the EPC Directory Service stores it. The Demo Bank local
+  configuration and the sandbox were changed to match.
+- **Eleven-character BICs on the wire.** A request with an eight-character BIC is refused with 400
+  `FORMAT_ERROR` pointing at the BIC field, and the client always writes the eleven-character form
+  (`BNPAFRPP` goes out as `BNPAFRPPXXX`). The library still accepts eight-character BICs as input.
+- **`EpcVopResponder.NameCharacters` is removed**, with the Spring Boot property
+  `payeematch.responder.eu.name-characters`. The third constructor argument is now a `Set<Bic>` of
+  PSPs you have a character agreement with (property `character-agreements`). The responder now
+  refuses a name outside basic Latin from any other PSP with 400 `FORMAT_ERROR` at `/party/name`.
+- **Names are written with the EPC217-08 SEPA conversion table.** `SepaCharacters.toBasic` and the
+  names the requester sends and the responder returns follow the table: `ß` becomes `s` (it was
+  `ss`), and symbols such as `"`, `*` and `!` become `.` (they were removed). A name outside basic
+  Latin is sent as given only to a PSP listed in `EpcVopClient.Builder.characterAgreements`.
+- **`VopParticipant` is richer.** The record now carries endpoints, options, roles, account-holding
+  BICs and dates, and `endpoint()` is replaced by `addresses(environment, version, now)`. The
+  four-argument constructor still works. `StaticEpcDirectory.size()` counts the BICs it answers for.
+- **`MatchConfig` has two more components**, `sepaConversionEquivalent` and `phoneticMatch`, and
+  `MatchingProperties` two more properties. Code that calls the full `MatchConfig` constructor must
+  add them; `defaults()` and the `with...` methods are unchanged.
+- **Sandbox responders and Demo Bank EU answers** return close-match names in basic Latin (they used
+  to return them as held), and the sandbox no longer accepts names outside basic Latin from its
+  requesters.
+- **Close-match texts in the Demo Bank** for No Match, not possible and no answer now say the money
+  may go to an account not held by the payee.
+
+### Added
+
+- **EU directory model.** Roles (`REQUES`, `RESPON`), readiness and leaving dates, live and test
+  environments, API version, priority with a backup address, option codes with dates (`VERLEI`,
+  `VERBIC`, `VC...`, `VCPROP`) and the BICs a participant answers for (for a routing and
+  verification mechanism). The requester uses the records of its environment that are valid now and
+  moves to the backup address after a failed attempt; the responder refuses a requester without the
+  requesting role. `EpcVopClient.Builder.environment(...)` chooses live or test.
+- **Character agreements** on the responder, the requester and in Spring Boot and Demo Bank
+  configuration (see Breaking).
+- **Matching by the SEPA conversion table.** A name written with the table (`Weis` for `Weiß`, and
+  `ĳ` as `i`) is accepted as the same name. Controlled by `MatchConfig.sepaConversionEquivalent`.
+- **Matching by sound.** Words that differ only by letters that sound the same (`Stefan` and
+  `Stephan`, `Meier` and `Meyer`) are a close match with the new reason code `PHONETIC_MATCH`, never
+  a match; for business names only when both carry the same legal form. Controlled by
+  `MatchConfig.phoneticMatch`.
+- Both are on in `MatchConfig.epcRecommendations()` and off in `MatchConfig.defaults()`, so a UK
+  matcher is not affected (the UK outcome snapshot is unchanged).
+- **Identification codes** are checked as reference fields (EPC217-08 6.3): basic Latin, no leading
+  or trailing `/`, no `//`.
+- **Natural persons:** an identification-code check on a natural person's account answers `NOAP`.
+- **Sandbox certificates** carry the extended key usage for client and server authentication.
+- Documentation: [EU requirements and conformance](docs/eu-requirements-conformance.md), and new
+  sections in the [EU guide](docs/eu-verification-of-payee.md) on routing mechanisms, the directory
+  and what the library does not cover.
+
+### Fixed
+
+- `Ŧ` and `ŧ` (Sami) are read as `T` and `t` in matching and in `LatinText`.
+- Timing margins of sandbox and EU responder tests, which failed now and then on a loaded machine.
