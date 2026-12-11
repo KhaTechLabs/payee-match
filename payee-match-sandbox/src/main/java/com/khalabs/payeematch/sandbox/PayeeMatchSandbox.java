@@ -10,6 +10,7 @@ import com.khalabs.payeematch.protocol.eu.EpcVopResponder;
 import com.khalabs.payeematch.protocol.eu.Iban;
 import com.khalabs.payeematch.protocol.eu.StaticEpcDirectory;
 import com.khalabs.payeematch.protocol.eu.VopParticipant;
+import com.khalabs.payeematch.protocol.eu.VopRole;
 import com.khalabs.payeematch.protocol.eu.VopWire;
 import com.khalabs.payeematch.protocol.uk.SortCode;
 import com.khalabs.payeematch.protocol.uk.UkAccount;
@@ -61,6 +62,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -140,6 +142,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   private final SandboxAccounts accounts;
   private final SandboxEuAccounts euAccounts;
   private final Map<Bic, String> euRequesters;
+  private final Set<Bic> euCharacterAgreements;
   private final EuResponderEngine euEngine;
   private final WireCodec codec;
   private final Map<String, Fault> baseFaults;
@@ -165,6 +168,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     this.accounts = b.accounts;
     this.euAccounts = b.euAccounts;
     this.euRequesters = Map.copyOf(b.euRequesters);
+    this.euCharacterAgreements = Set.copyOf(b.euCharacterAgreements);
     this.codec = b.codec;
     this.baseFaults = Map.copyOf(b.faults);
     this.latencyMin = b.latencyMin;
@@ -244,7 +248,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     server.setExecutor(threads);
     this.euEngine =
         EuResponderEngine.builder(
-                new EpcVopResponder(b.euMatcher, EU_SCHEMES, Set.of()),
+                new EpcVopResponder(b.euMatcher, EU_SCHEMES, euCharacterAgreements),
                 (iban, info) -> euAccounts.lookup(iban),
                 new EpcClientCheck(euDirectory(), false))
             .ownBics(Set.of(SandboxEuScenarios.BIC))
@@ -440,12 +444,30 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   public EpcDirectory euDirectory() {
     List<VopParticipant> list = new ArrayList<>();
     list.add(
-        new VopParticipant(
-            SandboxEuScenarios.BIC, Set.of(), Optional.of(euCheckUri()), EU_SCHEMES));
+        withRoles(
+            new VopParticipant(
+                SandboxEuScenarios.BIC, Set.of(), Optional.of(euCheckUri()), EU_SCHEMES),
+            VopRole.RESPON));
     euRequesters.forEach(
         (bic, authorisation) ->
-            list.add(new VopParticipant(bic, Set.of(authorisation), Optional.empty(), Set.of())));
+            list.add(
+                withRoles(
+                    new VopParticipant(bic, Set.of(authorisation), Optional.empty(), Set.of()),
+                    VopRole.REQUES)));
     return StaticEpcDirectory.of(list);
+  }
+
+  /** The same participant with one role, as the EDS lists the sandbox PSP and its requesters. */
+  private static VopParticipant withRoles(VopParticipant p, VopRole role) {
+    return new VopParticipant(
+        p.bic(),
+        p.authorisations(),
+        p.endpoints(),
+        p.options(),
+        Set.of(role),
+        p.accountHoldingBics(),
+        p.readiness(),
+        p.leaving());
   }
 
   /**
@@ -466,8 +488,14 @@ public final class PayeeMatchSandbox implements AutoCloseable {
    * certificate, the directory, the IBAN resolver and {@link SandboxEuScenarios#REQUESTER_BIC}.
    */
   public EpcVopClient.Builder euClientBuilder() {
-    return EpcVopClient.builder(httpClient(), euDirectory(), SandboxEuScenarios.REQUESTER_BIC)
-        .bicResolver(euBicResolver());
+    EpcVopClient.Builder client =
+        EpcVopClient.builder(httpClient(), euDirectory(), SandboxEuScenarios.REQUESTER_BIC)
+            .bicResolver(euBicResolver());
+    if (euCharacterAgreements.contains(SandboxEuScenarios.REQUESTER_BIC)) {
+      // Both sides have the agreement, so names go out and come back beyond basic Latin.
+      client.characterAgreements(List.of(SandboxEuScenarios.BIC));
+    }
+    return client;
   }
 
   /** An EU requester client for this sandbox. Close it when done. */
@@ -813,6 +841,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     private final Map<Bic, String> euRequesters =
         new LinkedHashMap<>(
             Map.of(SandboxEuScenarios.REQUESTER_BIC, SandboxPki.REQUESTER_AUTHORISATION));
+    private final Set<Bic> euCharacterAgreements = new LinkedHashSet<>();
     private WireCodec codec = SandboxFormat.wireCodec();
     private PayeeMatcher matcher;
     private final Map<String, Fault> faults = new LinkedHashMap<>(standardFaults());
@@ -906,6 +935,21 @@ public final class PayeeMatchSandbox implements AutoCloseable {
         throw new IllegalArgumentException("bic and authorisation are required");
       }
       euRequesters.put(bic, authorisation);
+      return this;
+    }
+
+    /**
+     * Gives the sandbox a character agreement (API specification 3.1) with the EU requester {@code
+     * bic}: it accepts names beyond basic Latin from that requester and returns close-match names
+     * as held. Without one, the sandbox refuses such names with 400 and returns basic Latin. For
+     * the built-in requester ({@link SandboxEuScenarios#REQUESTER_BIC}), {@link #euClientBuilder()}
+     * also sends names as given to the sandbox.
+     */
+    public Builder euCharacterAgreement(Bic bic) {
+      if (bic == null) {
+        throw new IllegalArgumentException("bic must not be null");
+      }
+      euCharacterAgreements.add(bic);
       return this;
     }
 

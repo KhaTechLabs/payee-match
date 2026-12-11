@@ -27,6 +27,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     (Weis for Weiß) is the same name as the original; on in the EU preset, off otherwise
  * @param phoneticMatch whether words that differ only by letters that sound the same (Stefan and
  *     Stephan) are a close match; on in the EU preset, off otherwise
+ * @param abbreviationIsCloseMatch whether a business name that differs only by commonly used
+ *     abbreviations (Intl for International) is a close match rather than a match, as the EPC
+ *     recommendations list it; on in the EU preset, off otherwise
  * @param disclosure when the registered name is returned on a close match
  * @author Navjyot Joshi
  */
@@ -43,6 +46,7 @@ public record MatchingProperties(
     Boolean secondSurnameOmittedIsCloseMatch,
     Boolean sepaConversionEquivalent,
     Boolean phoneticMatch,
+    Boolean abbreviationIsCloseMatch,
     @DefaultValue Disclosure disclosure) {
 
   /**
@@ -104,6 +108,9 @@ public record MatchingProperties(
     }
     if (phoneticMatch != null) {
       c = c.withPhoneticMatch(phoneticMatch);
+    }
+    if (abbreviationIsCloseMatch != null) {
+      c = c.withAbbreviationIsCloseMatch(abbreviationIsCloseMatch);
     }
     return c;
   }

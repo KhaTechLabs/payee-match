@@ -237,6 +237,11 @@ public final class PayeeMatcher {
       if (!personal && reasons.contains(ReasonCode.TOKENS_UNMATCHED)) {
         ceiling = MatchOutcome.weaker(ceiling, config.unmatchedBusinessWords());
       }
+      if (!personal
+          && config.abbreviationIsCloseMatch()
+          && reasons.contains(ReasonCode.ABBREVIATION_EXPANDED)) {
+        ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
+      }
       if (cand.kind() == Kind.JOINT_HOLDER && !config.singleJointHolderCanMatch()) {
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       }

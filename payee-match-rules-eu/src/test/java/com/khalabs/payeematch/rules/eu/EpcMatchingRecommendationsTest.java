@@ -32,7 +32,7 @@ class EpcMatchingRecommendationsTest {
   /**
    * {@code want} is the outcome the recommendations name; CLOSE_MATCH here means "at least a close
    * match", because the recommendations give the minimum criteria and a responder may be more
-   * generous (for example an abbreviation read as the same word is a Match).
+   * generous.
    */
   private record Case(String why, AccountType type, String sent, String held, MatchOutcome want) {}
 
@@ -179,5 +179,31 @@ class EpcMatchingRecommendationsTest {
                 MatchOutcome.CLOSE_MATCH),
             company("phonetic", "Meier Bau GmbH", "Meyer Bau GmbH", MatchOutcome.CLOSE_MATCH),
             company("unrelated", "Zeta Bau GmbH", "Acme Handels GmbH", MatchOutcome.NO_MATCH)));
+  }
+
+  /** A commonly accepted abbreviation is a close match in the EPC preset, never a match. */
+  @Test
+  void anAbbreviationIsAtMostACloseMatchInTheEpcPreset() {
+    var r =
+        MATCHER.evaluate(
+            MatchRequest.of("Acme Intl Ltd", "Acme International Ltd", AccountType.BUSINESS, "DE"));
+    assertEquals(MatchOutcome.CLOSE_MATCH, r.outcome());
+    assertTrue(r.reasonCodes().contains(ReasonCode.ABBREVIATION_EXPANDED));
+
+    // Other presets keep the abbreviation as the same word, so the UK is not affected.
+    PayeeMatcher plain =
+        PayeeMatcher.builder()
+            .rulePack(RulePack.classpath("eu"))
+            .config(MatchConfig.defaults())
+            .build();
+    assertEquals(
+        MatchOutcome.MATCH,
+        plain
+            .evaluate(
+                MatchRequest.of(
+                    "Acme Intl Ltd", "Acme International Ltd", AccountType.BUSINESS, "DE"))
+            .outcome());
+    assertEquals(false, MatchConfig.defaults().abbreviationIsCloseMatch());
+    assertEquals(true, MatchConfig.epcRecommendations().abbreviationIsCloseMatch());
   }
 }

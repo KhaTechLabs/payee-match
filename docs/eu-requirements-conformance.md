@@ -101,7 +101,7 @@ default, and the EU client has no cache. It stays opt-in and off by default, and
 | C3 | No response within the time: tell the payer the check could not be done ("not possible") and that paying may send funds to an account not held by the payee | RB 3.3.2 B, PT-01.07R, 4.7 item 18 | Met | The Demo Bank texts carry the warning; tested |
 | C4 | Responder available 24 hours a day, every day, apart from planned maintenance | RB 4.8 item 3 | Bank | Documented only |
 | C5 | Responder validates syntax and gives a reason code if invalid or incomplete | RB 4.8 item 7 | Met (codec, 400 codes) | None |
-| C6 | One inter-PSP request per IBAN; a bulk request from the payer becomes several | RB 3.2 | Not covered | No bulk helper on the requester. Documented |
+| C6 | One inter-PSP request per IBAN; a bulk request from the payer becomes several | RB 3.2 | Met | `verifyAll` on the requester sends one request per IBAN, side by side, results in order, at most 1,000 per call |
 
 ## D. Responder behaviour
 
@@ -144,10 +144,10 @@ default, and the EU client has no cache. It stays opt-in and off by default, and
 |---|---|---|---|---|
 | G1 | Match for a person: exact first and last name of at least one and the same holder | MR III.1 a | Met | Tested |
 | G2 | Clean-up before matching: ignore case; convert to limited Latin; remove non-alphabetic punctuation except digits; remove honorifics; trim spaces | MR III.0 | Met | Tested (`EpcMatchingRecommendationsTest`) |
-| G3 | **A name converted with the EPC table matches the original** (`Weis` and `Weiß`) | MR II; CS table | Met | `Hans Weis` against `Hans Weiß` is a Match. Switched by `MatchConfig.sepaConversionEquivalent` (off by default, on in `epcRecommendations()`, so the UK is untouched); `SepaConversionMatchingTest` runs every Latin letter of the table. `ĳ` and `Ĳ` are handled. Not covered: `Ŀ` and `ŀ`, and Greek or Cyrillic letters inside a Latin word, which stay a mismatch on purpose |
+| G3 | **A name converted with the EPC table matches the original** (`Weis` and `Weiß`) | MR II; CS table | Met | `Hans Weis` against `Hans Weiß` is a Match. Switched by `MatchConfig.sepaConversionEquivalent` (off by default, on in `epcRecommendations()`, so the UK is untouched); `SepaConversionMatchingTest` runs every Latin letter of the table. `ĳ`, `Ĳ`, `Ŀ` and `ŀ` are handled. Not covered: Greek or Cyrillic letters inside a Latin word, which stay a mismatch on purpose |
 | G4 | Legal persons: a commercial name can match when the bank holds reliable commercial names | MR III.1 b | Met (`tradingNames`) | None |
 | G5 | Close match scenarios for persons: spelling distance, two letters swapped, initial plus surname, phonetic replacement | MR III.2 | Met | Tested. Sound-alike words (`Stefan`, `Stephan`) are a close match with `PHONETIC_MATCH` (`MatchConfig.phoneticMatch`, on in the EPC preset) |
-| G6 | Close match scenarios for companies: spelling distance, two letters swapped, words in another order, common abbreviations, phonetic replacement | MR III.2 | Met | Tested. A sound-alike word counts only when both names carry the same legal form. `Intl` for `International` is a Match here, where the recommendations list it as a Close Match; a responder may be more generous |
+| G6 | Close match scenarios for companies: spelling distance, two letters swapped, words in another order, common abbreviations, phonetic replacement | MR III.2 | Met | Tested. A sound-alike word counts only when both names carry the same legal form. An abbreviation (`Intl` for `International`, `Gebr.` for `Gebrüder`) is a Close Match with `ABBREVIATION_EXPANDED`, as the recommendations list it (`MatchConfig.abbreviationIsCloseMatch`, on in the EPC preset only) |
 | G7 | The responder may apply stricter or looser criteria and is liable for its answer | MR I, III, VI | Met (configurable) | None |
 | G8 | Leading or trailing spaces received are trimmed before matching | MR III.0 | Differs by design | The codec rejects a leading space with 400, which the API spec requires ("values shall not start with whitespace"). The API spec governs |
 
