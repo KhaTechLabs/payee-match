@@ -196,9 +196,21 @@ public record VopParticipant(
    * are valid at {@code now} and serve {@code apiVersion}, in priority order.
    */
   public List<URI> addresses(EdsEnvironment environment, int apiVersion, Instant now) {
+    return addresses(environment, apiVersion, now, null);
+  }
+
+  /**
+   * As {@link #addresses(EdsEnvironment, int, Instant)}, but only the addresses that answer for the
+   * account of a bank with BIC {@code payeeBic}. A {@code null} BIC takes every address.
+   */
+  public List<URI> addresses(
+      EdsEnvironment environment, int apiVersion, Instant now, Bic payeeBic) {
     List<VopEndpoint> valid = new ArrayList<>();
     for (VopEndpoint e : endpoints) {
-      if (e.environment() == environment && e.apiVersion() == apiVersion && e.isValidAt(now)) {
+      if (e.environment() == environment
+          && e.apiVersion() == apiVersion
+          && e.isValidAt(now)
+          && (payeeBic == null || e.serves(payeeBic))) {
         valid.add(e);
       }
     }

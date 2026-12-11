@@ -20,6 +20,12 @@
       <artifactId>payee-match-core</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- Only needed to read an EDS file in JSON format. -->
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <optional>true</optional>
+    </dependency>
     <dependency>
       <groupId>com.khalabs</groupId>
       <artifactId>payee-match-rules-uk</artifactId>

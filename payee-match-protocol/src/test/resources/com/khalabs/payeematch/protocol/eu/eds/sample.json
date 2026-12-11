@@ -1,0 +1,89 @@
+{
+  "product": "eds-vop-v1",
+  "fileType": "full",
+  "fileDate": "2026-03-04",
+  "effectiveDateTime": "2026-03-05T00:00:00Z",
+  "schemeParticipants": [
+    {
+      "participantBic": "ALPHDEFFXXX",
+      "participantName": "Alpha Bank",
+      "countryCode": "DE",
+      "nans": ["PSDDE-BAFIN-100001"],
+      "operationalContacts": [{"email": "ops@alpha.example.com"}],
+      "scheme": {
+        "code": "VOP",
+        "uris": [
+          {
+            "environment": "L",
+            "operation": "postVerificationOfPayeeRequests",
+            "apiUri": "https://vop.alpha.example.com/vop/v1/payee-verifications",
+            "apiVersion": 1,
+            "priorityNumber": 1,
+            "accountHoldingBics": ["ALPHDEFFXXX", "ALPHDEFF100"],
+            "startDateTime": "2025-01-01T00:00:00Z"
+          },
+          {
+            "environment": "L",
+            "operation": "postVerificationOfPayeeRequests",
+            "apiUri": "https://vop-backup.alpha.example.com/vop/v1/payee-verifications",
+            "apiVersion": 1,
+            "priorityNumber": 2,
+            "accountHoldingBics": ["ALPHDEFFXXX"],
+            "startDateTime": "2025-01-01T00:00:00Z",
+            "endDateTime": "2030-01-01T00:00:00Z",
+            "note": "Backup, used when the first address does not answer"
+          },
+          {
+            "environment": "T",
+            "operation": "postVerificationOfPayeeRequests",
+            "apiUri": "https://vop-test.alpha.example.com/vop/v1/payee-verifications",
+            "apiVersion": 1,
+            "priorityNumber": 1,
+            "accountHoldingBics": ["ALPHDEFFXXX"],
+            "startDateTime": "2025-01-01T00:00:00Z"
+          }
+        ],
+        "roles": [{"code": "REQUES"}, {"code": "RESPON"}],
+        "options": [
+          {"code": "VERBIC", "readinessDate": "2025-02-01"},
+          {"code": "VERLEI", "readinessDate": "2025-02-01", "leavingDate": "2026-12-31"}
+        ],
+        "readinessDate": "2025-02-01"
+      }
+    },
+    {
+      "participantBic": "BETAFRPPXXX",
+      "participantName": "Beta Banque",
+      "countryCode": "FR",
+      "nans": ["PSDFR-ACPR-200002", "PSDFR-ACPR-200003"],
+      "scheme": {
+        "code": "VOP",
+        "roles": [{"code": "REQUES"}],
+        "readinessDate": "2025-03-01"
+      }
+    },
+    {
+      "participantBic": "GAMMITMMXXX",
+      "participantName": "Gamma Banca",
+      "countryCode": "IT",
+      "nans": ["PSDIT-BI-300003"],
+      "scheme": {
+        "code": "VOP",
+        "uris": [
+          {
+            "environment": "L",
+            "operation": "postVerificationOfPayeeRequests",
+            "apiUri": "https://vop.gamma.example.com/vop/v1/payee-verifications",
+            "apiVersion": 1,
+            "priorityNumber": 1,
+            "accountHoldingBics": ["GAMMITMMXXX"],
+            "startDateTime": "2025-01-01T00:00:00Z"
+          }
+        ],
+        "roles": [{"code": "RESPON"}],
+        "readinessDate": "2025-01-15",
+        "leavingDate": "2026-06-30"
+      }
+    }
+  ]
+}

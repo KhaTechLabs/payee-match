@@ -224,8 +224,8 @@ its local copy of the EPC Directory Service (EDS).
   test, API version, priority, validity) and its options (`VERLEI`, `VERBIC`, `VCTXID` and so
   on, each from a readiness date to an optional leaving date). The directory finds an entry by
   its own BIC or by one it answers for. The older four-argument constructor still works and
-  means one live address and options in force at all times. The EDS file format itself is not
-  read by the library.
+  means one live address and options in force at all times. To build the entries from the
+  EDS file, see [Reading the EDS file](#reading-the-eds-file).
 - The requester uses the records of its environment (`environment(...)`, live by default) that
   are valid now, tries priority 1 first and moves to the next after a failed attempt. It does not
   call a participant that lacks the `RESPON` role or is outside its dates, and sends an
@@ -296,6 +296,50 @@ the record's client is the requesting BIC, its reason code the VOP result code (
 The [sandbox](sandbox.md#eu-verification-of-payee) answers EU requests for made-up IBANs, one for
 each situation a requester must handle, over mutual TLS with a throwaway PSD2 certificate.
 
+## Reading the EDS file
+
+`EdsFileLoader` reads the daily EDS file for VOP (EPC057-25: `EDS-VOP-V1-F-<date>.xml`, `.json` or
+`.csv`) into the entries of the directory:
+
+```java
+EdsFile file = EdsFileLoader.load(Path.of("EDS-VOP-V1-F-2026-07-09.xml"));
+StaticEpcDirectory directory = file.directory();
+```
+
+- **It reads; it does not download.** A registered participant fetches the zip from the EDS
+  download service, unpacks it and may check the file against `sha256sum.txt` with
+  `EdsFileLoader.verifyChecksum(file, sha256sum)`. Fetching, scheduling and swapping in the new
+  directory are yours. The files come with their own end-user licence (`EULA_EDS.txt`), which
+  governs the data; no EDS data is part of this library.
+- **Three formats, one result.** XML, JSON and CSV give the same participants. The format is taken
+  from the file extension, or given: `EdsFileLoader.load(path, Format.CSV)`.
+- **The NANs are the authorisations.** The `nans` of a participant become its `authorisations`,
+  which the responder compares with the PSD2 number in the caller's certificate.
+- **Each address names the banks it serves.** `accountHoldingBics` of an address is kept on the
+  `VopEndpoint`, and the requester takes only the addresses that answer for the payee's BIC. An
+  address that lists other BICs than the payee's is not used for the payee. The BICs of all
+  addresses together are the participant's `accountHoldingBics`.
+- **Only VOP addresses are kept.** Addresses for any operation other than
+  `postVerificationOfPayeeRequests` and roles this library does not know are skipped.
+- **A bad file is rejected whole** with `EdsFormatException`: a BIC that is not eleven
+  characters, a NAN, role, option or date that does not follow the schema, an address that is not
+  https, a missing account-holding BIC, a product other than `eds-vop-v1`, a file that is not a
+  full file, or the same BIC twice. The message names the participant and the field, not the value.
+  `file.directory()` also refuses two participants answering for one BIC.
+- **Safe to read.** XML with a document type declaration is refused (no external entities), files
+  over 256 MiB are refused, and no network access is made.
+- **CSV:** comma separated, UTF-8, a header row with the field names of EPC057-25 section 6.1
+  (the columns are found by name), quoting as in RFC 4180. One row per address and per
+  account-holding BIC; several values in a cell are separated by `||`, an option reads
+  `CODE|READINESS|LEAVING`. The EPC specification does not state the delimiter and quoting rules, so
+  this follows the EPC example spreadsheet (its header names and `||` separators) and the API
+  description (comma separated values); tell us if a
+  real file differs. A CSV file carries no file date, so `EdsFile.fileDate()` is empty.
+- **JSON** needs `tools.jackson.core:jackson-databind` 3.x on the class path; XML and CSV need
+  nothing.
+- The reader follows the EPC XSD and JSON schema of 22 July 2025. It checks the rules in them
+  itself and does not bundle the schema files.
+
 ## Routing and verification mechanisms (RVM)
 
 A bank may use a routing and verification mechanism (RVM) instead of calling other banks directly, or
@@ -320,9 +364,9 @@ answer through one. The library has no RVM logic of its own; it gives you the pi
 The directory is your copy of the EPC Directory Service (EDS). The library reads it through
 `EpcDirectory`, and `StaticEpcDirectory` holds it in memory.
 
-- **The EDS file is not read by the library.** You build `VopParticipant` entries from the file you
-  download (CSV, JSON or XML) and swap in a new directory when it is refreshed. One EDS row is one
-  address; group the rows of a participant into one entry.
+- **Reading the file.** `EdsFileLoader` reads the EDS file you downloaded into `VopParticipant`
+  entries (see [Reading the EDS file](#reading-the-eds-file)); the library does not download it.
+  Swap in a new directory when the file is refreshed.
 - **BICs are BIC11 on the wire** (eleven characters). A request with an eight-character BIC is
   refused with 400. A directory lookup treats `COBADEFF` and `COBADEFFXXX` as the same bank.
 - **The BIC list and the requester check.** A responder refuses a requester unless the BIC in the
