@@ -305,6 +305,10 @@ Pérez` (E036) were known gaps and are now close matches (findings 7 and 11).
 - **The EPC recommendations v2.0.** The labels were checked against the text of EPC288-23 v2.0
   (November 2026; its footer still reads DRAFT). The umlaut labels are a project choice: v2.0 has no
   list of letter equivalences and leaves the conversion to the responder.
+- **Later changes to matching.** Matching by the EPC217-08 conversion table and by sound
+  (`PHONETIC_MATCH`) was added after the figures in this report were measured. Both are off in
+  `MatchConfig.defaults()` and on in the EPC preset; measure your own data again with the preset you
+  use (see the [testkit README](../payee-match-testkit/README.md)).
 
 ## Reproduce
 

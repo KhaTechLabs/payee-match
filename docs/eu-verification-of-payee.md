@@ -11,16 +11,28 @@ Of Payee Inter-PSP API Specifications* (EPC103-24 v1.1.1, effective 20 September
 Processes under the VOP Scheme Rulebook* (EPC288-23, version 2.0). Check them against the versions
 in force for you.
 
+**Status of the documents.** The Rulebook (v1.1), the API specification (v1.1.1) and the
+recommendations (v2.0) take effect on 20 September 2026. The footer of the recommendations v2.0 still
+reads DRAFT, so check it against the final text before you rely on it. The library follows all of
+them (see [the requirements and conformance table](eu-requirements-conformance.md), which lists
+each requirement and what the library does about it); where they leave a choice to the responding PSP, the choice is a setting, not a fixed rule.
+
 Under v2.0, requests and responses carry only the limited Latin character set unless the two PSPs
-have a contract that says otherwise, and a message outside it without such a contract is rejected.
-The responder converts the name it holds to limited Latin before comparing. This library folds
-accents and accepts two-letter spellings (`Mueller` for `Müller`). A name written with the EPC217-08
-conversion table (`Weis` for `Weiß`) is accepted as the same name. Words that differ only by letters
-that sound the same (`Stefan` and `Stephan`, `Meier` and `Meyer`) are a close match with reason code
-`PHONETIC_MATCH`, never a match; for business names only when both carry the same legal form. A request from a PSP you have no
-character agreement with, whose name has characters outside basic Latin, is refused with 400
-`FORMAT_ERROR` at `/party/name`; a close match returns the held name in basic Latin. The requester
-converts outgoing names the same way. See "Characters" below.
+have an agreement that says otherwise. What the library does about that:
+
+- A request from a PSP you have no character agreement with, whose name has characters outside
+  basic Latin, is refused with 400 `FORMAT_ERROR` at `/party/name`.
+- A close match returns the held name in basic Latin, converted with the EPC217-08 SEPA conversion
+  table. The requester converts outgoing names the same way.
+- Matching folds accents and accepts two-letter spellings (`Mueller` for `Müller`). A name written
+  with the conversion table (`Weis` for `Weiß`) is accepted as the same name.
+- Words that differ only by letters that sound the same (`Stefan` and `Stephan`, `Meier` and
+  `Meyer`) are a close match with reason code `PHONETIC_MATCH`, never a match; for business names
+  only when both carry the same legal form.
+
+The last two are switched on by `MatchConfig.epcRecommendations()`, which the EU responder uses by
+default, and are off in `MatchConfig.defaults()`, so a UK matcher is not affected. See "Characters"
+below.
 
 ```xml
 <dependency>
@@ -159,10 +171,13 @@ For each check the client:
    `IbanBicResolver`. The EDS lists PSPs by BIC, not by IBAN, so the BIC comes from the payer or
    from an IBAN-to-BIC table you hold, such as a national bank-code register.
    `IbanBicResolver.byPrefix` reads one keyed by country and bank code, the longest key winning;
-2. reads the PSP's endpoint from your `EpcDirectory`, and for an identification code, checks that
-   the PSP lists the code's scheme. The endpoint is the full address as the EPC Directory Service
+2. reads the PSP's entry from your `EpcDirectory`. It skips a PSP without the responding role or
+   outside its dates, takes the addresses of the chosen environment (live by default, or
+   `environment(...)`) that are valid now, and for an identification code checks that the PSP offers
+   the code's scheme on today's date. The address is the full address as the EPC Directory Service
    stores it, path included (for example `https://vop.example.com/vop/v1/payee-verifications`),
-   and is used as it is; the client adds nothing to it. `gateway(uri)` sends every request to a
+   and is used as it is; the client adds nothing to it. It tries the primary address first and the
+   backup after a failed attempt. `gateway(uri)` sends every request to a
    routing and verification mechanism (RVM) instead, with its full address likewise;
 3. sends the request with an `X-Request-ID` and a fresh `X-Request-Timestamp`, retrying connection
    failures, timeouts, 429 and 5xx answers within the deadline (5 seconds by default, the
@@ -177,7 +192,7 @@ Nothing about the other PSP's failure is thrown. A check that gets no answer has
 
 | Situation | `failure()` |
 |---|---|
-| No BIC for the IBAN, the BIC is not in the directory, or it has no endpoint | `NOT_IN_DIRECTORY` |
+| No BIC for the IBAN, the BIC is not in the directory, or it cannot respond now (no responding role, outside its dates, no address for the environment) | `NOT_IN_DIRECTORY` |
 | The PSP does not check the identification code's scheme | `NOT_SUPPORTED` |
 | The directory or resolver threw | `DIRECTORY_UNAVAILABLE` |
 | 400 (`FORMAT_ERROR`, `TIMESTAMP_INVALID`) | `REJECTED` |
@@ -261,7 +276,7 @@ payeematch:
       # proxy mode: the header the gateway forwards the client certificate in,
       # URL-encoded PEM (nginx $ssl_client_escaped_cert) or Base64 DER
       # client-certificate-header: x-client-cert
-      # name-characters: as-held
+      # character-agreements: [DEUTDEFFXXX]   # PSPs you agreed to exchange other characters with
       # require-qwac: true
       # timestamp-max-age: 60s
       # timestamp-max-ahead: 10s
@@ -280,3 +295,58 @@ the record's client is the requesting BIC, its reason code the VOP result code (
 
 The [sandbox](sandbox.md#eu-verification-of-payee) answers EU requests for made-up IBANs, one for
 each situation a requester must handle, over mutual TLS with a throwaway PSD2 certificate.
+
+## Routing and verification mechanisms (RVM)
+
+A bank may use a routing and verification mechanism (RVM) instead of calling other banks directly, or
+answer through one. The library has no RVM logic of its own; it gives you the pieces.
+
+- **Sending through an RVM.** `gateway(uri)` on the requester sends every request to the RVM's full
+  address instead of the payee PSP's. The directory is still read for the payee PSP (role, dates,
+  supported codes) unless you leave it to the RVM.
+- **Answering for several banks.** An RVM or a hosting bank lists in its directory entry the BICs it
+  answers for (`accountHoldingBics`), next to its own BIC (the EDS `participantBic`). The directory finds
+  the entry by either, so a request addressed to a hosted bank is answered by the host. The
+  certificate is checked against the BIC in the request `requestingAgent`, as the specification says.
+- **Which BIC arrives.** Which BIC appears in a request that came through an RVM depends on the
+  arrangement between the requesting bank and its RVM, and the documents do not decide it. List in
+  `character-agreements` and in your directory whichever BIC actually arrives.
+- **The agreements.** The EPC's agreement with an RVM applicant (EPC098-25) is a legal contract with
+  no technical rules for the library. The arrangement between a bank and its RVM is a separate
+  contract; liability, fees and onboarding are yours to settle there.
+
+## The directory and the BIC list
+
+The directory is your copy of the EPC Directory Service (EDS). The library reads it through
+`EpcDirectory`, and `StaticEpcDirectory` holds it in memory.
+
+- **The EDS file is not read by the library.** You build `VopParticipant` entries from the file you
+  download (CSV, JSON or XML) and swap in a new directory when it is refreshed. One EDS row is one
+  address; group the rows of a participant into one entry.
+- **BICs are BIC11 on the wire** (eleven characters). A request with an eight-character BIC is
+  refused with 400. A directory lookup treats `COBADEFF` and `COBADEFFXXX` as the same bank.
+- **The BIC list and the requester check.** A responder refuses a requester unless the BIC in the
+  request and the PSD2 number in its certificate are listed together (`CLIENT_INCONSISTENT`; neither
+  listed gives `CLIENT_INVALID`). Your character agreements are read only after that check passes.
+- **Identification codes** are offered by option code (`VERLEI`, `VERBIC`, `VCTXID` and so on,
+  `VCPROP` for any proprietary code), each from a readiness date to an optional leaving date.
+
+## What the library does not cover
+
+These belong to the participant, not to the code. Do not assume the library handles them.
+
+- Adherence to the scheme and registration with the EPC (Rulebook 4.4 and 4.5, Annex I, EPC071-25).
+- Liability and indemnity between participants (Rulebook 4.9) and fees (Rulebook 5.4).
+- Reporting incidents to the EPC (Rulebook 4.7 and 4.8) and the dispute process.
+- Agreements with RVMs (Rulebook 4.7 items 24 and 25; 4.8 items 12 and 13).
+- Terms and conditions with payers, and know-your-customer (Rulebook 4.7 and 4.8).
+- The EV TLS certificate of your endpoint and the gateway or proxy that terminates TLS.
+- Whether certificates are valid and not revoked: your TLS trust configuration decides that.
+- Keeping your copy of the EDS up to date, and the EPC risk management annex (restricted to
+  participants).
+- How you word the result to your customer. The Demo Bank texts are an example; the Rulebook
+  (PT-01.07 and PT-01.07R) requires that for No Match, not possible and no answer the payer is told
+  that paying may send the money to an account not held by the payee.
+- Using the result: only you decide whether a payment goes ahead, and the data in a request may
+  be processed and stored only to answer it and for disputes (Rulebook 4.7 item 19, 4.8 item 17).
+  The EU client keeps no cache of answers for that reason.
