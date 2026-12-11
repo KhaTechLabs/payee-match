@@ -1,15 +1,19 @@
 # Accuracy report v1: EU matching
 
 Rule pack `eu@0.1.0` (which extends `uk`), library `0.1.0-SNAPSHOT`. Date: 2026-12-17; findings 11
-and 12 and the golden figures updated on 2026-12-18.
+and 12 and the golden figures updated on 2026-12-18. All figures re-measured on 2026-12-22 for the
+settings added since (finding 13).
 Configuration: `MatchConfig.epcRecommendations()`, which keeps the default thresholds (match 0.92,
-close match 0.78) and adds five policies:
+close match 0.78) and adds eight policies:
 - a trade name can match;
 - the full name of one joint holder matches;
 - a surname given alone is a close match;
 - a name given without its second surname is a close match (new in this release, see finding 7);
 - two business names that differ by a word are at most a close match (new in this release, see
   finding 2).
+- a name written with the SEPA conversion table is the same name (`Weis` and `Weiß`, finding 13);
+- words that sound alike are a close match (`Stefan` and `Stephan`, finding 13);
+- a business name that differs by an abbreviation is a close match, not a match (finding 13).
 
 This is the first EU report. The [UK report](accuracy-report.md) covers the `uk` pack with the
 default configuration, and its figures did not change: the UK answer snapshot (20,085 pairs) is the
@@ -32,7 +36,7 @@ same after every fix below.
 |---|---|---|---|
 | Synthetic EU, seed 42 | 20,000 | Written by the project for 12 countries; 70% personal, 30% business | From the variation applied, following the EPC recommendations |
 | EU golden | 112 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; no known gaps left |
-| GLEIF, Latin script | 109,899 | 57,059 active entity names, 2,000 per country (fewer where the register has fewer), from the golden copy of 17 December 2026 | Different entities: true by construction. Same entity: from the variation applied |
+| GLEIF, Latin script | 109,914 | 57,064 active entity names, 2,000 per country (fewer where the register has fewer), from the golden copy of 22 December 2026 | Different entities: true by construction. Same entity: from the variation applied |
 | GLEIF, other scripts | 2,230 | Greek, Bulgarian and Cypriot entity names held in Greek or Cyrillic, with the ASCII name from the same record | Real: the same LEI record. Reported, not gated (see finding 6) |
 
 Only active entities of category `GENERAL` are used: funds, branches and sole proprietors are
@@ -48,9 +52,9 @@ one group, so the right answer is unclear.
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
 | False rejection: same entity returned `NO_MATCH` | 0.35% | 0.00% | 0.16% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
-| Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.11% | < 1% |
-| False close: different entity returned `CLOSE_MATCH` | 11.60% | 33.33% | 0.39% | reported |
-| Friction: same entity, not a clean `MATCH` | 37.76% | 26.32% | 41.36% | reported |
+| Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.08% | < 1% |
+| False close: different entity returned `CLOSE_MATCH` | 11.60% | 33.33% | 0.44% | reported |
+| Friction: same entity, not a clean `MATCH` | 37.76% | 27.37% | 41.40% | reported |
 
 Every gate passes:
 - **Synthetic EU:** gated in every build.
@@ -69,15 +73,15 @@ How to read some of the figures:
 
 | Category | Pairs | `MATCH` | `CLOSE_MATCH` | `NO_MATCH` | Broke expectation |
 |---|---|---|---|---|---|
-| Unrelated entity | 33,209 | 0.00% | 0.00% | 100.00% | 0.00% |
-| Shares its first word | 5,539 | 0.00% | 2.74% | 97.26% | 0.00% |
-| Spoof | 5,084 | 0.00% | 0.00% | 100.00% | 0.00% |
-| Case | 12,818 | 100.00% | 0.00% | 0.00% | 0.00% |
-| Spacing | 12,910 | 100.00% | 0.00% | 0.00% | 0.00% |
-| Accents left out | 3,043 | 100.00% | 0.00% | 0.00% | 0.00% |
-| Umlauts written as two letters | 398 | 99.50% | 0.00% | 0.50% | 0.50% |
-| Legal form left out | 7,428 | 99.50% | 0.32% | 0.18% | 0.50% |
-| One typo | 29,470 | 7.41% | 92.27% | 0.32% | 0.32% |
+| Unrelated entity | 33,200 | 0.00% | 0.00% | 100.00% | 0.00% |
+| Shares its first word | 5,371 | 0.00% | 3.18% | 96.82% | 0.00% |
+| Spoof | 4,862 | 0.00% | 0.00% | 100.00% | 0.00% |
+| Case | 12,846 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Spacing | 12,911 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Accents left out | 3,088 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Umlauts written as two letters | 420 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Legal form left out | 7,505 | 99.61% | 0.16% | 0.23% | 0.39% |
+| One typo | 29,711 | 7.46% | 92.19% | 0.35% | 0.35% |
 
 ### Synthetic EU, by category
 
@@ -119,7 +123,7 @@ Both are fixed. A typed name is now treated as a spoof in either of these cases:
   Latin ones.
 
 A name written wholly in Cyrillic or Greek is still transliterated as before. All 5,084 GLEIF
-spoofs now return `NO_MATCH`.
+spoofs of 17 December returned `NO_MATCH` after this fix, and so did all 4,862 of 22 December.
 
 ### 2. Business names that differ by a word matched (fixed in the EPC preset)
 
@@ -289,6 +293,47 @@ On the first run, false rejection on GLEIF was 2.21%, trivial miss 1.42% and spo
 Those figures mixed real gaps (findings 1 to 5) with these test-data mistakes and the
 transliteration pairs, which are now reported apart.
 
+### 13. Re-measured with the SEPA table, sound-alike and abbreviation settings (no new false acceptance)
+
+The first report was measured before three settings of the EPC preset: the SEPA conversion table
+(`sepaConversionEquivalent`), words that sound alike (`phoneticMatch`) and abbreviations as a close
+match (`abbreviationIsCloseMatch`). Every pair of the GLEIF sample was run with and without them:
+
+- **Only 24 of 109,914 pairs changed outcome**, all described in finding 14. No pair of different
+  entities became a `MATCH` or a `CLOSE_MATCH` because of them.
+- **Sound-alike matching** added one `PHONETIC_MATCH` to the reason codes and changed no outcome: no
+  different-entity pair became a close match. For business names it applies only when both carry
+  the same legal form.
+- **Abbreviations** appear in nine pairs, none of which changed outcome (they were close matches
+  already, through a typo or a legal form).
+- **The golden set's friction rose** from 26.32% to 27.37%, one pair of 95: the abbreviation case
+  `Gebr.` for `Gebrüder` is now a close match, as EPC288-23 lists it.
+- **The differences from the 17 December table** (false rejection 0.16% to 0.18%, false close 0.39%
+  to 0.44%, spoof pairs 5,084 to 4,862) come from the newer golden copy: entities join and leave the
+  register, so the sample differs by a few hundred names.
+
+What this does not show: GLEIF holds company names, so it says little about sound-alike matching of
+personal names. That is checked only on made-up names (see "What is not covered").
+
+### 14. Without `ð`, an Icelandic name is a match (by the EPC table)
+
+In 24 pairs, all with the letter `ð` or `þ` and almost all Icelandic, a typo had deleted or moved the
+letter (`Friland ehf` against `Friðland ehf`) and the answer went from `CLOSE_MATCH` to `MATCH`. The EPC217-08 table writes `ð` and `Ð` as a full
+stop, and the clean-up before matching removes punctuation, so the name without the letter is the
+same name once converted. `þ` is written as `p` and `Þ` as `b`. This follows the table, which was
+accepted as the rule (D2 in the [conformance table](eu-requirements-conformance.md)). A bank that
+wants a missing letter to stay a close match can turn `sepaConversionEquivalent` off.
+
+### 15. A look-alike inside the legal form is no spoof (test data fixed)
+
+On the 22 December sample one spoof pair returned `CLOSE_MATCH`: `B & B Invest Lux 4 S.à r.I.`
+against `... S.à r.l.`, where the generator had put a capital I in place of the l of the legal form.
+The identifying part of the name is unchanged, so a close match is a fair answer and the label was
+wrong. The same answer comes with the new settings off. The generator now leaves a Latin look-alike
+(`I` for `l`, `0` for `o`) out of the legal form and drops that pair. A Greek or Cyrillic letter is
+still placed anywhere, because mixing scripts is a spoof in any word (finding 1 was one in a Hungarian
+legal form). `S.à r.l.` was added to the legal forms the generator recognises.
+
 ## Known gaps in the golden set
 
 None. `José García` against `José García López` (E033) and `Mª José Pérez` against `María José
@@ -305,10 +350,10 @@ Pérez` (E036) were known gaps and are now close matches (findings 7 and 11).
 - **The EPC recommendations v2.0.** The labels were checked against the text of EPC288-23 v2.0
   (November 2026; its footer still reads DRAFT). The umlaut labels are a project choice: v2.0 has no
   list of letter equivalences and leaves the conversion to the responder.
-- **Later changes to matching.** Matching by the EPC217-08 conversion table and by sound
-  (`PHONETIC_MATCH`) was added after the figures in this report were measured. Both are off in
-  `MatchConfig.defaults()` and on in the EPC preset; measure your own data again with the preset you
-  use (see the [testkit README](../payee-match-testkit/README.md)).
+- **Sound-alike matching of personal names.** `PHONETIC_MATCH` was calibrated and tested on made-up
+  names; GLEIF holds company names only (finding 13). Measure your own data with the preset you use
+  (see the [testkit README](../payee-match-testkit/README.md)). The settings are off in
+  `MatchConfig.defaults()` and on in the EPC preset.
 
 ## Reproduce
 
@@ -321,7 +366,7 @@ mvn -pl payee-match-testkit verify
 # https://goldencopy.gleif.org/api/v2/golden-copies/publishes/latest (lei2, full_file, csv)
 CP="payee-match-core/target/classes;payee-match-testkit/target/classes"
 java -cp "$CP" com.khalabs.payeematch.testkit.GleifNamesSampler \
-  20261217-1600-gleif-goldencopy-lei2-golden-copy.csv.zip gleif-names.tsv 2000
+  20261222-1600-gleif-goldencopy-lei2-golden-copy.csv.zip gleif-names.tsv 2000
 mvn -pl payee-match-testkit verify -Daccuracy.gleif=$PWD/gleif-names.tsv
 ```
 

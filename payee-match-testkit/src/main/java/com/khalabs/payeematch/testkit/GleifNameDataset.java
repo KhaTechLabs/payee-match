@@ -128,6 +128,7 @@ public final class GleifNameDataset implements PairDataset {
           "OSAKEYHTIO",
           "GMBH",
           "MBH",
+          "SA RL",
           "SARL",
           "SASU",
           "SAS",
@@ -381,7 +382,7 @@ public final class GleifNameDataset implements PairDataset {
       submitted = other;
     } else {
       expectation = Expectation.NO_MATCH_REQUIRED;
-      submitted = SyntheticDataset.spoof(registered, r);
+      submitted = spoofName(registered, r);
       category = "spoof";
     }
     if (submitted == null || submitted.equals(registered)) {
@@ -426,6 +427,30 @@ public final class GleifNameDataset implements PairDataset {
       }
     }
     return null;
+  }
+
+  /**
+   * A name with one letter swapped for a lookalike. A lookalike of the Latin kind (a capital I for
+   * the l of {@code S.à r.l.}, or a zero for an o) inside the legal form leaves the identifying
+   * part of the name as it was, so it is no impersonation of another entity and the pair is
+   * dropped. A Greek or Cyrillic letter is kept wherever it lands: mixing scripts is a spoof in any
+   * word.
+   */
+  static String spoofName(String registered, SplittableRandom r) {
+    String spoofed = SyntheticDataset.spoof(registered, r);
+    if (spoofed == null) {
+      return null;
+    }
+    String core = withoutLegalForm(registered);
+    if (core == null || !registered.startsWith(core)) {
+      return spoofed;
+    }
+    int at = 0;
+    while (at < registered.length() && registered.charAt(at) == spoofed.charAt(at)) {
+      at++;
+    }
+    boolean latinLookalike = spoofed.charAt(at) == 'I' || spoofed.charAt(at) == '0';
+    return at >= core.length() && latinLookalike ? null : spoofed;
   }
 
   /**

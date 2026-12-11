@@ -136,6 +136,31 @@ class EuAccuracyTest {
         GleifNameDataset.withoutLegalForm("Sonnenhof Lebensmittel GmbH & Co. KG"));
     assertNull(GleifNameDataset.withoutLegalForm("GmbH"));
     assertEquals(
+        "B & B Invest Lux 4", GleifNameDataset.withoutLegalForm("B & B Invest Lux 4 S.à r.l."));
+    // A Latin lookalike never lands in the legal form; a Cyrillic one may.
+    boolean cyrillicInForm = false;
+    for (String[] c :
+        new String[][] {
+          {"B & B Invest Lux 4 S.à r.l.", "B & B Invest Lux 4"},
+          {"Alpenblick Gesellschaft mit beschränkter Haftung", "Alpenblick"}
+        }) {
+      for (long seed = 0; seed < 400; seed++) {
+        String spoofed = GleifNameDataset.spoofName(c[0], new java.util.SplittableRandom(seed));
+        if (spoofed == null) {
+          continue;
+        }
+        int at = 0;
+        while (c[0].charAt(at) == spoofed.charAt(at)) {
+          at++;
+        }
+        if (at >= c[1].length()) {
+          assertTrue(spoofed.charAt(at) > 127, spoofed);
+          cyrillicInForm = true;
+        }
+      }
+    }
+    assertTrue(cyrillicInForm);
+    assertEquals(
         GleifNameDataset.sameAs("Alpenblick Logistik GmbH"),
         GleifNameDataset.sameAs("ALPENBLICK LOGISTIK GRUPPE AG"));
   }
