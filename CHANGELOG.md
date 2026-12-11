@@ -43,6 +43,12 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
   verification mechanism). The requester uses the records of its environment that are valid now and
   moves to the backup address after a failed attempt; the responder refuses a requester without the
   requesting role. `EpcVopClient.Builder.environment(...)` chooses live or test.
+- **Reading the EDS file.** `EdsFileLoader` (package `com.khalabs.payeematch.protocol.eu.eds`) reads the
+  EDS file for VOP in XML, JSON and CSV into `VopParticipant` entries and a directory. The NANs become
+  the authorisations, and each address keeps the account-holding BICs it serves (`VopEndpoint.serves`,
+  `VopParticipant.addresses(..., payeeBic)`), which the requester now uses. A file that breaks the
+  EPC schema is rejected whole (`EdsFormatException`). It reads a file; it does not download one.
+  `jackson-databind` is an optional dependency of the protocol module, needed only for JSON.
 - **Character agreements** on the responder, the requester and in Spring Boot and Demo Bank
   configuration (see Breaking).
 - **Matching by the SEPA conversion table.** A name written with the table (`Weis` for `Weiß`, and

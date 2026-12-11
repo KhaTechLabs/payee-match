@@ -161,7 +161,7 @@ default, and the EU client has no cache. It stays opt-in and off by default, and
 | H4 | Supported identification codes are options (`VERLEI`, `VERBIC`, `VC...`, `VCPROP`) with a readiness date and optional leaving date | EDS-F 9.2 | Met | `options` with `OptionPeriod`; a code is supported only inside its dates |
 | H5 | Roles: `REQUES` and `RESPON`; up to 5 NANs per participant; readiness and leaving dates | EDS-F 6.1, 9.1 | Met | `VopRole`, readiness and leaving dates; an entry with no roles means both |
 | H6 | The directory holds no IBANs. The IBAN-to-BIC lookup is a separate source | EDS-F 2.1 | Met (`IbanBicResolver`) | None |
-| H7 | A bank gets the directory by download or API and keeps a local copy | EDS-A 3, 4 | Bank | Documented; the library reads a local copy through an interface and does not download |
+| H7 | A bank gets the directory by download or API and keeps a local copy | EDS-A 3, 4 | Partly met | `EdsFileLoader` reads the downloaded XML, JSON or CSV file into the directory; the library does not download it. The CSV delimiter and quoting are not in the specification and follow the EPC example spreadsheet and the API description |
 
 ## I. Not covered by the library
 

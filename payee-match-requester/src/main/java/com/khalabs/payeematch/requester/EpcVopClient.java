@@ -229,7 +229,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     List<URI> targets =
         gateway.isPresent()
             ? List.of(gateway.get())
-            : participant.addresses(environment, VopEndpoint.CURRENT_VERSION, now);
+            : participant.addresses(environment, VopEndpoint.CURRENT_VERSION, now, bic.get());
     if (targets.isEmpty()) {
       return fail(VerificationFailure.NOT_IN_DIRECTORY, bic, requestId, 0, start);
     }
