@@ -6,7 +6,7 @@ payment checks. Please report anything that could weaken that, privately.
 ## Reporting a vulnerability
 
 Use GitHub's private vulnerability reporting:
-**Security → Report a vulnerability** on <https://github.com/kha-labs/payee-match>.
+**Security → Report a vulnerability** on <https://github.com/KhaTechLabs/payee-match>.
 
 Please do not open a public issue, pull request or discussion for a suspected vulnerability.
 

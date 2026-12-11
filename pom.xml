@@ -11,7 +11,7 @@
 
   <name>payee-match</name>
   <description>Open-source payee name verification engine for UK CoP and EU VoP</description>
-  <url>https://github.com/kha-labs/payee-match</url>
+  <url>https://github.com/KhaTechLabs/payee-match</url>
 
   <licenses>
     <license>
@@ -22,29 +22,29 @@
   </licenses>
 
   <organization>
-    <name>kha-labs</name>
-    <url>https://github.com/kha-labs</url>
+    <name>KhaTechLabs</name>
+    <url>https://github.com/KhaTechLabs</url>
   </organization>
 
   <developers>
     <developer>
-      <id>kha-labs</id>
-      <name>kha-labs maintainers</name>
-      <organization>kha-labs</organization>
-      <organizationUrl>https://github.com/kha-labs</organizationUrl>
+      <id>KhaTechLabs</id>
+      <name>KhaTechLabs maintainers</name>
+      <organization>KhaTechLabs</organization>
+      <organizationUrl>https://github.com/KhaTechLabs</organizationUrl>
     </developer>
   </developers>
 
   <scm>
-    <connection>scm:git:https://github.com/kha-labs/payee-match.git</connection>
-    <developerConnection>scm:git:git@github.com:kha-labs/payee-match.git</developerConnection>
-    <url>https://github.com/kha-labs/payee-match</url>
+    <connection>scm:git:https://github.com/KhaTechLabs/payee-match.git</connection>
+    <developerConnection>scm:git:git@github.com:KhaTechLabs/payee-match.git</developerConnection>
+    <url>https://github.com/KhaTechLabs/payee-match</url>
     <tag>HEAD</tag>
   </scm>
 
   <issueManagement>
     <system>GitHub Issues</system>
-    <url>https://github.com/kha-labs/payee-match/issues</url>
+    <url>https://github.com/KhaTechLabs/payee-match/issues</url>
   </issueManagement>
 
   <modules>
