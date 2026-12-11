@@ -13,7 +13,8 @@ in force for you.
 
 **Status of the documents.** The Rulebook (v1.1), the API specification (v1.1.1) and the
 recommendations (v2.0) take effect on 20 September 2026. The footer of the recommendations v2.0 still
-reads DRAFT, so check it against the final text before you rely on it. The library follows all of
+reads DRAFT (the press reports v2.0 as published in November 2026, but the EPC site gave us no final
+text to compare), so check it against the final text before you rely on it. The library follows all of
 them (see [the requirements and conformance table](eu-requirements-conformance.md), which lists
 each requirement and what the library does about it); where they leave a choice to the responding PSP, the choice is a setting, not a fixed rule.
 
@@ -24,6 +25,8 @@ have an agreement that says otherwise. What the library does about that:
   basic Latin, is refused with 400 `FORMAT_ERROR` at `/party/name`.
 - A close match returns the held name in basic Latin, converted with the EPC217-08 SEPA conversion
   table. The requester converts outgoing names the same way.
+- The requester refuses a response whose close-match name has characters outside basic Latin when it
+  has no character agreement with the payee's PSP (`INVALID_RESPONSE`).
 - Matching folds accents and accepts two-letter spellings (`Mueller` for `Müller`). A name written
   with the conversion table (`Weis` for `Weiß`) is accepted as the same name.
 - Words that differ only by letters that sound the same (`Stefan` and `Stephan`, `Meier` and

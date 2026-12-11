@@ -104,6 +104,9 @@ class EpcVopClientTest {
 
   @Test
   void closeMatchCarriesTheNameHeldButToStringLeavesItOut() {
+    // The stub holds the name beyond basic Latin, so the PSPs need an agreement for it to be read.
+    client.close();
+    client = builder().characterAgreements(List.of(PAYEE_PSP)).build();
     EuVerificationResult r = verifyName("Jurgen Mueler");
 
     assertEquals(Optional.of(VopMatchCode.CMTC), r.code());
@@ -440,6 +443,21 @@ class EpcVopClientTest {
   private VopEndpoint record(
       java.net.URI uri, EdsEnvironment env, int priority, Instant from, Optional<Instant> until) {
     return new VopEndpoint(uri, env, VopEndpoint.CURRENT_VERSION, priority, from, until);
+  }
+
+  @Test
+  void anAnswerWithCharactersBeyondBasicLatinIsRefusedWithoutAnAgreement() {
+    // EPC288-23 II: a message in other characters without an agreement is rejected, not used.
+    EuVerificationResult r = verifyName("Jurgen Mueler");
+
+    assertFalse(r.answered());
+    assertEquals(Optional.of(VerificationFailure.INVALID_RESPONSE), r.failure());
+    assertEquals(Optional.empty(), r.matchedName());
+
+    // A PSP with an agreement with the payee's PSP may send them.
+    client.close();
+    client = builder().characterAgreements(List.of(PAYEE_PSP)).build();
+    assertEquals(Optional.of(NAME), verifyName("Jurgen Mueler").matchedName());
   }
 
   @Test
