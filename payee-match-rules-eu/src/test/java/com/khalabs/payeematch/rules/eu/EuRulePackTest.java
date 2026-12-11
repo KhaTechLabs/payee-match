@@ -268,8 +268,9 @@ class EuRulePackTest {
         ReasonCode.EXACT_NORMALIZED,
         business("Ets Dupont Freres", "Dupont Freres"),
         "Ets");
+    // EPC288-23 lists "commonly accepted abbreviations" as a close match, not a match.
     assertResult(
-        MatchOutcome.MATCH,
+        MatchOutcome.CLOSE_MATCH,
         ReasonCode.ABBREVIATION_EXPANDED,
         business("Gebr. Müller Bau", "Gebrüder Müller Bau"),
         "Gebr.");

@@ -38,7 +38,7 @@ decides.
 | `DIACRITIC_FOLDED` | none | Matched words differ only in accents or letter variants such as the Polish l-stroke, or one side writes an umlaut as two letters (ä, ö, ü as ae, oe, ue; ø as oe; å as aa; æ as a), which this engine accepts (EPC288-23 v2.0 leaves such conversions to the responder). | `Łukasz` vs `Lukasz`, `Müller` vs `Mueller` |
 | `SUFFIX_NORMALIZED` | none | A legal form (Ltd, PLC...) is on one name only, or both carry the same form spelled differently. Business names. | `Acme Ltd` vs `ACME LIMITED` |
 | `LEGAL_FORM_MISMATCH` | `CLOSE_MATCH` by default; set with `MatchConfig.withLegalFormMismatch` | Both names carry a legal form and the forms differ. | `Acme Ltd` vs `Acme PLC` |
-| `ABBREVIATION_EXPANDED` | none | A business abbreviation from the rule pack was treated as equal to its full word. | `Acme Tech` vs `Acme Technologies` |
+| `ABBREVIATION_EXPANDED` | none (`CLOSE_MATCH` when `abbreviationIsCloseMatch` is on, as in the EPC preset) | A business abbreviation from the rule pack was treated as equal to its full word. | `Acme Tech` vs `Acme Technologies` |
 | `INITIAL_EXPANSION` | `CLOSE_MATCH` | An initial was matched against a full name. | `J. A. Smith` vs `John Andrew Smith` |
 | `NICKNAME_MATCH` | `CLOSE_MATCH` | A short form was matched against the formal name via the rule pack. | `Bob Taylor` vs `Robert Taylor` |
 | `EDIT_DIST_1` | `CLOSE_MATCH` | A word differs by one edit (insertion, deletion, substitution or adjacent swap). Words of 4+ characters. A missing or extra hyphen in a hyphenated word (`SmithJones` for `Smith-Jones`) also counts as one edit. | `Jhon Smith` vs `John Smith` |

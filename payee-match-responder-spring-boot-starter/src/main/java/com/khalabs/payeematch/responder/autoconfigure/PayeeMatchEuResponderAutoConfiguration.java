@@ -6,6 +6,8 @@ import com.khalabs.payeematch.core.RulePack;
 import com.khalabs.payeematch.protocol.eu.Bic;
 import com.khalabs.payeematch.protocol.eu.EpcDirectory;
 import com.khalabs.payeematch.protocol.eu.EpcVopResponder;
+import com.khalabs.payeematch.protocol.eu.eds.EdsFileLoader;
+import com.khalabs.payeematch.protocol.eu.eds.FileEpcDirectory;
 import com.khalabs.payeematch.responder.AccountPseudonymiser;
 import com.khalabs.payeematch.responder.EpcClientCheck;
 import com.khalabs.payeematch.responder.EuAccountDirectory;
@@ -29,6 +31,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.health.contributor.Health;
@@ -76,6 +79,28 @@ public class PayeeMatchEuResponderAutoConfiguration {
         matcher,
         new LinkedHashSet<>(eu.identificationSchemes()),
         eu.characterAgreements().stream().map(Bic::parse).collect(Collectors.toSet()));
+  }
+
+  /**
+   * The directory read from the EDS file named by {@code payeematch.responder.eu.directory.file},
+   * unless the application has an {@link EpcDirectory} bean of its own. Startup fails if the file
+   * cannot be read.
+   */
+  @Bean(destroyMethod = "close")
+  @ConditionalOnMissingBean(EpcDirectory.class)
+  @ConditionalOnProperty(prefix = "payeematch.responder.eu.directory", name = "file")
+  public FileEpcDirectory payeeMatchEpcDirectory(EuResponderProperties eu) {
+    EuResponderProperties.Directory d = eu.directory();
+    EdsFileLoader.Format format =
+        d.format() != null
+            ? d.format()
+            : EdsFileLoader.Format.of(d.file().getFileName().toString());
+    FileEpcDirectory directory = new FileEpcDirectory(d.file(), format, d.checksumFile());
+    LOG.info("EPC directory read from the EDS file: {} BICs", directory.size());
+    if (!d.reload().isZero()) {
+      directory.reloadEvery(d.reload());
+    }
+    return directory;
   }
 
   /** Checks requesters' certificates and BICs against the EPC Directory Service. */

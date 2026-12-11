@@ -173,7 +173,8 @@ For each check the client:
    `IbanBicResolver.byPrefix` reads one keyed by country and bank code, the longest key winning;
 2. reads the PSP's entry from your `EpcDirectory`. It skips a PSP without the responding role or
    outside its dates, takes the addresses of the chosen environment (live by default, or
-   `environment(...)`) that are valid now, and for an identification code checks that the PSP offers
+   `environment(...)`) that are valid now and that answer for the payee's BIC (each EDS address lists
+   the account-holding BICs it serves), and for an identification code checks that the PSP offers
    the code's scheme on today's date. The address is the full address as the EPC Directory Service
    stores it, path included (for example `https://vop.example.com/vop/v1/payee-verifications`),
    and is used as it is; the client adds nothing to it. It tries the primary address first and the
@@ -203,6 +204,12 @@ Nothing about the other PSP's failure is thrown. A check that gets no answer has
 
 `toString()` of a check or result never shows the name. Unlike the UK client there is no cache of
 answers: the scheme asks for a check before each payment.
+
+**Bulk requests.** The scheme has no bulk message between PSPs: a payer's bulk request is one inter-PSP
+request for each IBAN (Rulebook 3.2). `client.verifyAll(List<EuPayeeCheck>)` sends them side by side and
+returns the results in the same order, each with its own request id. A payee that could not be checked
+gives a result with its failure and does not stop the others. At most `EuPayeeVerificationClient.MAX_BULK`
+(1,000) checks go in one call; split a larger file.
 
 Without the client, `VopCheck.ofName(iban, name, responderBic, requesterBic)` or
 `VopCheck.ofIdentifier(...)` builds a request; `EpcVopCodec.encodeRequest`, `requestIdHeader` and
@@ -261,7 +268,8 @@ errors are `application/problem+json` with the EPC code. An account lookup that 
 of time is answered with `NOAP`, which the scheme allows for any reason, rather than with an error.
 
 With Spring Boot, the responder starter serves it on `POST /vop/v1/payee-verifications`. Declare
-an `EuAccountDirectory` over your accounts and an `EpcDirectory` over your copy of the EDS, then:
+an `EuAccountDirectory` over your accounts and an `EpcDirectory` over your copy of the EDS (your own
+bean, or the starter reads the EDS file when `payeematch.responder.eu.directory.file` is set), then:
 
 ```yaml
 payeematch:
@@ -277,6 +285,10 @@ payeematch:
       # URL-encoded PEM (nginx $ssl_client_escaped_cert) or Base64 DER
       # client-certificate-header: x-client-cert
       # character-agreements: [DEUTDEFFXXX]   # PSPs you agreed to exchange other characters with
+      # directory:            # or declare an EpcDirectory bean; see "Reading the EDS file"
+      #   file: /var/eds/EDS-VOP-V1-F-2026-07-09.xml
+      #   checksum-file: /var/eds/sha256sum.txt
+      #   reload: 1h          # look for a newer file at the same path; off by default
       # require-qwac: true
       # timestamp-max-age: 60s
       # timestamp-max-ahead: 10s
@@ -296,6 +308,11 @@ the record's client is the requesting BIC, its reason code the VOP result code (
 The [sandbox](sandbox.md#eu-verification-of-payee) answers EU requests for made-up IBANs, one for
 each situation a requester must handle, over mutual TLS with a throwaway PSD2 certificate.
 
+A character agreement can be tried too: `PayeeMatchSandbox.builder().euCharacterAgreement(bic)` (or
+`--eu-character-agreement` for the standalone sandbox) makes the sandbox accept names beyond basic
+Latin from that requester and return close-match names as held; `euClientBuilder()` then sends such
+names as given. Without it the sandbox refuses them with 400 `FORMAT_ERROR`, as the scheme requires.
+
 ## Reading the EDS file
 
 `EdsFileLoader` reads the daily EDS file for VOP (EPC057-25: `EDS-VOP-V1-F-<date>.xml`, `.json` or
@@ -306,6 +323,14 @@ EdsFile file = EdsFileLoader.load(Path.of("EDS-VOP-V1-F-2026-07-09.xml"));
 StaticEpcDirectory directory = file.directory();
 ```
 
+- **Spring Boot and reloading.** `FileEpcDirectory` is an `EpcDirectory` over a file that it reads
+  again when the file changes (`reloadEvery(Duration)`, or `reloadIfChanged()` from your own job). A
+  new file that breaks a rule is logged and the last good directory stays in use. The responder
+  starter creates one from `payeematch.responder.eu.directory.file` (with `format`, `checksum-file`
+  and `reload`) unless you declare an `EpcDirectory` bean, and refuses to start on a bad file. Write
+  a downloaded file to a temporary name and move it into place, so a half-written file is never
+  read. Demo Bank takes the same from `demo.eu.directory-file`, and its inline `demo.eu.directory`
+  entries accept roles, dates, options, account-holding BICs and several addresses.
 - **It reads; it does not download.** A registered participant fetches the zip from the EDS
   download service, unpacks it and may check the file against `sha256sum.txt` with
   `EdsFileLoader.verifyChecksum(file, sha256sum)`. Fetching, scheduling and swapping in the new

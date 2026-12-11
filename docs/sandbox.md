@@ -90,6 +90,7 @@ On Windows, separate the two classpath entries with `;` instead of `:`. The jar 
 | `--no-signing` | | Do not sign answers or require signed requests |
 | `--accounts FILE` | standard accounts | Accounts CSV to hold instead |
 | `--eu-accounts FILE` | standard EU accounts | EU accounts CSV to hold instead |
+| `--eu-character-agreement` | off | agree with the sandbox EU requester to exchange characters beyond basic Latin |
 | `--out DIR` | sandbox-out | Where to write the generated files |
 
 It writes these files to the output folder:

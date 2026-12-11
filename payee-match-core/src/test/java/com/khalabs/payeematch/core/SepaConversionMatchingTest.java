@@ -81,6 +81,13 @@ class SepaConversionMatchingTest {
   }
 
   @Test
+  void theLetterLWithMiddleDotMatchesItsTableForm() {
+    assertEquals(MatchOutcome.MATCH, outcome("Anna Collegi", "Anna Coŀlegi"));
+    assertEquals(MatchOutcome.MATCH, outcome("Anna Coŀlegi", "Anna Collegi"));
+    assertEquals(MatchOutcome.MATCH, outcome("Anna COĿLEGI", "Anna Collegi"));
+  }
+
+  @Test
   void aDifferentNameStillDoesNotMatch() {
     assertTrue(outcome("Hans Weiz", "Hans Weiß") != MatchOutcome.MATCH);
     assertEquals(MatchOutcome.NO_MATCH, outcome("Hans Meier", "Hans Weiß"));
@@ -102,12 +109,8 @@ class SepaConversionMatchingTest {
         int cp = Integer.parseInt(line.substring(0, tab), 16);
         String letter = new String(Character.toChars(cp));
         String converted = SepaConversionTable.replacement(cp);
-        // U+013F and U+0140 (l with middle dot) are split into two words by compatibility
-        // normalisation, so the table cannot apply to them.
         // A Greek or Cyrillic letter inside a Latin word is a lookalike, never a match.
-        if (cp == 0x013F
-            || cp == 0x0140
-            || Character.UnicodeScript.of(cp) != Character.UnicodeScript.LATIN
+        if (Character.UnicodeScript.of(cp) != Character.UnicodeScript.LATIN
             || !Character.isLetter(cp)
             || !converted.chars().allMatch(Character::isLetter)) {
           continue;

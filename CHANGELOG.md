@@ -26,12 +26,17 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
 - **`VopParticipant` is richer.** The record now carries endpoints, options, roles, account-holding
   BICs and dates, and `endpoint()` is replaced by `addresses(environment, version, now)`. The
   four-argument constructor still works. `StaticEpcDirectory.size()` counts the BICs it answers for.
-- **`MatchConfig` has two more components**, `sepaConversionEquivalent` and `phoneticMatch`, and
-  `MatchingProperties` two more properties. Code that calls the full `MatchConfig` constructor must
+- **`MatchConfig` has three more components**, `sepaConversionEquivalent`, `phoneticMatch` and
+  `abbreviationIsCloseMatch`, and `MatchingProperties` three more properties. Code that calls the full `MatchConfig` constructor must
   add them; `defaults()` and the `with...` methods are unchanged.
 - **Sandbox responders and Demo Bank EU answers** return close-match names in basic Latin (they used
   to return them as held), and the sandbox no longer accepts names outside basic Latin from its
   requesters.
+- **In the EPC preset a business name written with an abbreviation is a close match.** `Acme Intl
+  Ltd` against `Acme International Ltd` (and `Gebr.` for `Gebrüder`) was a match and is now a close
+  match with `ABBREVIATION_EXPANDED`, as EPC288-23 lists it. `MatchConfig.abbreviationIsCloseMatch`
+  (property `payeematch.matching.abbreviation-is-close-match`) is on in `epcRecommendations()` and off
+  elsewhere, so the UK is not affected.
 - **Close-match texts in the Demo Bank** for No Match, not possible and no answer now say the money
   may go to an account not held by the payee.
 
@@ -43,6 +48,16 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
   verification mechanism). The requester uses the records of its environment that are valid now and
   moves to the backup address after a failed attempt; the responder refuses a requester without the
   requesting role. `EpcVopClient.Builder.environment(...)` chooses live or test.
+- **Bulk requests.** `EuPayeeVerificationClient.verifyAll(List<EuPayeeCheck>)` sends one request per IBAN
+  side by side and returns the results in order (at most 1,000 per call).
+- **A file-backed directory.** `FileEpcDirectory` reads an EDS file and reads it again when it changes
+  (`reloadEvery`), keeping the last good directory if a new file is bad. The responder starter creates
+  one from `payeematch.responder.eu.directory.file` (`format`, `checksum-file`, `reload`) unless you
+  declare an `EpcDirectory` bean. Demo Bank takes `demo.eu.directory-file`, and its inline
+  `demo.eu.directory` entries now accept roles, dates, options, account-holding BICs and several
+  addresses. The sandbox directory lists roles (`RESPON` for the sandbox, `REQUES` for requesters).
+- **Sandbox character agreement.** `PayeeMatchSandbox.builder().euCharacterAgreement(bic)` and
+  `--eu-character-agreement` let the sandbox exchange names beyond basic Latin with a requester.
 - **Reading the EDS file.** `EdsFileLoader` (package `com.khalabs.payeematch.protocol.eu.eds`) reads the
   EDS file for VOP in XML, JSON and CSV into `VopParticipant` entries and a directory. The NANs become
   the authorisations, and each address keeps the account-holding BICs it serves (`VopEndpoint.serves`,
@@ -69,5 +84,7 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
 
 ### Fixed
 
+- `Ŀ` and `ŀ` (L with middle dot) match their table form `L` and `l` when
+  `sepaConversionEquivalent` is on.
 - `Ŧ` and `ŧ` (Sami) are read as `T` and `t` in matching and in `LatinText`.
 - Timing margins of sandbox and EU responder tests, which failed now and then on a loaded machine.

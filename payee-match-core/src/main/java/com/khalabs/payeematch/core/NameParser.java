@@ -26,6 +26,11 @@ final class NameParser {
    */
   static ParsedName parse(
       String text, boolean personal, RulePack pack, boolean sepa, boolean phonetic) {
+    if (sepa) {
+      // Compatibility normalisation turns L-with-middle-dot into two words, but the table reads
+      // it as the letter L, so Coŀlegi is the same name as Collegi.
+      text = text.replace('Ŀ', 'L').replace('ŀ', 'l');
+    }
     ParsedName parsed = parseWords(text, personal, pack, sepa, phonetic);
     if (!sepa || !hasLigature(text)) {
       return parsed;

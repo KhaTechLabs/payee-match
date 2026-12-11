@@ -28,6 +28,10 @@ package com.khalabs.payeematch.core;
  * @param phoneticMatch whether words that differ only by letters that sound the same (Stefan and
  *     Stephan, Meier and Meyer) are a close match; never a match. For business names only when both
  *     carry the same legal form. Default false, true in {@link #epcRecommendations()}
+ * @param abbreviationIsCloseMatch whether a business name that differs from the registered one only
+ *     by commonly used abbreviations (Intl for International, Tech for Technology) is a close match
+ *     rather than a match, as the EPC recommendations list it. Default false, true in {@link
+ *     #epcRecommendations()}
  * @author Navjyot Joshi
  */
 public record MatchConfig(
@@ -42,7 +46,8 @@ public record MatchConfig(
     boolean surnameAloneIsCloseMatch,
     boolean secondSurnameOmittedIsCloseMatch,
     boolean sepaConversionEquivalent,
-    boolean phoneticMatch) {
+    boolean phoneticMatch,
+    boolean abbreviationIsCloseMatch) {
 
   /** Validates the configuration. */
   public MatchConfig {
@@ -97,6 +102,7 @@ public record MatchConfig(
         false,
         false,
         false,
+        false,
         false);
   }
 
@@ -124,6 +130,7 @@ public record MatchConfig(
         .withSecondSurnameOmittedIsCloseMatch(true)
         .withSepaConversionEquivalent(true)
         .withPhoneticMatch(true)
+        .withAbbreviationIsCloseMatch(true)
         .withUnmatchedBusinessWords(MatchOutcome.CLOSE_MATCH);
   }
 
@@ -141,7 +148,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different disclosure policy. */
@@ -158,7 +166,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different joint-holder rule. */
@@ -175,7 +184,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different trading-name rule. */
@@ -192,7 +202,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with different request-size limits. */
@@ -209,7 +220,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different cap for differing legal forms (Ltd against PLC). */
@@ -226,7 +238,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different cap for extra or missing words in business names. */
@@ -243,7 +256,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different rule for a personal name given as the surname alone. */
@@ -260,7 +274,8 @@ public record MatchConfig(
         value,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /**
@@ -280,7 +295,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         value,
         sepaConversionEquivalent,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different rule for names written with the SEPA conversion table. */
@@ -297,7 +313,8 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         value,
-        phoneticMatch);
+        phoneticMatch,
+        abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different rule for words that sound alike. */
@@ -314,6 +331,25 @@ public record MatchConfig(
         surnameAloneIsCloseMatch,
         secondSurnameOmittedIsCloseMatch,
         sepaConversionEquivalent,
+        value,
+        abbreviationIsCloseMatch);
+  }
+
+  /** Returns a copy with a different rule for business names that differ by an abbreviation. */
+  public MatchConfig withAbbreviationIsCloseMatch(boolean value) {
+    return new MatchConfig(
+        matchThreshold,
+        closeMatchThreshold,
+        singleJointHolderCanMatch,
+        tradingNameCanMatch,
+        disclosurePolicy,
+        limits,
+        legalFormMismatch,
+        unmatchedBusinessWords,
+        surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch,
+        sepaConversionEquivalent,
+        phoneticMatch,
         value);
   }
 }

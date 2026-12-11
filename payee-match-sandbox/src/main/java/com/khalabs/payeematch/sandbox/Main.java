@@ -26,6 +26,8 @@ import java.util.concurrent.CountDownLatch;
  *   --no-signing        do not sign answers or require signed requests
  *   --accounts FILE     accounts CSV to hold instead of the standard ones
  *   --eu-accounts FILE  EU accounts CSV to hold instead of the standard ones
+ *   --eu-character-agreement
+ *                       agree with the sandbox EU requester to exchange characters beyond basic Latin
  *   --out DIR           folder for the generated files (default sandbox-out)
  * </pre>
  *
@@ -61,6 +63,7 @@ public final class Main {
             b.euAccounts(SandboxEuAccounts.fromCsv(r));
           }
         }
+        case "--eu-character-agreement" -> b.euCharacterAgreement(SandboxEuScenarios.REQUESTER_BIC);
         case "--out" -> out = Path.of(value(rest, opt));
         case "--help", "-h" -> {
           usage(System.out);
@@ -127,6 +130,6 @@ public final class Main {
     s.println(
         "Usage: com.khalabs.payeematch.sandbox.Main [--port N] [--bind HOST] [--public-host HOST]\n"
             + "       [--server-name NAME]... [--transport mutual-tls|tls|http] [--no-signing]\n"
-            + "       [--accounts FILE] [--eu-accounts FILE] [--out DIR]");
+            + "       [--accounts FILE] [--eu-accounts FILE] [--eu-character-agreement] [--out DIR]");
   }
 }
