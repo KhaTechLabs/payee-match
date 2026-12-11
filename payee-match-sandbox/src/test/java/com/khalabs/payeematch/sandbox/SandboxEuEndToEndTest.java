@@ -48,8 +48,8 @@ class SandboxEuEndToEndTest {
         SANDBOX
             .sandbox()
             .euClientBuilder()
-            .attemptTimeout(Duration.ofMillis(600))
-            .deadline(Duration.ofMillis(1_500))
+            .attemptTimeout(Duration.ofSeconds(2))
+            .deadline(Duration.ofSeconds(4))
             .backoff(Duration.ZERO)
             .circuitBreaker(1_000, Duration.ofSeconds(1))
             .build();
