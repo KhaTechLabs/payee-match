@@ -271,7 +271,14 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       attempts++;
       Duration timeout = Duration.ofNanos(Math.min(attemptTimeout.toNanos(), remaining));
       last =
-          send(targets.get(address), payeeBic, body, requestId, check.name().isPresent(), timeout);
+          send(
+              targets.get(address),
+              payeeBic,
+              body,
+              requestId,
+              check.name().isPresent(),
+              hasAgreement(participant, payeeBic),
+              timeout);
       switch (last.health()) {
         case UP -> breaker.onSuccess();
         case DOWN -> breaker.onFailure();
@@ -307,12 +314,16 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
    * has agreed to exchange other characters with.
    */
   private String outgoingName(String name, VopParticipant participant, Bic payeeBic) {
-    if (characterAgreements.contains(participant.bic().bic11())
-        || characterAgreements.contains(payeeBic.bic11())
-        || SepaCharacters.isBasic(name)) {
+    if (hasAgreement(participant, payeeBic) || SepaCharacters.isBasic(name)) {
       return name;
     }
     return SepaCharacters.toBasic(name, EpcVopResponder.NAME_MAX);
+  }
+
+  /** Whether this PSP has agreed with the payee's PSP to exchange characters beyond basic Latin. */
+  private boolean hasAgreement(VopParticipant participant, Bic payeeBic) {
+    return characterAgreements.contains(participant.bic().bic11())
+        || characterAgreements.contains(payeeBic.bic11());
   }
 
   private EuVerificationResult fail(
@@ -350,7 +361,13 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
   }
 
   private Attempt send(
-      URI uri, Bic bic, byte[] body, UUID requestId, boolean nameCheck, Duration timeout) {
+      URI uri,
+      Bic bic,
+      byte[] body,
+      UUID requestId,
+      boolean nameCheck,
+      boolean agreed,
+      Duration timeout) {
     HttpRequest request =
         HttpRequest.newBuilder(uri)
             .timeout(timeout)
@@ -387,10 +404,11 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       }
       return Attempt.again(VerificationFailure.CONNECTION_FAILED, Optional.empty());
     }
-    return read(bic, response, requestId, nameCheck);
+    return read(bic, response, requestId, nameCheck, agreed);
   }
 
-  private Attempt read(Bic bic, HttpResponse<byte[]> response, UUID requestId, boolean nameCheck) {
+  private Attempt read(
+      Bic bic, HttpResponse<byte[]> response, UUID requestId, boolean nameCheck, boolean agreed) {
     int status = response.statusCode();
     byte[] body = response.body() == null ? new byte[0] : response.body();
     if (status == 200) {
@@ -411,6 +429,15 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       if (answer.nameMatch().isPresent() != nameCheck) {
         LOG.log(
             System.Logger.Level.WARNING, "Answer from " + bic.value() + " is for another check");
+        return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
+      }
+      // Without an agreement a response must be in the limited Latin set too (EPC288-23 II).
+      if (!agreed
+          && answer.matchedName().isPresent()
+          && !SepaCharacters.isBasic(answer.matchedName().get())) {
+        LOG.log(
+            System.Logger.Level.WARNING,
+            "Answer from " + bic.value() + " has characters outside the basic Latin set");
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       return Attempt.answer(answer);

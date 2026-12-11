@@ -137,6 +137,7 @@ default, and the EU client has no cache. It stays opt-in and off by default, and
 | F7 | `Ŧ` and `ŧ` become `T` and `t` | CS table row U+0166, U+0167 | Met | `Ŧ` and `ŧ` read as `T` and `t` in matching |
 | F8 | The extended characters in names are allowed by agreement between PSPs | API 3.1; CS 5 | See D1 |  |
 | F9 | Reference and identifier fields: limited Latin only, no leading or trailing `/`, no `//` | CS 6.3 | Met | Identification codes must be basic Latin, with no leading or trailing `/` and no `//`: 400 `FORMAT_ERROR` |
+| F10 | A response that is not in limited Latin, from a PSP without an agreement, is rejected and not used | MR II (Sending a VOP Response); API 3.1 | Met | Found when v2.0 was read again on 2026-12-22. `EpcVopClient` refuses such a close-match name with `INVALID_RESPONSE`, unless the payee's PSP is in `characterAgreements` |
 
 ## G. Matching (Matching recs v2.0)
 
