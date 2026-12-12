@@ -90,7 +90,7 @@ default, and the EU client has no cache. It stays opt-in and off by default, and
 | B7 | Unknown field: 400 `FORMAT_ERROR` | API 4.4.2 | Met | Tested |
 | B8 | **BIC of the responding and requesting PSP is exactly 11 characters** | RB AT-C002, AT-D002; API 4.2.7 pattern `^[A-Z]{6}[A-Z0-9]{2}[A-Z0-9]{3}$` | Met | The codec rejects an 8-character BIC with 400 `FORMAT_ERROR` and the field pointer; the encoder writes the 11-character form |
 | B9 | `partyNameMatch` is MTCH, CMTC, NMTC or NOAP; `partyIdMatch` is MTCH, NMTC or NOAP; `matchedName` is present if and only if CMTC | API 4.1.3.3, 4.2.5, 4.2.6; RB AT-R001, AT-R010, AT-R011 | Met | None |
-| B10 | Error body `application/problem+json` with the codes `FORMAT_ERROR` and `TIMESTAMP_INVALID` (400), `CLIENT_INVALID` and `CLIENT_INCONSISTENT` (401), 500 | API 4.4 | Met | Tested for the 400 and 401 codes; the 500 body is by code reading only |
+| B10 | Error body `application/problem+json` with the codes `FORMAT_ERROR` and `TIMESTAMP_INVALID` (400), `CLIENT_INVALID` and `CLIENT_INCONSISTENT` (401), 500 | API 4.4 | Met | Tested for the 400 and 401 codes and for the 500 body: `application/problem+json`, `type` `about:blank`, title `Internal server error`, status 500, `X-Request-ID` echoed and `X-Response-Timestamp` set, and no detail, instance, cause or payee data in the body or the log (the test fails a lookup in the directory with a message holding a name and an IBAN). The API spec calls `code` mandatory in an error body but lists no code for a 500, so the body has none rather than an invented one |
 
 ## C. Timing and flow
 
