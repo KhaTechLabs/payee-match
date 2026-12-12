@@ -416,6 +416,9 @@ These belong to the participant, not to the code. Do not assume the library hand
 - Whether certificates are valid and not revoked: your TLS trust configuration decides that.
 - Keeping your copy of the EDS up to date, and the EPC risk management annex (restricted to
   participants).
+- What your application logs and keeps about a payee: the library logs no payee data, but some of its
+  types print it if you print them, and the EPC recommends a payload audit trail. See
+  [Logging and personal data](logging-and-personal-data.md).
 - How you word the result to your customer. The Demo Bank texts are an example; the Rulebook
   (PT-01.07 and PT-01.07R) requires that for No Match, not possible and no answer the payer is told
   that paying may send the money to an account not held by the payee.

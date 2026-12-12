@@ -44,7 +44,8 @@ The starter brings `payee-match-responder` (with `payee-match-core`, `payee-matc
    signed too.
 9. **Audit and metrics** through every `ResponderListener`.
 
-Names and message bodies are never logged. Error details never quote the body.
+Names and message bodies are never logged. Error details never quote the body. What your own code
+logs or keeps is yours to decide: see [Logging and personal data](logging-and-personal-data.md).
 
 ## What you provide
 

@@ -94,6 +94,7 @@ that can be extended and the errors to expect.
 - [Outcomes and reason codes](docs/reason-codes.md)
 - [UK Confirmation of Payee](docs/uk-confirmation-of-payee.md): responding to requests, writing a codec, modulus checking
 - [Transport and message security](docs/security.md): mutual TLS, access tokens and message signatures
+- [Logging and personal data](docs/logging-and-personal-data.md): what the library logs and keeps, and what you decide
 - [Hosting a UK responder](docs/uk-responder.md): Spring Boot starter, direct and proxy modes, audit and metrics
 - [Sending UK checks](docs/uk-requester.md): client, directory, retries, circuit breaker and caching
 - [Sandbox](docs/sandbox.md): local responder with test accounts, faults and throwaway keys
