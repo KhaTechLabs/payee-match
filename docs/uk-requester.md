@@ -161,6 +161,7 @@ UkCopClient client = UkCopClient.builder(http, directory, codec)
 - The cached answer can hold the registered name the other institution returned. The cache is
   therefore personal data under GDPR: keep the time to live short and document it in your records
   of processing.
+- See also [Logging and personal data](logging-and-personal-data.md) for what else to keep out of your logs.
 - Check that reusing answers fits the scheme rules before you turn it on.
 
 ## Listeners
