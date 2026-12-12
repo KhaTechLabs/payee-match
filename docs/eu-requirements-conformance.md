@@ -113,7 +113,7 @@ default, and the EU client has no cache. It stays opt-in and off by default, and
 | D4 | Identification code type not supported at directory level: HTTP 400 | API 4.2.6 note (ii) | Met (`FORMAT_ERROR`) | None |
 | D5 | Identification code is matched exactly; no close match | MR IV | Met | None |
 | D6 | Natural persons can use only name plus IBAN, not an identification code | API 4.2.1 note | Met | An identification check on a natural person's account answers `NOAP` |
-| D7 | Only process and store request data to answer it and for disputes | RB 4.8 item 17 | Met in the library | Library logs print only exception class names and records hold no names. A bank's own stores are its own to audit |
+| D7 | Only process and store request data to answer it and for disputes | RB 4.8 item 17 | Met in the library and in Demo Bank | Library logs print only exception class names and records hold no names. Demo Bank was audited on 2026-12-22: it has no database and writes no files, its ledgers are in memory, and metrics are tagged by status, outcome and reason only. A test sends names, IBANs, account numbers and an LEI through every path (UK and EU, answering and sending, good and malformed requests) with debug logging on and checks no log line holds them. It found that Spring MVC's debug log printed the request form through its `toString`; the forms, the answer view and the ledger accounts now print no values. A bank's own stores are its own to audit |
 
 ## E. Requester behaviour
 

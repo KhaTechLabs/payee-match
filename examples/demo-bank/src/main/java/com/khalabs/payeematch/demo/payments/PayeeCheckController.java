@@ -50,7 +50,13 @@ public class PayeeCheckController {
    * @param accountType PERSONAL or BUSINESS
    */
   public record PayeeCheckForm(
-      String sortCode, String accountNumber, String rollNumber, String name, String accountType) {}
+      String sortCode, String accountNumber, String rollNumber, String name, String accountType) {
+    /** Leaves out what the customer typed, so a debug log of the request holds no payee. */
+    @Override
+    public String toString() {
+      return "PayeeCheckForm[redacted]";
+    }
+  }
 
   /** Checks the payee and returns advice for the payment screen. */
   @PostMapping("/api/payee-checks")
