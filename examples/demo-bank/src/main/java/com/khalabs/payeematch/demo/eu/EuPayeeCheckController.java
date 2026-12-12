@@ -51,7 +51,13 @@ public class EuPayeeCheckController {
    * @param lei the payee's Legal Entity Identifier, for a business
    * @param bic the payee's bank's BIC, if the customer gave one
    */
-  public record EuPayeeCheckForm(String iban, String name, String lei, String bic) {}
+  public record EuPayeeCheckForm(String iban, String name, String lei, String bic) {
+    /** Leaves out what the customer typed, so a debug log of the request holds no payee. */
+    @Override
+    public String toString() {
+      return "EuPayeeCheckForm[redacted]";
+    }
+  }
 
   /** Checks the payee and returns advice for the payment screen. */
   @PostMapping("/api/eu/payee-checks")

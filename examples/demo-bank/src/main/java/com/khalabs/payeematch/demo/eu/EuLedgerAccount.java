@@ -32,4 +32,10 @@ public record EuLedgerAccount(
     otherHolders = List.copyOf(otherHolders);
     identifiers = List.copyOf(identifiers);
   }
+
+  /** Leaves out the holder, so an account in a log line names no one. */
+  @Override
+  public String toString() {
+    return "EuLedgerAccount[redacted]";
+  }
 }

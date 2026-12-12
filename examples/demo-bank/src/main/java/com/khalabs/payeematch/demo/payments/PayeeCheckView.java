@@ -21,4 +21,23 @@ public record PayeeCheckView(
     String reasonCode,
     String accountName,
     String failure,
-    String checkId) {}
+    String checkId) {
+
+  /** Shows whether a name is there, not the name, so a debug log of the answer holds no payee. */
+  @Override
+  public String toString() {
+    return "PayeeCheckView[action="
+        + action
+        + ", outcome="
+        + outcome
+        + ", reasonCode="
+        + reasonCode
+        + ", accountName="
+        + (accountName == null ? "none" : "(present)")
+        + ", failure="
+        + failure
+        + ", checkId="
+        + checkId
+        + "]";
+  }
+}

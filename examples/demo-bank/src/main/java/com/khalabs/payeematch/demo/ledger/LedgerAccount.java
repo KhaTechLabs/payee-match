@@ -30,4 +30,10 @@ public record LedgerAccount(
     tradingNames = List.copyOf(tradingNames);
     otherHolders = List.copyOf(otherHolders);
   }
+
+  /** Leaves out the holder and the account, so an account in a log line names no one. */
+  @Override
+  public String toString() {
+    return "LedgerAccount[redacted]";
+  }
 }

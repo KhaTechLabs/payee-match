@@ -389,6 +389,148 @@ class DemoBankTest {
     assertThat(response.statusCode()).isEqualTo(400);
   }
 
+  // ---- Logs: nothing about a payee is written ----
+
+  /**
+   * Names, IBANs, account numbers and a LEI that the flows below send; none may reach a log line.
+   */
+  private static final List<String> SENSITIVE =
+      List.of(
+          "Amelia Hughes",
+          "Amelia Hughs",
+          "Amelia",
+          "Jürgen Müller",
+          "Katharina",
+          "Riverside",
+          "Riverside Bakes",
+          "Katharina Weber",
+          "Katharina Webr",
+          "Zora Zebrowski",
+          "Quentin Quimby",
+          "Jonathan Smith",
+          "Jurgen Muller",
+          "Jurgen Mueler",
+          "DE79000000020000000001",
+          "DE44000000010000000001",
+          "DE00123",
+          "20000001",
+          "10000001",
+          "5299009N8OZ9BFHT6V31");
+
+  /**
+   * Rulebook 4.7 item 19 and 4.8 item 17: request data is processed and kept only to answer it and
+   * for disputes. Every path a payee name or account takes through Demo Bank, with debug logging on
+   * for the library and for Spring MVC, must leave no name, IBAN, account number or LEI in a log
+   * line.
+   */
+  @Test
+  void noNameIbanOrAccountReachesALogLine() throws Exception {
+    ch.qos.logback.classic.Logger root =
+        (ch.qos.logback.classic.Logger)
+            org.slf4j.LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+    ch.qos.logback.classic.Logger lib =
+        (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger("com.khalabs");
+    ch.qos.logback.classic.Logger web =
+        (ch.qos.logback.classic.Logger)
+            org.slf4j.LoggerFactory.getLogger("org.springframework.web");
+    ch.qos.logback.classic.Level libLevel = lib.getLevel();
+    ch.qos.logback.classic.Level webLevel = web.getLevel();
+    ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> logs =
+        new ch.qos.logback.core.read.ListAppender<>();
+    logs.start();
+    root.addAppender(logs);
+    lib.setLevel(ch.qos.logback.classic.Level.DEBUG);
+    web.setLevel(ch.qos.logback.classic.Level.DEBUG);
+    try {
+      // UK answering: good, close, unsigned, malformed and wrongly typed bodies.
+      responder("20000001", "Amelia Hughes", "PERSONAL", true);
+      responder("20000001", "Amelia Hughs", "PERSONAL", true);
+      responder("20000003", "Riverside Bakes", "BUSINESS", true);
+      responder("20000001", "Amelia Hughes", "PERSONAL", false);
+      rawPost(
+          "/payee-match/uk/cop",
+          "{\"sortCode\":\""
+              + Ledger.SORT_CODE
+              + "\",\"accountNumber\":\"20000001\",\"name\":\"Zora Zebrowski\",",
+          "application/json");
+      rawPost("/payee-match/uk/cop", "name=Quentin Quimby&accountNumber=20000001", "text/plain");
+      // EU answering: good, close, no certificate, malformed, and a body that breaks the schema.
+      euResponder("DE79000000020000000001", "Katharina Weber");
+      euResponder("DE79000000020000000001", "Katharina Webr");
+      euResponder(
+          VopCheck.ofName(
+              Iban.parse("DE79000000020000000001"),
+              "Katharina Weber",
+              DEMO_BIC,
+              SandboxEuScenarios.REQUESTER_BIC),
+          null);
+      rawPost(
+          "/vop/v1/payee-verifications",
+          "{\"creditorAccount\":{\"iban\":\"DE79000000020000000001\"},\"name\":\"Zora Zebrowski\",",
+          "application/json");
+      rawPost(
+          "/vop/v1/payee-verifications",
+          "{\"party\":{\"name\":\"Quentin Quimby\"},\"creditorAccount\":{\"iban\":\"DE79000000020000000001\"}}",
+          "application/json");
+      // Payment screen, UK and EU: good, close, invalid and malformed forms.
+      post(
+          "/api/payee-checks",
+          "{\"sortCode\":\"112233\",\"accountNumber\":\"10000001\",\"name\":\"Jonathan Smith\","
+              + "\"accountType\":\"PERSONAL\"}");
+      post(
+          "/api/payee-checks",
+          "{\"sortCode\":\"12-34\",\"accountNumber\":\"10000001\",\"name\":\"Jonathan Smith\","
+              + "\"accountType\":\"PERSONAL\"}");
+      post("/api/payee-checks", "{\"name\":\"Zora Zebrowski\",");
+      post(
+          "/api/eu/payee-checks",
+          "{\"iban\":\"DE44000000010000000001\",\"name\":\"Jurgen Muller\"}");
+      post(
+          "/api/eu/payee-checks",
+          "{\"iban\":\"DE44000000010000000001\",\"name\":\"Jurgen Mueler\"}");
+      post(
+          "/api/eu/payee-checks",
+          "{\"iban\":\"DE44000000010000000001\",\"lei\":\"5299009N8OZ9BFHT6V31\"}");
+      post("/api/eu/payee-checks", "{\"iban\":\"DE00123\",\"name\":\"Jurgen Muller\"}");
+      post(
+          "/api/eu/payee-checks",
+          "{\"iban\":\"DE44000000010000000001\",\"name\":\"Zora Zebrowski\",");
+    } finally {
+      root.detachAppender(logs);
+      lib.setLevel(libLevel);
+      web.setLevel(webLevel);
+    }
+
+    List<String> leaks = new java.util.ArrayList<>();
+    for (ch.qos.logback.classic.spi.ILoggingEvent e : logs.list) {
+      StringBuilder text = new StringBuilder(e.getFormattedMessage());
+      for (ch.qos.logback.classic.spi.IThrowableProxy t = e.getThrowableProxy();
+          t != null;
+          t = t.getCause()) {
+        text.append(' ').append(t.getMessage());
+      }
+      for (String s : SENSITIVE) {
+        if (text.toString().contains(s)) {
+          leaks.add(e.getLoggerName() + " [" + e.getLevel() + "] has " + s);
+        }
+      }
+    }
+    assertThat(logs.list).as("something was logged at all").isNotEmpty();
+    assertThat(leaks).isEmpty();
+  }
+
+  private HttpResponse<String> rawPost(String path, String body, String contentType)
+      throws Exception {
+    return http.send(
+        HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+            .header("Content-Type", contentType)
+            .header("x-client-id", "other-bank")
+            .header("x-client-cert", requesterCertificate)
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build(),
+        HttpResponse.BodyHandlers.ofString());
+  }
+
   // ---- Helpers ----
 
   private HttpResponse<String> euResponder(String iban, String name) throws Exception {

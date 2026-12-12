@@ -87,6 +87,10 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
 - `Ŀ` and `ŀ` (L with middle dot) match their table form `L` and `l` when
   `sepaConversionEquivalent` is on.
 - `Ŧ` and `ŧ` (Sami) are read as `T` and `t` in matching and in `LatinText`.
+- **Demo Bank no longer lets a payee reach a debug log.** With debug logging on for Spring MVC, the
+  request form (name, IBAN, account number) was printed through the record's `toString`. The forms, the
+  answer view and the ledger accounts now print no values, and a test checks the log lines of every
+  path.
 - **A close-match name beyond basic Latin from a PSP without a character agreement is refused.**
   `EpcVopClient` now gives `INVALID_RESPONSE` for it, as EPC288-23 II asks (a response in other
   characters is rejected unless the PSPs agreed otherwise). It used to read the name.
