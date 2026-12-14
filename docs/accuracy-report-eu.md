@@ -348,7 +348,7 @@ Pérez` (E036) were known gaps and are now close matches (findings 7 and 11).
 - **Same-entity labels.** On entity names these still come from variations the project chose, apart
   from the transliteration pairs.
 - **The EPC recommendations v2.0.** The labels were checked against the text of EPC288-23 v2.0
-  (November 2026; its footer still reads DRAFT). The umlaut labels are a project choice: v2.0 has no
+  (November 2026, distribution Public; the same file as the EPC download, whose page footer still reads DRAFT). The umlaut labels are a project choice: v2.0 has no
   list of letter equivalences and leaves the conversion to the responder.
 - **Sound-alike matching of personal names.** `PHONETIC_MATCH` was calibrated and tested on made-up
   names; GLEIF holds company names only (finding 13). Measure your own data with the preset you use
