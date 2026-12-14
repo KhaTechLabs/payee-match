@@ -163,4 +163,8 @@ mvn -pl payee-match-protocol -am test \
     -Dpayeematch.modulus.substitutions=/path/scsubtab.txt
 ```
 
-All 34 cases from specification version 9.00 pass.
+The specification's chapter 3.1 lists 34 test cases and the test runs all of them. On 2026-12-23 all
+34 passed against specification v9.20 with `valacdos.txt` valid from 5 December 2026 and
+`scsubtab.txt` valid from 13 June 2005, as published on Vocalink's page. Without the files the test is
+skipped, so an ordinary build does not run it.
+
