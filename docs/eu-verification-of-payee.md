@@ -11,10 +11,10 @@ Of Payee Inter-PSP API Specifications* (EPC103-24 v1.1.1, effective 20 September
 Processes under the VOP Scheme Rulebook* (EPC288-23, version 2.0). Check them against the versions
 in force for you.
 
-**Status of the documents.** The Rulebook (v1.1), the API specification (v1.1.1) and the
-recommendations (v2.0) take effect on 20 September 2026. The footer of the recommendations v2.0 still
-reads DRAFT (the press reports v2.0 as published in November 2026, but the EPC site gave us no final
-text to compare), so check it against the final text before you rely on it. The library follows all of
+**Status of the documents.** The Rulebook (v1.1) and the API specification (v1.1.1) take effect on
+20 September 2026. The matching recommendations (EPC288-23 v2.0, November 2026, distribution Public)
+are guidance and do not form part of the Rulebook; the copy this library was checked against is the one
+the EPC publishes, though its page footer still carries the word DRAFT from the file name. The library follows all of
 them (see [the requirements and conformance table](eu-requirements-conformance.md), which lists
 each requirement and what the library does about it); where they leave a choice to the responding PSP, the choice is a setting, not a fixed rule.
 

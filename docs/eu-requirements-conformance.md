@@ -15,7 +15,7 @@ included here.
 |---|---|---|---|
 | RB | EPC218-23 VOP Scheme Rulebook | 1.1, issued 16 Mar 2026, effective 20 Sep 2026 | Rulebook |
 | API | EPC103-24 VOP Inter-PSP API Specifications | 1.1.1, issued 4 May 2026, effective 20 Sep 2026 | API spec |
-| MR | EPC288-23 Recommendations for the Matching Processes | 2.0, Nov 2026 (footer still says DRAFT) | Matching recs |
+| MR | EPC288-23 Recommendations for the Matching Processes | 2.0, Nov 2026, Public (page footer still says DRAFT; the file is identical to the EPC download, checked on 2026-12-23) | Matching recs |
 | ASF | EPC164-22 API Security Framework | 2.1, 16 Mar 2026 | Security framework |
 | CS | EPC217-08 Best Practices, Extended Character Set, with the SEPA Conversion Table (.xls) | 1.1 | EPC217-08 |
 | EDS-F | EPC057-25 EDS Local File Specifications | 1.4, 16 Jul 2026 | EDS file spec |
