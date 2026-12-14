@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -65,7 +64,7 @@ final class EdsCsvReader {
         byBic.put(bic, p);
         uriBics.put(bic, new LinkedHashMap<>());
         uriFirst.put(bic, new LinkedHashMap<>());
-      } else if (!sameParticipant(known, p)) {
+      } else if (!merge(known, p)) {
         throw new EdsFormatException(
             "CSV row " + (r + 1) + ": the rows of participant " + bic + " do not agree");
       }
@@ -130,16 +129,48 @@ final class EdsCsvReader {
     return p;
   }
 
-  private static boolean sameParticipant(EdsRaw.Participant a, EdsRaw.Participant b) {
-    return Objects.equals(a.name, b.name)
-        && Objects.equals(a.countryCode, b.countryCode)
-        && a.nans.equals(b.nans)
-        && a.operationalContacts.equals(b.operationalContacts)
-        && a.schemeCodes.equals(b.schemeCodes)
-        && a.roles.equals(b.roles)
-        && a.options.equals(b.options)
-        && Objects.equals(a.readinessDate, b.readinessDate)
-        && Objects.equals(a.leavingDate, b.leavingDate);
+  /**
+   * Joins the participant columns of another row of the same participant into the first one. An
+   * empty cell does not disagree with a filled one (the EPC example file leaves the leaving date
+   * empty on some rows and fills it on others), and the filled value is kept. Two different filled
+   * values do disagree.
+   */
+  private static boolean merge(EdsRaw.Participant k, EdsRaw.Participant p) {
+    if (differ(k.name, p.name)
+        || differ(k.countryCode, p.countryCode)
+        || differ(k.readinessDate, p.readinessDate)
+        || differ(k.leavingDate, p.leavingDate)
+        || differ(k.nans, p.nans)
+        || differ(k.operationalContacts, p.operationalContacts)
+        || differ(k.schemeCodes, p.schemeCodes)
+        || differ(k.roles, p.roles)
+        || differ(k.options, p.options)) {
+      return false;
+    }
+    k.name = k.name != null ? k.name : p.name;
+    k.countryCode = k.countryCode != null ? k.countryCode : p.countryCode;
+    k.readinessDate = k.readinessDate != null ? k.readinessDate : p.readinessDate;
+    k.leavingDate = k.leavingDate != null ? k.leavingDate : p.leavingDate;
+    fill(k.nans, p.nans);
+    fill(k.operationalContacts, p.operationalContacts);
+    fill(k.schemeCodes, p.schemeCodes);
+    fill(k.roles, p.roles);
+    fill(k.options, p.options);
+    return true;
+  }
+
+  private static boolean differ(String a, String b) {
+    return a != null && b != null && !a.equals(b);
+  }
+
+  private static boolean differ(List<?> a, List<?> b) {
+    return !a.isEmpty() && !b.isEmpty() && !a.equals(b);
+  }
+
+  private static <T> void fill(List<T> into, List<T> from) {
+    if (into.isEmpty()) {
+      into.addAll(from);
+    }
   }
 
   private static EdsRaw.Uri uri(List<String> row, Map<String, Integer> col) {
@@ -155,7 +186,11 @@ final class EdsCsvReader {
         cell(row, col, "note"));
   }
 
-  /** What makes two rows the same address record: everything but the account-holding BIC. */
+  /**
+   * What makes two rows the same address record: everything but the account-holding BIC and the
+   * note. The note is free text (the EPC example file writes a different one on two rows of one
+   * address), so it does not tell addresses apart.
+   */
   private static String uriKey(List<String> row, Map<String, Integer> col) {
     StringBuilder k = new StringBuilder();
     for (String c :
@@ -166,8 +201,7 @@ final class EdsCsvReader {
             "apiVersion",
             "priorityNumber",
             "startDateTime",
-            "endDateTime",
-            "note")) {
+            "endDateTime")) {
       String v = cell(row, col, c);
       k.append(v == null ? "" : v).append('\u0001');
     }
