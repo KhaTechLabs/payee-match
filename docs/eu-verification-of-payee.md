@@ -361,8 +361,11 @@ StaticEpcDirectory directory = file.directory();
   account-holding BIC; several values in a cell are separated by `||`, an option reads
   `CODE|READINESS|LEAVING`. The EPC specification does not state the delimiter and quoting rules, so
   this follows the EPC example spreadsheet (its header names and `||` separators) and the API
-  description (comma separated values); tell us if a
-  real file differs. A CSV file carries no file date, so `EdsFile.fileDate()` is empty.
+  description (comma separated values). The EPC example files (XML, JSON and the spreadsheet written
+  out as CSV) all load and give the same participants; no real CSV download has been tried. The
+  reader accepts what the EPC example does: a blank cell on a later row of a participant (the leaving
+  date, say) does not disagree with a filled one, and a different note does not make a new address,
+  but two different filled values are refused. Tell us if a real file differs. A CSV file carries no file date, so `EdsFile.fileDate()` is empty.
 - **JSON** needs `tools.jackson.core:jackson-databind` 3.x on the class path; XML and CSV need
   nothing.
 - The reader follows the EPC XSD and JSON schema of 22 July 2025. It checks the rules in them

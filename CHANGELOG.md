@@ -87,6 +87,10 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
 - `Ŀ` and `ŀ` (L with middle dot) match their table form `L` and `l` when
   `sepaConversionEquivalent` is on.
 - `Ŧ` and `ŧ` (Sami) are read as `T` and `t` in matching and in `LatinText`.
+- **The EDS CSV reader accepts the EPC example file.** The example is not consistent with itself: a
+  participant has its leaving date on some rows and not on others, and one address has a different
+  note on two rows. A blank cell no longer disagrees with a filled one and a note no longer makes
+  a new address; two different filled values are still refused.
 - **Demo Bank no longer lets a payee reach a debug log.** With debug logging on for Spring MVC, the
   request form (name, IBAN, account number) was printed through the record's `toString`. The forms, the
   answer view and the ledger accounts now print no values, and a test checks the log lines of every

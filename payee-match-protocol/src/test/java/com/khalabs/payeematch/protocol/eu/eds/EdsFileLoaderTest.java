@@ -158,6 +158,43 @@ class EdsFileLoaderTest {
     assertEquals(1, file.participants().size());
   }
 
+  /**
+   * The EPC example file is not consistent with itself: the leaving date is blank on some rows of a
+   * participant, and one address has a different note on its two rows. A blank cell does not
+   * disagree with a filled one, and a note does not tell addresses apart; two different filled
+   * values still disagree.
+   */
+  @Test
+  void csvRowsOfOneParticipantMayLeaveCellsBlankButNotDisagree() {
+    String head =
+        "participantBic,participantName,countryCode,scheme,readinessDate,leavingDate,environment,"
+            + "operation,apiUri,apiVersion,priorityNumber,accountHoldingBic,startDateTime,endDateTime,note\n";
+    String uri = "L,postVerificationOfPayeeRequests,https://vop.alpha.example.com/p,1,1,";
+    String a = "ALPHDEFFXXX,Alpha Bank,DE,VOP,2025-02-01,2025-12-31," + uri;
+    String b = "ALPHDEFFXXX,Alpha Bank,DE,VOP,2025-02-01,," + uri;
+    EdsFile file =
+        read(
+            head
+                + a
+                + "ALPHDEFFXXX,2025-01-01T00:00:00Z,,first note\n"
+                + b
+                + "ALPHDEFF100,2025-01-01T00:00:00Z,,another note\n",
+            EdsFileLoader.Format.CSV);
+    VopParticipant alpha = file.participants().get(0);
+    assertEquals(LocalDate.of(2025, 12, 31), alpha.leaving().orElseThrow());
+    assertEquals(1, alpha.endpoints().size());
+    assertEquals(2, alpha.endpoints().get(0).accountHoldingBics().size());
+
+    String other = "ALPHDEFFXXX,Alpha Bank,DE,VOP,2025-02-01,2026-06-30," + uri;
+    rejected(
+        EdsFileLoader.Format.CSV,
+        head
+            + a
+            + "ALPHDEFFXXX,2025-01-01T00:00:00Z,,\n"
+            + other
+            + "ALPHDEFF100,2025-01-01T00:00:00Z,,\n");
+  }
+
   @Test
   void csvColumnsMayComeInAnyOrderAndWithAByteOrderMark() {
     String csv =
