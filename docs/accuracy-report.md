@@ -1,6 +1,6 @@
 # Accuracy report v1: UK matching
 
-Engine and rule pack `uk@0.1.0`, library `0.1.0-SNAPSHOT`. Date: 2026-12-16. Default thresholds:
+Engine and rule pack `uk@0.1.0`, library `0.1.0-SNAPSHOT`. Date: 2026-12-16, re-measured on 2026-12-23 (finding 6). Default thresholds:
 match 0.92, close match 0.78.
 
 This report replaces the first pass on synthetic data
@@ -23,7 +23,7 @@ updates. Each release gets a new version of this report.
 |---|---|---|---|
 | Synthetic, seed 42 | 20,000 | Written by the project; 70% personal, 30% business | From the variation applied |
 | Golden | 85 | Made up; personal and business | Chosen pair by pair; no known gaps left |
-| Companies House | 97,829 | 50,000 live company names, snapshot of 16 December 2026 | Different companies: true by construction. Same company: from the variation applied |
+| Companies House | 97,793 | 50,000 live company names, snapshot of 23 December 2026 | Different companies: true by construction. Same company: from the variation applied |
 
 On Companies House names, 14 different-company pairs were left out because their names are the same
 once legal forms and common words (`UK`, `GROUP`, `HOLDINGS`) are ignored. Such companies are often
@@ -39,9 +39,9 @@ generated datasets.
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
 | False rejection: same entity returned `NO_MATCH` | 0.03% | 0.00% | 0.11% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
-| Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.01% | < 1% |
+| Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.02% | < 1% |
 | False close: different entity returned `CLOSE_MATCH` | 10.64% | 23.53% | 0.06% | reported |
-| Friction: same entity, not a clean `MATCH` | 23.18% | 33.96% | 14.73% | reported |
+| Friction: same entity, not a clean `MATCH` | 23.18% | 33.96% | 14.71% | reported |
 
 Every gate passes:
 - **Synthetic:** gated in every build.
@@ -55,18 +55,18 @@ others.
 
 | Category | Pairs | `MATCH` | `CLOSE_MATCH` | `NO_MATCH` | Broke expectation |
 |---|---|---|---|---|---|
-| Unrelated company | 26,720 | 0.00% | 0.00% | 100.00% | 0.00% |
-| Shares its first word | 9,405 | 0.00% | 0.21% | 99.79% | 0.00% |
-| Spoof | 7,582 | 0.00% | 0.00% | 100.00% | 0.00% |
-| Case | 10,830 | 100.00% | 0.00% | 0.00% | 0.00% |
-| Spacing | 10,875 | 100.00% | 0.00% | 0.00% | 0.00% |
-| Legal form written differently | 10,386 | 100.00% | 0.00% | 0.00% | 0.00% |
-| Legal form left out | 10,555 | 99.95% | 0.01% | 0.04% | 0.05% |
+| Unrelated company | 26,761 | 0.00% | 0.00% | 100.00% | 0.00% |
+| Shares its first word | 9,541 | 0.00% | 0.24% | 99.76% | 0.00% |
+| Spoof | 7,532 | 0.00% | 0.00% | 100.00% | 0.00% |
+| Case | 10,771 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Spacing | 10,798 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Legal form written differently | 10,396 | 100.00% | 0.00% | 0.00% | 0.00% |
+| Legal form left out | 10,513 | 99.90% | 0.06% | 0.04% | 0.10% |
 | Leading "The" left out | 232 | 100.00% | 0.00% | 0.00% | 0.00% |
-| `&` and "and" | 635 | 100.00% | 0.00% | 0.00% | 0.00% |
-| One typo | 8,905 | 11.34% | 88.66% | 0.00% | 0.00% |
-| Punctuation left out | 833 | 91.36% | 1.92% | 6.72% | 6.72% |
-| Abbreviation | 871 | 100.00% | 0.00% | 0.00% | 0.00% |
+| `&` and "and" | 569 | 100.00% | 0.00% | 0.00% | 0.00% |
+| One typo | 8,881 | 11.47% | 88.53% | 0.00% | 0.00% |
+| Punctuation left out | 907 | 92.72% | 0.99% | 6.28% | 6.28% |
+| Abbreviation | 892 | 100.00% | 0.00% | 0.00% | 0.00% |
 
 On the first run, before the fixes in findings 4 and 5, false rejection was 1.28% and friction
 17.38%. Typos were 2.50% rejected, punctuation 18.85% and abbreviations 35.48%.
@@ -88,7 +88,7 @@ mixed case, never showed it. There were three causes, all fixed in this release:
 - **"t/a" names typed in full.** When the payer typed `A t/a B`, a look-alike in one half was missed
   if the other half matched. A look-alike in either half now decides the result.
 
-After the fix, all 7,582 Companies House spoofs and every golden spoof return `NO_MATCH`. The
+After the fix, all 7,582 Companies House spoofs (16 December sample; 7,532 of 23 December) and every golden spoof return `NO_MATCH`. The
 synthetic figures did not change. Each cause has a regression test in the core module and in the
 golden set.
 
@@ -182,6 +182,11 @@ rejection fell from 5.66% to 0.00% and friction from 37.74% to 33.96%.
 `Siobhan` is one of many Gaelic names whose spelling gives little hint of the sound; only the cases
 named here are covered.
 
+The Companies House sample was measured again on the 23 December snapshot (97,793 pairs). Run with
+the rule pack as it was before this change and as it is now, not one pair changes outcome or reason
+code, so the small shifts in the Companies House figures (trivial miss 0.01% to 0.02%, friction 14.73%
+to 14.71%) come from the newer snapshot, not from the new entries. All gates pass.
+
 ## Known gaps in the golden set
 
 None. The three that were left (`Siobhan`/`Shivaun`, `St`/`Saint`, `1st`/`First`) are closed (finding 6).
@@ -214,11 +219,11 @@ mvn -DskipTests install
 # Synthetic and golden gates (every build):
 mvn -pl payee-match-testkit verify
 
-# Companies House: download BasicCompanyDataAsOneFile-2026-12-16.zip from
+# Companies House: download BasicCompanyDataAsOneFile-2026-12-23.zip from
 # https://download.companieshouse.gov.uk/en_output.html
 CP="payee-match-core/target/classes;payee-match-rules-uk/target/classes;payee-match-testkit/target/classes"
 java -cp "$CP" com.khalabs.payeematch.testkit.CompanyNamesSampler \
-  BasicCompanyDataAsOneFile-2026-12-16.zip company-names.txt 50000
+  BasicCompanyDataAsOneFile-2026-12-23.zip company-names.txt 50000
 mvn -pl payee-match-testkit verify -Daccuracy.companies=$PWD/company-names.txt
 ```
 

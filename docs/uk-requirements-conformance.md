@@ -54,10 +54,10 @@ choice, not taken from the scheme), **Check** (depends on S; check with your sch
 |---|---|---|---|---|
 | C1 | `MATCH` at a score of 0.92 or more, `CLOSE_MATCH` at 0.78 or more; otherwise `NO_MATCH` | D | Bank | These are conservative starting points, not scheme-mandated values. Your institution owns them. See the [configuration guide](configuration.md) |
 | C2 | A clean `MATCH` is kept for names that are the same after trivial normalisation. An initial, a nickname, a typo or a word order change is at most a `CLOSE_MATCH` | D | Design | [Reason codes](reason-codes.md) lists every cap |
-| C3 | A lookalike character (capital `I` for `l`, a zero for `o`, Cyrillic or Greek letters in a Latin word) is `NO_MATCH` | D | Met | `HOMOGLYPH_PENALTY`. All 7,582 Companies House spoofs and every golden spoof return `NO_MATCH` |
+| C3 | A lookalike character (capital `I` for `l`, a zero for `o`, Cyrillic or Greek letters in a Latin word) is `NO_MATCH` | D | Met | `HOMOGLYPH_PENALTY`. All 7,532 Companies House spoofs (23 December 2026 snapshot) and every golden spoof return `NO_MATCH` |
 | C4 | Joint holders, trading names and honorifics are handled; a trading name or one joint holder can be a `MATCH` or capped at `CLOSE_MATCH` by setting | D | Design | `MatchConfig` |
 | C5 | The UK answers are pinned by a snapshot of the golden and synthetic pairs, so a change for another scheme cannot alter one quietly | D | Met | `UkOutcomeSnapshotTest`, 20,085 pairs. The last change was deliberate: `St` as `Saint`, `1st` as `first` and `Siobhan`/`Shivaun` as one name (6 pairs) |
-| C6 | Measured accuracy: the UK golden set (85 pairs, no known gaps left), 20,000 synthetic pairs and 97,829 pairs made from 50,000 real company names | D | Met, with limits | See the [accuracy report](accuracy-report.md). There is no public list of real personal-name pairs and no real outcomes, so the personal-name figures come from made-up names |
+| C6 | Measured accuracy: the UK golden set (85 pairs, no known gaps left), 20,000 synthetic pairs and 97,793 pairs made from 50,000 real company names | D | Met, with limits | See the [accuracy report](accuracy-report.md). There is no public list of real personal-name pairs and no real outcomes, so the personal-name figures come from made-up names |
 
 ## D. Account numbers and modulus checking
 
