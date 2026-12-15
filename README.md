@@ -97,6 +97,7 @@ that can be extended and the errors to expect.
 - [Logging and personal data](docs/logging-and-personal-data.md): what the library logs and keeps, and what you decide
 - [Hosting a UK responder](docs/uk-responder.md): Spring Boot starter, direct and proxy modes, audit and metrics
 - [Sending UK checks](docs/uk-requester.md): client, directory, retries, circuit breaker and caching
+- [UK requirements and conformance](docs/uk-requirements-conformance.md): what the library does for UK CoP, where each behaviour comes from and how it is checked
 - [Sandbox](docs/sandbox.md): local responder with test accounts, faults and throwaway keys
 - [Testkit](payee-match-testkit/README.md): measure accuracy on your own labelled data
 - [Accuracy report](docs/accuracy-report.md), [EU accuracy report](docs/accuracy-report-eu.md) and [performance report](docs/performance-report.md) for this release
