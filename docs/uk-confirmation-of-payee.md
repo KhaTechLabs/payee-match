@@ -168,3 +168,17 @@ The specification's chapter 3.1 lists 34 test cases and the test runs all of the
 `scsubtab.txt` valid from 13 June 2005, as published on Vocalink's page. Without the files the test is
 skipped, so an ordinary build does not run it.
 
+
+## What you need to arrange from Pay.UK
+
+The Confirmation of Payee rules and the API specification are available only to Pay.UK participants,
+so the library does not include them and the project cannot obtain them for you. You arrange them
+through your own Pay.UK membership:
+
+- **The CoP rules and the API specification.** Check the rows marked "Check" in
+  [the conformance table](uk-requirements-conformance.md) against your copies. The library follows
+  the public material and cannot settle those rows itself.
+- **Your own data.** The accuracy figures use Companies House and synthetic names. Measure the
+  matching on your own payee names and outcomes before you rely on the thresholds.
+- **Modulus tables.** Download `valacdos.txt` and `scsubtab.txt` from Vocalink (see
+  [Modulus checking](#modulus-checking)); they are not shipped.
