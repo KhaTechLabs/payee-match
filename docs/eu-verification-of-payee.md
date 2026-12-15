@@ -428,3 +428,23 @@ These belong to the participant, not to the code. Do not assume the library hand
 - Using the result: only you decide whether a payment goes ahead, and the data in a request may
   be processed and stored only to answer it and for disputes (Rulebook 4.7 item 19, 4.8 item 17).
   The EU client keeps no cache of answers for that reason.
+
+## What you need to arrange from the EPC
+
+Some material is available only to registered EPC participants, so the library does not include it
+and the project cannot obtain it for you. You arrange it from your own EPC account:
+
+- **The EDS file and its licence.** Download the daily full file for scheme VOP (XML, JSON or CSV)
+  and its checksum from the EPC Directory Service, and accept the EDS licence there. The library
+  reads the file ([Reading the EDS file](#reading-the-eds-file)) but does not fetch it.
+- **A real-file check.** The loaders were tested with the EPC's published example files. Load one
+  genuine file from your account in your test environment before you rely on it.
+- **The restricted documents.** The EPC risk management annex and the participant-only parts of the
+  scheme documentation.
+- **Open questions for the EPC.** Whether an RVM needs its own BIC in the directory is not settled by
+  the public documents; ask the EPC.
+- **Conformance.** No public EPC conformance suite is known to the project. Use
+  [the conformance table](eu-requirements-conformance.md) as a checklist and confirm the rows that
+  depend on participant-only documents against your copies.
+- **Your own data.** The accuracy figures use company names and synthetic names. Measure the
+  matching on your own payee names before you switch phonetic matching on.
