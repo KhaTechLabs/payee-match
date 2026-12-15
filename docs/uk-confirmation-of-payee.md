@@ -79,7 +79,7 @@ return codec.encodeResponse(response);
 - **Oversize names** throw `SchemeException` with a 400 problem. Its message never contains the
   name.
 
-Check this mapping against the scheme rules you receive from Pay.UK. The reason codes are taken
+Check this mapping against the scheme rules you receive from Pay.UK. The [UK requirements and conformance table](uk-requirements-conformance.md) lists what is checked against public documents and what only a participant can check. The reason codes are taken
 from public participant documentation; see [provenance](../payee-match-protocol/PROVENANCE.md).
 
 ## Writing a `SchemeCodec`
