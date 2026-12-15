@@ -42,6 +42,11 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
 
 ### Added
 
+- **UK rule pack: `St` as `Saint`, `1st`/`2nd`/`3rd` as `first`/`second`/`third`, and `Siobhan`,
+  `Shivaun`, `Shevaun`, `Sioban` as one name.** `St Mary's Church` against `Saint Mary's Church` and
+  `1st Choice Builders Ltd` against `First Choice Builders Ltd` are now `MATCH` (a close match in the
+  EPC preset), and `Siobhan Murphy` against `Shivaun Murphy` a close match. This changes UK answers on
+  purpose (the UK answer snapshot differs in 6 pairs); the EU pack inherits the entries.
 - **EU directory model.** Roles (`REQUES`, `RESPON`), readiness and leaving dates, live and test
   environments, API version, priority with a backup address, option codes with dates (`VERLEI`,
   `VERBIC`, `VC...`, `VCPROP`) and the BICs a participant answers for (for a routing and

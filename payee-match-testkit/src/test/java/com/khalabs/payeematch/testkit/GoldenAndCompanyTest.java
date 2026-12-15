@@ -64,10 +64,12 @@ class GoldenAndCompanyTest {
     AccuracyReport report = AccuracyRunner.run(MATCHER, golden, null);
     Files.writeString(
         OUT.resolve("golden-uk.md"),
-        report.toMarkdown(true) + "\n## Known gaps\n\n" + String.join("\n", gaps.values()) + "\n",
+        report.toMarkdown(true)
+            + "\n## Known gaps\n\n"
+            + (gaps.isEmpty() ? "None." : String.join("\n", gaps.values()))
+            + "\n",
         StandardCharsets.UTF_8);
     assertTrue(failures.isEmpty(), "Golden cases not met:\n" + String.join("\n", failures));
-    assertFalse(gaps.isEmpty(), "the golden set keeps its known gaps visible");
   }
 
   @Test

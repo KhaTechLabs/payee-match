@@ -22,7 +22,7 @@ updates. Each release gets a new version of this report.
 | Dataset | Pairs | Names | Labels |
 |---|---|---|---|
 | Synthetic, seed 42 | 20,000 | Written by the project; 70% personal, 30% business | From the variation applied |
-| Golden | 85 | Made up; personal and business | Chosen pair by pair; 3 marked as known gaps |
+| Golden | 85 | Made up; personal and business | Chosen pair by pair; no known gaps left |
 | Companies House | 97,829 | 50,000 live company names, snapshot of 16 December 2026 | Different companies: true by construction. Same company: from the variation applied |
 
 On Companies House names, 14 different-company pairs were left out because their names are the same
@@ -37,15 +37,15 @@ generated datasets.
 | Metric | Synthetic | Golden (all 85) | Companies House | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
-| False rejection: same entity returned `NO_MATCH` | 0.03% | 5.66% | 0.11% | < 1.5% |
+| False rejection: same entity returned `NO_MATCH` | 0.03% | 0.00% | 0.11% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.01% | < 1% |
 | False close: different entity returned `CLOSE_MATCH` | 10.64% | 23.53% | 0.06% | reported |
-| Friction: same entity, not a clean `MATCH` | 23.18% | 37.74% | 14.73% | reported |
+| Friction: same entity, not a clean `MATCH` | 23.18% | 33.96% | 14.73% | reported |
 
 Every gate passes:
 - **Synthetic:** gated in every build.
-- **Golden:** gated in every build, apart from the 3 known gaps. All of the golden false rejections are those 3 gaps.
+- **Golden:** gated in every build. Its three last known gaps are closed (finding 6).
 - **Companies House:** gated when a sample is supplied (see [Reproduce](#reproduce)).
 
 The golden set is small and full of hard cases on purpose, so its rates are not comparable with the
@@ -163,13 +163,28 @@ Recognising dotted legal forms also means 225 more different-company pairs now r
 `LEGAL_FORM_MISMATCH` (for example a `C.I.C.` against a `Ltd`). All of them are `NO_MATCH`, as
 before.
 
+### 6. Saint, ordinals and an Irish spelling (fixed in the rule pack)
+
+The golden set's last three gaps are closed with data, not code:
+- `St` is read as `Saint` (`abbreviations.csv`). `Street` is not listed, so `St` is never read as
+  `Street`.
+- `1st`, `2nd` and `3rd` are read as `first`, `second` and `third` (`abbreviations.csv`).
+- `Siobhan`, `Shivaun`, `Shevaun` and `Sioban` are one nickname group (`nicknames.csv`).
+
+`St Mary's Church` against `Saint Mary's Church` and `1st Choice Builders Ltd` against `First Choice
+Builders Ltd` are now `MATCH` with `ABBREVIATION_EXPANDED`, as `Tech` and `Technologies` are (the EPC
+preset makes them `CLOSE_MATCH`). `Siobhan Murphy` against `Shivaun Murphy` is a `CLOSE_MATCH` with
+`NICKNAME_MATCH`. This changes UK answers on purpose: the UK answer snapshot differs in 6 pairs (the
+3 golden pairs, and 3 synthetic pairs written `Sioban` for `Siobhan`, which were `CLOSE_MATCH` by edit
+distance and still are, now with the reason `NICKNAME_MATCH`). No other answer changed. Golden false
+rejection fell from 5.66% to 0.00% and friction from 37.74% to 33.96%.
+
+`Siobhan` is one of many Gaelic names whose spelling gives little hint of the sound; only the cases
+named here are covered.
+
 ## Known gaps in the golden set
 
-| Case | Expected | Today |
-|---|---|---|
-| `Siobhan Murphy` against `Shivaun Murphy` (phonetic spelling) | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
-| `St Mary's Church` against `Saint Mary's Church` | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
-| `1st Choice Builders Ltd` against `First Choice Builders Ltd` | `MATCH` or `CLOSE_MATCH` | `NO_MATCH` |
+None. The three that were left (`Siobhan`/`Shivaun`, `St`/`Saint`, `1st`/`First`) are closed (finding 6).
 
 `ABC Cleaning Ltd` against `A.B.C. Cleaning Ltd` was a known gap and is now `MATCH` (finding 5).
 One expected gap turned out not to be one: `Mohammed Khan` against `Muhammad Khan` is already a
