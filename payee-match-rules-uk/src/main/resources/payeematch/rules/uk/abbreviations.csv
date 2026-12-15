@@ -27,3 +27,8 @@ mechanical,mech,mechanical
 environmental,enviro,environmental
 national,natl,national
 government,govt,government
+# Saint and the ordinal words: St is also Street, but only Saint is listed, so Street is not read as Saint.
+saint,st,saint
+first,1st,first
+second,2nd,second
+third,3rd,third

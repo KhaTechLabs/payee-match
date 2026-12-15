@@ -26,7 +26,7 @@ G024,Sarah Jones,Sarah Jones & David Jones,PERSONAL,GB,MATCH_OR_CLOSE,joint-hold
 G025,Sarah and David Jones,Sarah Jones & David Jones,PERSONAL,GB,MATCH_OR_CLOSE,joint-holder,,golden
 G026,Steven Clarke,Stephen Clarke,PERSONAL,GB,MATCH_OR_CLOSE,spelling-variant,,golden
 G027,Mohammed Khan,Muhammad Khan,PERSONAL,GB,MATCH_OR_CLOSE,transliteration,,golden
-G028,Siobhan Murphy,Shivaun Murphy,PERSONAL,GB,MATCH_OR_CLOSE,gap-phonetic,,golden
+G028,Siobhan Murphy,Shivaun Murphy,PERSONAL,GB,MATCH_OR_CLOSE,spelling-variant-irish,,golden
 G029,Wei Li,Li Wei,PERSONAL,GB,MATCH_OR_CLOSE,word-order,,golden
 G030,Olusegun Adeyemi,Olusegun Adeyemi,PERSONAL,GB,MATCH_REQUIRED,exact,,golden
 G031,Nguyen Van An,Nguyen Van An,PERSONAL,GB,MATCH_REQUIRED,exact,,golden
@@ -70,8 +70,8 @@ G070,Jоhn Smith,John Smith,PERSONAL,GB,NO_MATCH_REQUIRED,spoof,,golden
 G071,Acme Trading Ltd,Acme Trading Ltd,UNKNOWN,GB,MATCH_REQUIRED,type-unknown,BUSINESS,golden
 G072,John Smith,John Smith,UNKNOWN,GB,MATCH_REQUIRED,type-unknown,,golden
 G073,Westfield Dental Care,Westfield Dental Care Limited,BUSINESS,GB,MATCH_REQUIRED,legal-form-dropped,BUSINESS,golden
-G074,St Mary's Church,Saint Mary's Church,BUSINESS,GB,MATCH_OR_CLOSE,gap-abbreviation-saint,BUSINESS,golden
-G075,1st Choice Builders Ltd,First Choice Builders Ltd,BUSINESS,GB,MATCH_OR_CLOSE,gap-number-word,BUSINESS,golden
+G074,St Mary's Church,Saint Mary's Church,BUSINESS,GB,MATCH_OR_CLOSE,abbreviation-saint,BUSINESS,golden
+G075,1st Choice Builders Ltd,First Choice Builders Ltd,BUSINESS,GB,MATCH_OR_CLOSE,number-word,BUSINESS,golden
 G076,BrickIey Group Ltd,BRICKLEY GROUP LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-against-capitals,BUSINESS,golden
 G077,Dentones Pr0perties Limited,DENTONES PROPERTIES LIMITED,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-against-capitals,BUSINESS,golden
 G078,Manessiа Ltd,MANESSIA LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-against-capitals,BUSINESS,golden
