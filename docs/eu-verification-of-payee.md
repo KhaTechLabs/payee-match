@@ -441,8 +441,10 @@ and the project cannot obtain it for you. You arrange it from your own EPC accou
   genuine file from your account in your test environment before you rely on it.
 - **The restricted documents.** The EPC risk management annex and the participant-only parts of the
   scheme documentation.
-- **Open questions for the EPC.** Whether an RVM needs its own BIC in the directory is not settled by
-  the public documents; ask the EPC.
+- **Which BIC arrives through an RVM.** If you use a routing and verification mechanism, the public
+  documents do not say whether a request carries the original bank's BIC or the RVM's own. Confirm it
+  with your RVM operator or the EPC, and list that BIC in your directory and character agreements
+  (see [Routing and verification mechanisms](#routing-and-verification-mechanisms-rvm)).
 - **Conformance.** No public EPC conformance suite is known to the project. Use
   [the conformance table](eu-requirements-conformance.md) as a checklist and confirm the rows that
   depend on participant-only documents against your copies.
