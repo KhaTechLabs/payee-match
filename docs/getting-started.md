@@ -1,0 +1,82 @@
+# Getting started
+
+From nothing to a first match, and how to add your own rules.
+
+## Quick start
+
+```xml
+<dependency>
+  <groupId>com.khatechlabs</groupId>
+  <artifactId>payee-match-core</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+<dependency>
+  <groupId>com.khatechlabs</groupId>
+  <artifactId>payee-match-rules-uk</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+```java
+import com.khatechlabs.payeematch.core.AccountType;
+import com.khatechlabs.payeematch.core.MatchRequest;
+import com.khatechlabs.payeematch.core.MatchResult;
+import com.khatechlabs.payeematch.core.PayeeMatcher;
+import com.khatechlabs.payeematch.core.RulePack;
+
+PayeeMatcher matcher = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
+
+MatchResult result =
+    matcher.evaluate(MatchRequest.of("Bob Taylor", "Robert Taylor", AccountType.PERSONAL, "GB"));
+
+result.outcome();     // CLOSE_MATCH
+result.reasonCodes(); // [NICKNAME_MATCH]
+result.matchedName(); // Optional[Robert Taylor]
+```
+
+By default the registered name is returned on a `CLOSE_MATCH`. Check that this is allowed for
+you, or turn it off with a `DisclosurePolicy`.
+
+## Your own rules
+
+Extend the UK rules instead of copying them. Add a pack to your application that lists only your
+differences, under `src/main/resources/payeematch/rules/acme-uk/`:
+
+`pack.properties`
+
+```properties
+extends=uk
+version=1
+```
+
+`nicknames.csv` (entries to add)
+
+```
+margaret,madge
+```
+
+`nicknames.remove.csv` (UK entries to drop)
+
+```
+robert,bert
+```
+
+Then load your pack in place of `uk`:
+
+```java
+PayeeMatcher matcher =
+    PayeeMatcher.builder().rulePack(RulePack.classpath("acme-uk")).build();
+```
+
+See [adding and removing rules](configuration.md#adding-and-removing-rules) for every file
+that can be extended and the errors to expect.
+
+## Build from source
+
+Needs JDK 17 or later and Maven 3.8.1 or later.
+
+```bash
+mvn install
+```
+
+Next: [Configuration guide](configuration.md), [Outcomes and reason codes](reason-codes.md), [Modules](modules.md).
