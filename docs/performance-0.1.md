@@ -29,7 +29,7 @@ directory lookup, network, JSON and security are not included; they belong to th
 | `nicknamePersonal` | `Bob Taylor` against `Robert Taylor` |
 | `businessSuffix` | `Acme Tech Ltd` against `ACME TECHNOLOGIES LIMITED` |
 | `unknownAccountType` | `Dr. Jane Doe` against `Jane Doe` with the type unknown, which runs both paths |
-| `worstAllowedRequest` | The most expensive request the default [limits](../payee-match-core/src/main/java/com/khalabs/payeematch/core/MatchLimits.java) allow (32-word names, 8 holders, full candidate lists) |
+| `worstAllowedRequest` | The most expensive request the default [limits](../payee-match-core/src/main/java/com/khatechlabs/payeematch/core/MatchLimits.java) allow (32-word names, 8 holders, full candidate lists) |
 
 ## Results
 
@@ -73,7 +73,7 @@ java -cp "$CP" org.openjdk.jmh.Main -prof gc -f 3 -wi 5 -i 10
 
 The last line is the more thorough setting to use on dedicated hardware. Add `-rf json -rff
 result.json` to keep a machine-readable result. The benchmarks are in
-`payee-match-bench/src/main/java/com/khalabs/payeematch/bench/PayeeMatcherBenchmark.java`.
+`payee-match-bench/src/main/java/com/khatechlabs/payeematch/bench/PayeeMatcherBenchmark.java`.
 
 ## Next
 

@@ -222,7 +222,7 @@ mvn -pl payee-match-testkit verify
 # Companies House: download BasicCompanyDataAsOneFile-2026-12-23.zip from
 # https://download.companieshouse.gov.uk/en_output.html
 CP="payee-match-core/target/classes;payee-match-rules-uk/target/classes;payee-match-testkit/target/classes"
-java -cp "$CP" com.khalabs.payeematch.testkit.CompanyNamesSampler \
+java -cp "$CP" com.khatechlabs.payeematch.testkit.CompanyNamesSampler \
   BasicCompanyDataAsOneFile-2026-12-23.zip company-names.txt 50000
 mvn -pl payee-match-testkit verify -Daccuracy.companies=$PWD/company-names.txt
 ```

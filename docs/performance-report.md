@@ -185,5 +185,5 @@ java -cp "$CP" org.openjdk.jmh.Main -prof gc -f 3 -wi 5 -i 10 -rf json -rff resu
 To compare two result files from the same machine:
 
 ```bash
-java -cp "$CP" com.khalabs.payeematch.bench.BenchCompare base.json head.json 0.10
+java -cp "$CP" com.khatechlabs.payeematch.bench.BenchCompare base.json head.json 0.10
 ```

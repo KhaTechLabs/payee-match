@@ -26,7 +26,7 @@ Start the sandbox. It writes its certificates and keys to `sandbox-out/`:
 
 ```
 java -cp "payee-match-sandbox/target/payee-match-sandbox-0.1.0-SNAPSHOT.jar:payee-match-sandbox/target/lib/*" \
-  com.khalabs.payeematch.sandbox.Main --out sandbox-out
+  com.khatechlabs.payeematch.sandbox.Main --out sandbox-out
 ```
 
 (On Windows use `;` between the classpath entries. Or run the sandbox's Docker image with

@@ -18,7 +18,7 @@ the sandbox's own (see [Message format](#message-format)).
 
 ```xml
 <dependency>
-  <groupId>com.khalabs</groupId>
+  <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-sandbox</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <scope>test</scope>
@@ -74,7 +74,7 @@ For your own client instead of `UkCopClient`, the sandbox gives you everything i
 ```
 mvn -pl payee-match-sandbox -am package -DskipTests
 java -cp "payee-match-sandbox/target/payee-match-sandbox-0.1.0-SNAPSHOT.jar:payee-match-sandbox/target/lib/*" \
-  com.khalabs.payeematch.sandbox.Main
+  com.khatechlabs.payeematch.sandbox.Main
 ```
 
 On Windows, separate the two classpath entries with `;` instead of `:`. The jar has no
@@ -123,7 +123,7 @@ For a quick look with curl, use plain HTTP without signatures:
 
 ```
 java -cp "payee-match-sandbox/target/payee-match-sandbox-0.1.0-SNAPSHOT.jar:payee-match-sandbox/target/lib/*" \
-  com.khalabs.payeematch.sandbox.Main --transport http --no-signing --port 8080
+  com.khatechlabs.payeematch.sandbox.Main --transport http --no-signing --port 8080
 curl -X POST http://127.0.0.1:8080/payee-match/uk/cop \
   -d '{"sortCode":"112233","accountNumber":"10000001","name":"Jonathon Smith","accountType":"PERSONAL"}'
 {"outcome":"CLOSE_MATCH","reasonCode":"MBAM","accountName":"Jonathan Smith"}

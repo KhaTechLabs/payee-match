@@ -53,7 +53,7 @@ jobs:
       - name: Compare
         run: |
           java -cp "$RUNNER_TEMP/head-bench-classes:$(cat bench.cp)" \
-            com.khalabs.payeematch.bench.BenchCompare base.json head.json "$MAX_REGRESSION" \
+            com.khatechlabs.payeematch.bench.BenchCompare base.json head.json "$MAX_REGRESSION" \
             | tee comparison.md
           status=${PIPESTATUS[0]}
           { echo "## Benchmarks: $BASE_REF vs ${GITHUB_REF_NAME}"; echo; cat comparison.md; } >> "$GITHUB_STEP_SUMMARY"

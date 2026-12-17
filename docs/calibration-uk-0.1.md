@@ -21,7 +21,7 @@ labelled data before choosing thresholds for production.
 ```bash
 mvn -DskipTests package
 CP="payee-match-core/target/classes;payee-match-rules-uk/target/classes;payee-match-testkit/target/classes"
-java -cp "$CP" com.khalabs.payeematch.testkit.AccuracyCli --synthetic 20000 --seed 42 --sweep
+java -cp "$CP" com.khatechlabs.payeematch.testkit.AccuracyCli --synthetic 20000 --seed 42 --sweep
 ```
 
 (Use `:` instead of `;` in the classpath on Linux and macOS.)

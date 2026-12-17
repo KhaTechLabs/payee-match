@@ -1,6 +1,6 @@
 # EU Verification of Payee
 
-`payee-match-protocol` contains, in the package `com.khalabs.payeematch.protocol.eu`, what a
+`payee-match-protocol` contains, in the package `com.khatechlabs.payeematch.protocol.eu`, what a
 participant in the EPC Verification Of Payee (VOP) scheme needs around the matching engine: the
 messages of the inter-PSP API, their validation, IBAN, BIC and LEI checks, and the mapping from a
 match to a VOP answer. The EU rule pack, `payee-match-rules-eu`, supplies the names data.
@@ -39,12 +39,12 @@ below.
 
 ```xml
 <dependency>
-  <groupId>com.khalabs</groupId>
+  <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-protocol</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>
 <dependency>
-  <groupId>com.khalabs</groupId>
+  <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-rules-eu</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>

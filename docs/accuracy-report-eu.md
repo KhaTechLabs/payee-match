@@ -365,7 +365,7 @@ mvn -pl payee-match-testkit verify
 # GLEIF: download the LEI-CDF golden copy CSV (about 490 MB); the latest file is listed at
 # https://goldencopy.gleif.org/api/v2/golden-copies/publishes/latest (lei2, full_file, csv)
 CP="payee-match-core/target/classes;payee-match-testkit/target/classes"
-java -cp "$CP" com.khalabs.payeematch.testkit.GleifNamesSampler \
+java -cp "$CP" com.khatechlabs.payeematch.testkit.GleifNamesSampler \
   20261222-1600-gleif-goldencopy-lei2-golden-copy.csv.zip gleif-names.tsv 2000
 mvn -pl payee-match-testkit verify -Daccuracy.gleif=$PWD/gleif-names.tsv
 ```
