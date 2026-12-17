@@ -114,7 +114,7 @@ run the gates on it:
 ```bash
 # Download BasicCompanyDataAsOneFile-YYYY-MM-DD.zip (about 470 MB) from
 # https://download.companieshouse.gov.uk/en_output.html, then:
-java -cp "$CP" com.khalabs.payeematch.testkit.CompanyNamesSampler \
+java -cp "$CP" com.khatechlabs.payeematch.testkit.CompanyNamesSampler \
   BasicCompanyDataAsOneFile-2026-12-16.zip company-names.txt 50000
 
 mvn -pl payee-match-testkit -am verify -Daccuracy.companies=$PWD/company-names.txt
@@ -147,7 +147,7 @@ the EU gates on it:
 ```bash
 # Download the LEI-CDF golden copy CSV (about 490 MB); the latest file is listed at
 # https://goldencopy.gleif.org/api/v2/golden-copies/publishes/latest (lei2, full_file, csv)
-java -cp "$CP" com.khalabs.payeematch.testkit.GleifNamesSampler \
+java -cp "$CP" com.khatechlabs.payeematch.testkit.GleifNamesSampler \
   20261217-1600-gleif-goldencopy-lei2-golden-copy.csv.zip gleif-names.tsv 2000
 
 mvn -pl payee-match-testkit -am verify -Daccuracy.gleif=$PWD/gleif-names.tsv
@@ -173,7 +173,7 @@ mvn -DskipTests package
 # Classpath separator: ';' on Windows, ':' on Linux and macOS
 CP="payee-match-core/target/classes;payee-match-rules-uk/target/classes;payee-match-testkit/target/classes"
 
-java -cp "$CP" com.khalabs.payeematch.testkit.AccuracyCli \
+java -cp "$CP" com.khatechlabs.payeematch.testkit.AccuracyCli \
   --dataset my-pairs.csv --pack uk --out reports
 ```
 
@@ -225,7 +225,7 @@ id,submitted,registered,type,country,expectation,category,origin,source
 ### A. Synthetic data of a different size or seed
 
 ```bash
-java -cp "$CP" com.khalabs.payeematch.testkit.AccuracyCli --synthetic 100000 --seed 7 --gates
+java -cp "$CP" com.khatechlabs.payeematch.testkit.AccuracyCli --synthetic 100000 --seed 7 --gates
 ```
 
 Different seeds give different pairs from the same name lists. Useful for catching an engine change

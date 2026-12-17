@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>com.khalabs</groupId>
+    <groupId>com.khatechlabs</groupId>
     <artifactId>payee-match-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
   </parent>
@@ -16,17 +16,17 @@
 
   <dependencies>
     <dependency>
-      <groupId>com.khalabs</groupId>
+      <groupId>com.khatechlabs</groupId>
       <artifactId>payee-match-responder</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>com.khalabs</groupId>
+      <groupId>com.khatechlabs</groupId>
       <artifactId>payee-match-requester</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>com.khalabs</groupId>
+      <groupId>com.khatechlabs</groupId>
       <artifactId>payee-match-rules-eu</artifactId>
       <version>${project.version}</version>
     </dependency>
@@ -88,7 +88,7 @@
                 No Class-Path entry: a library jar must not pull files next to it onto other
                 classpaths. Run it with lib/ on the classpath; see docs/sandbox.md.
               -->
-              <mainClass>com.khalabs.payeematch.sandbox.Main</mainClass>
+              <mainClass>com.khatechlabs.payeematch.sandbox.Main</mainClass>
             </manifest>
           </archive>
         </configuration>

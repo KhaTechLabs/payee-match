@@ -8,6 +8,10 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
 
 ### Breaking
 
+- **New group and package.** The Maven `groupId` is now `com.khatechlabs` and the Java package root is
+  `com.khatechlabs.payeematch` (was `com.khalabs` and `com.khalabs.payeematch`). Change your
+  dependencies and imports. The `payeematch.*` configuration properties and the artifact ids are
+  unchanged.
 - **EU directory addresses are used as stored.** `EpcVopClient` calls the address in the directory
   entry (and the `gateway` address) exactly as given and no longer adds `/vop/v1/payee-verifications`.
   Give the full address, path included, as the EPC Directory Service stores it. The Demo Bank local
@@ -63,7 +67,7 @@ entries under *Unreleased* to a heading with the version and date (see [RELEASIN
   addresses. The sandbox directory lists roles (`RESPON` for the sandbox, `REQUES` for requesters).
 - **Sandbox character agreement.** `PayeeMatchSandbox.builder().euCharacterAgreement(bic)` and
   `--eu-character-agreement` let the sandbox exchange names beyond basic Latin with a requester.
-- **Reading the EDS file.** `EdsFileLoader` (package `com.khalabs.payeematch.protocol.eu.eds`) reads the
+- **Reading the EDS file.** `EdsFileLoader` (package `com.khatechlabs.payeematch.protocol.eu.eds`) reads the
   EDS file for VOP in XML, JSON and CSV into `VopParticipant` entries and a directory. The NANs become
   the authorisations, and each address keeps the account-holding BICs it serves (`VopEndpoint.serves`,
   `VopParticipant.addresses(..., payeeBic)`), which the requester now uses. A file that breaks the

@@ -7,7 +7,7 @@ further libraries.
 
 ```xml
 <dependency>
-  <groupId>com.khalabs</groupId>
+  <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-security</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>

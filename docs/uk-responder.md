@@ -19,7 +19,7 @@ directly (see [Without Spring](#without-spring)).
 
 ```xml
 <dependency>
-  <groupId>com.khalabs</groupId>
+  <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-responder-spring-boot-starter</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>
@@ -290,7 +290,7 @@ Micrometer are optional there: add them only if you use `JacksonWireCodec` or
 
 ```xml
 <dependency>
-  <groupId>com.khalabs</groupId>
+  <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-responder</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>

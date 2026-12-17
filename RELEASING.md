@@ -1,13 +1,13 @@
 # Releasing payee-match
 
-Releases go to Maven Central under the `com.khalabs` group, with the sandbox image on GitHub
+Releases go to Maven Central under the `com.khatechlabs` group, with the sandbox image on GitHub
 Container Registry. The [Release workflow](.github/workflows/release.yml) does the work when a
 version tag is pushed. This page lists the one-off setup and the steps for each release.
 
 ## One-off setup
 
 1. **Central namespace.** Sign in at <https://central.sonatype.com>, add the namespace
-   `com.khalabs` and verify it with the DNS TXT record it gives you on `khalabs.com`. Then create a
+   `com.khatechlabs` and verify it with the DNS TXT record it gives you on `khatechlabs.com`. Then create a
    user token (**View Account → Generate User Token**).
 2. **Signing key.** Create a GPG key for releases and publish its public key:
 

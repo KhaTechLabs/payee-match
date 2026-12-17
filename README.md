@@ -23,23 +23,23 @@ mvn install
 
 ```xml
 <dependency>
-  <groupId>com.khalabs</groupId>
+  <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-core</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>
 <dependency>
-  <groupId>com.khalabs</groupId>
+  <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-rules-uk</artifactId>
   <version>0.1.0-SNAPSHOT</version>
 </dependency>
 ```
 
 ```java
-import com.khalabs.payeematch.core.AccountType;
-import com.khalabs.payeematch.core.MatchRequest;
-import com.khalabs.payeematch.core.MatchResult;
-import com.khalabs.payeematch.core.PayeeMatcher;
-import com.khalabs.payeematch.core.RulePack;
+import com.khatechlabs.payeematch.core.AccountType;
+import com.khatechlabs.payeematch.core.MatchRequest;
+import com.khatechlabs.payeematch.core.MatchResult;
+import com.khatechlabs.payeematch.core.PayeeMatcher;
+import com.khatechlabs.payeematch.core.RulePack;
 
 PayeeMatcher matcher = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
 

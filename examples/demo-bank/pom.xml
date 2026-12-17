@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>com.khalabs</groupId>
+    <groupId>com.khatechlabs</groupId>
     <artifactId>payee-match-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <relativePath>../../pom.xml</relativePath>
@@ -41,13 +41,13 @@
   <dependencies>
     <!-- Answers checks from other institutions. -->
     <dependency>
-      <groupId>com.khalabs</groupId>
+      <groupId>com.khatechlabs</groupId>
       <artifactId>payee-match-responder-spring-boot-starter</artifactId>
       <version>${project.version}</version>
     </dependency>
     <!-- Sends checks to other institutions. -->
     <dependency>
-      <groupId>com.khalabs</groupId>
+      <groupId>com.khatechlabs</groupId>
       <artifactId>payee-match-requester</artifactId>
       <version>${project.version}</version>
     </dependency>
@@ -63,7 +63,7 @@
     </dependency>
     <!-- Plays the other bank in the tests. -->
     <dependency>
-      <groupId>com.khalabs</groupId>
+      <groupId>com.khatechlabs</groupId>
       <artifactId>payee-match-sandbox</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>
