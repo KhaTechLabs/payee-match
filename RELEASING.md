@@ -60,6 +60,8 @@ version tag is pushed. This page lists the one-off setup and the steps for each 
 5. Approve the `release` environment in the workflow run. The workflow checks the tag matches the
    version, builds and tests, signs, uploads to Central, pushes
    `ghcr.io/khatechlabs/payee-match-sandbox:0.5.0`, and creates a GitHub release with the SBOMs.
+   For a `0.x` release, edit the GitHub release: tick **Set as a pre-release** and put the text from
+   `docs/releases/<version>.md` at the top (copy `0.1.0.md` and adjust it).
 6. At <https://central.sonatype.com/publishing/deployments>, check the deployment and press
    **Publish**. (Uploads are not published automatically; pass `-Dcentral.autoPublish=true` to
    change that.) Artifacts reach Maven Central within about 30 minutes.

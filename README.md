@@ -9,8 +9,11 @@ It compares the name a payer typed with the name on the account and returns `MAT
 `CLOSE_MATCH` or `NO_MATCH`, with a score and reason codes that explain the decision. The engine is
 deterministic, thread-safe and has no runtime dependencies.
 
-> **Status:** early development (`0.1.0-SNAPSHOT`), not yet on Maven Central. The API may change.
-> Calibrate it on your own data before relying on it. It is not certified by any payment scheme.
+> **Evaluation release.** payee-match is early software, published so that banks and fintechs can
+> test it on their own data and compare it with their current setup. If it performs well on your real
+> data, you can use it in production: it is built for that. It is not certified by any payment scheme,
+> and it is not validated on real payees. A new release may change method names or settings, so pin a
+> version and read the changelog before you upgrade. See [Evaluating payee-match](docs/evaluating.md).
 
 ## Quick look
 
@@ -31,6 +34,7 @@ Dependencies, imports and your own rules are in [Getting started](docs/getting-s
 **Start here**
 - [Getting started](docs/getting-started.md): dependencies, a first match, your own rules, building
 - [Modules](docs/modules.md): what each artifact contains
+- [Evaluating payee-match](docs/evaluating.md): how to test it on your own data, compare it with your current setup, and what is not yet known
 - [Configuration guide](docs/configuration.md): thresholds, policies, disclosure, limits and rules
 - [Outcomes and reason codes](docs/reason-codes.md)
 

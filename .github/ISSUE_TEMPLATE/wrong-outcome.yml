@@ -1,0 +1,48 @@
+name: Wrong outcome
+description: A pair got an outcome you think is wrong (use made-up names, never real ones)
+labels: [outcome]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste real names, account numbers or IBANs.** Replace them with made-up names that
+        show the same difference. If you cannot, describe the difference in words.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: scheme
+    attributes:
+      label: Scheme
+      options: [UK Confirmation of Payee, EU Verification of Payee, Matching only]
+    validations:
+      required: true
+  - type: input
+    id: pair
+    attributes:
+      label: The pair (made-up names)
+      description: "Submitted name and registered name, and the account type and country."
+    validations:
+      required: true
+  - type: input
+    id: got
+    attributes:
+      label: Outcome and reason codes you got
+      placeholder: "NO_MATCH, TOKENS_UNMATCHED"
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Outcome you expected, and why
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings
+      description: Rule pack, thresholds, and whether `epcRecommendations()` was used.
