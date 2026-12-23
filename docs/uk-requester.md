@@ -16,7 +16,7 @@ It is plain Java on the JDK's `HttpClient`. It does not need Spring, a JSON libr
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-requester</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
 </dependency>
 ```
 

@@ -21,7 +21,7 @@ directly (see [Without Spring](#without-spring)).
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-responder-spring-boot-starter</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
 </dependency>
 ```
 
@@ -292,7 +292,7 @@ Micrometer are optional there: add them only if you use `JacksonWireCodec` or
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-responder</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
 </dependency>
 ```
 

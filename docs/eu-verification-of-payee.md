@@ -41,12 +41,12 @@ below.
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-protocol</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
 </dependency>
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-rules-eu</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
 </dependency>
 ```
 
