@@ -20,7 +20,7 @@ the sandbox's own (see [Message format](#message-format)).
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-sandbox</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -71,9 +71,11 @@ For your own client instead of `UkCopClient`, the sandbox gives you everything i
 
 ## On its own, or in Docker
 
+`VERSION` in the jar names below is the version you built (the one in the POM).
+
 ```
 mvn -pl payee-match-sandbox -am package -DskipTests
-java -cp "payee-match-sandbox/target/payee-match-sandbox-0.1.0-SNAPSHOT.jar:payee-match-sandbox/target/lib/*" \
+java -cp "payee-match-sandbox/target/payee-match-sandbox-VERSION.jar:payee-match-sandbox/target/lib/*" \
   com.khatechlabs.payeematch.sandbox.Main
 ```
 
@@ -122,7 +124,7 @@ To reach it under another host name, for example from another container, add
 For a quick look with curl, use plain HTTP without signatures:
 
 ```
-java -cp "payee-match-sandbox/target/payee-match-sandbox-0.1.0-SNAPSHOT.jar:payee-match-sandbox/target/lib/*" \
+java -cp "payee-match-sandbox/target/payee-match-sandbox-VERSION.jar:payee-match-sandbox/target/lib/*" \
   com.khatechlabs.payeematch.sandbox.Main --transport http --no-signing --port 8080
 curl -X POST http://127.0.0.1:8080/payee-match/uk/cop \
   -d '{"sortCode":"112233","accountNumber":"10000001","name":"Jonathon Smith","accountType":"PERSONAL"}'

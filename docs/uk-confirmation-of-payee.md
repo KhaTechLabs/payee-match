@@ -12,7 +12,7 @@ specification by implementing one interface, `SchemeCodec`.
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-protocol</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
 </dependency>
 ```
 

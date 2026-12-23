@@ -4,16 +4,20 @@ From nothing to a first match, and how to add your own rules.
 
 ## Quick start
 
+In every snippet, `VERSION` is the release you use: take the latest from
+[Maven Central](https://central.sonatype.com/namespace/com.khatechlabs) and pin it. See the
+[changelog](../CHANGELOG.md) before you upgrade.
+
 ```xml
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-core</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
 </dependency>
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-rules-uk</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>VERSION</version>
 </dependency>
 ```
 

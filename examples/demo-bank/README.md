@@ -22,10 +22,10 @@ You need JDK 17 or later and Maven. From the repository root:
 mvn -pl examples/demo-bank -am package -DskipTests
 ```
 
-Start the sandbox. It writes its certificates and keys to `sandbox-out/`:
+Start the sandbox (`VERSION` is the version you built). It writes its certificates and keys to `sandbox-out/`:
 
 ```
-java -cp "payee-match-sandbox/target/payee-match-sandbox-0.1.0-SNAPSHOT.jar:payee-match-sandbox/target/lib/*" \
+java -cp "payee-match-sandbox/target/payee-match-sandbox-VERSION.jar:payee-match-sandbox/target/lib/*" \
   com.khatechlabs.payeematch.sandbox.Main --out sandbox-out
 ```
 
@@ -35,7 +35,7 @@ java -cp "payee-match-sandbox/target/payee-match-sandbox-0.1.0-SNAPSHOT.jar:paye
 In another terminal, from the repository root, start Demo Bank:
 
 ```
-java -jar examples/demo-bank/target/payee-match-demo-bank-0.1.0-SNAPSHOT.jar
+java -jar examples/demo-bank/target/payee-match-demo-bank-VERSION.jar
 ```
 
 It reads the files from `sandbox-out/` and listens on port 8080. Set `SANDBOX_OUT` for another
