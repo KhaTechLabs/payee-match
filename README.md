@@ -3,7 +3,7 @@
 [![CI](https://github.com/KhaTechLabs/payee-match/actions/workflows/ci.yml/badge.svg)](https://github.com/KhaTechLabs/payee-match/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/KhaTechLabs/payee-match)](LICENSE)
 
-Payee name matching for Java: UK Confirmation of Payee and EU Verification of Payee.
+Payee name matching for Java: UK Confirmation of Payee and EU Verification of Payee. 
 
 It compares the name a payer typed with the name on the account and returns `MATCH`,
 `CLOSE_MATCH` or `NO_MATCH`, with a score and reason codes that explain the decision. The engine is
