@@ -45,6 +45,24 @@ branch. Pull requests with unsigned commits are not merged.
 
 You need JDK 17 or newer and Maven 3.8.1 or newer.
 
+### Java 17 is the baseline
+
+The library must compile and run on JDK 17 and on every later version. **A change that needs
+anything newer than Java 17 is not accepted**, even if it works on your JDK 21 or 25. That means:
+
+- No language features after 17: for example record patterns, pattern matching in `switch`, unnamed
+  variables and patterns, or string templates.
+- No library APIs after 17: for example `SequencedCollection` and its `getFirst()`, `getLast()` and
+  `reversed()` methods (Java 21), `Thread.ofVirtual()` and virtual threads, `String.indexOf` with a
+  range, or `Math.clamp`.
+- No preview or incubator features, and no `--enable-preview`.
+- No dependency that needs a Java version after 17.
+
+The build helps you: the compiler is set to `--release 17`, so a newer language feature or API fails
+to compile even when you run Maven on JDK 21 or 25. CI builds and tests on JDK 17 and 21. To be sure
+before you send a change, run `mvn verify` once on JDK 17. If CI fails on one version only, fix
+the change; do not raise the baseline.
+
 ```
 mvn verify
 ```
