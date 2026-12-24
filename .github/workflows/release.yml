@@ -40,8 +40,13 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Build, test, sign and upload to Maven Central
-        run: mvn -B -ntp -Prelease deploy
+      - name: Test
+        run: mvn -B -ntp verify
+
+      # Tests are skipped here (and so is the responder's test jar, which is not for users) because
+      # the step above has already run them.
+      - name: Sign and upload to Maven Central
+        run: mvn -B -ntp -Prelease -Dmaven.test.skip=true deploy
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}

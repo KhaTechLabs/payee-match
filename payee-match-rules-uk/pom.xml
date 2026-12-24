@@ -13,4 +13,31 @@
   <artifactId>payee-match-rules-uk</artifactId>
   <name>payee-match-rules-uk</name>
   <description>UK rule pack - honorifics, legal forms, nicknames, trading-as</description>
+
+  <profiles>
+    <!-- Maven Central wants a javadoc jar for every jar. This module has no Java classes, so the jar holds
+         a note saying so. -->
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>javadoc-note</id>
+                <phase>package</phase>
+                <goals><goal>jar</goal></goals>
+                <configuration>
+                  <classifier>javadoc</classifier>
+                  <classesDirectory>${project.basedir}/src/release/javadoc</classesDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

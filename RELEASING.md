@@ -58,7 +58,7 @@ version tag is pushed. This page lists the one-off setup and the steps for each 
    ```
 
 5. Approve the `release` environment in the workflow run. The workflow checks the tag matches the
-   version, builds and tests, signs, uploads to Central, pushes
+   version, runs the tests, then signs and uploads to Central, pushes
    `ghcr.io/khatechlabs/payee-match-sandbox:0.5.0`, and creates a GitHub release with the SBOMs.
    For a `0.x` release, edit the GitHub release: tick **Set as a pre-release** and put the text from
    `docs/releases/<version>.md` at the top (copy `0.1.0.md` and adjust it).
@@ -76,7 +76,7 @@ All modules except `payee-match-bench`, each with sources, javadoc, a CycloneDX 
 ## Trying the release build locally
 
 ```
-mvn -Prelease -Dgpg.skip -DskipTests package
+mvn -Prelease -Dgpg.skip -Dmaven.test.skip=true package
 ```
 
-This builds the sources, javadoc and SBOM without signing or uploading.
+This builds the sources, javadoc and SBOM without signing or uploading. `-Dmaven.test.skip=true` (not `-DskipTests`) also leaves out the responder test jar, which is not published. The release workflow runs the tests in a step of their own first.
