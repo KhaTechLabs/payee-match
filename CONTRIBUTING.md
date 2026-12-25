@@ -22,7 +22,7 @@ Do not contribute:
 - **Real personal or customer data**, in tests, examples, issues or logs. Use made-up names, or the
   sandbox accounts.
 - **Name lists or rule data without a source.** Data you write from general knowledge is fine. Data
-  taken from anywhere else needs a row in the module's `PROVENANCE.md`, with its source, licence
+  taken from anywhere else needs a row in the module's `PROVENANCE.md` (for the UK and EU rule files, `payee-match-core/PROVENANCE.md`), with its source, licence
   and date.
 
 ## Developer Certificate of Origin

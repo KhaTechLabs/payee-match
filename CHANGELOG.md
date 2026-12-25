@@ -13,10 +13,11 @@ The first release, for evaluation: test it on your own data and compare it with 
 (see [Evaluating payee-match](docs/evaluating.md)). There is nothing to upgrade from.
 
 - **Matching engine** (`payee-match-core`): `MATCH`, `CLOSE_MATCH` or `NO_MATCH` with a score and
-  reason codes, thresholds, disclosure policy and limits, and rule packs you can extend.
-- **UK** (`payee-match-rules-uk`, `payee-match-protocol`): Confirmation of Payee answers, account
+  reason codes, thresholds, disclosure policy and limits, and the UK and EU rule packs as plain files
+  you can copy, extend and combine.
+- **UK** (`payee-match-core`, `payee-match-protocol`): Confirmation of Payee answers, account
   number checks, modulus checking with Vocalink's tables, and a requester and responder.
-- **EU** (`payee-match-rules-eu`, `payee-match-protocol`): Verification of Payee requests and
+- **EU** (`payee-match-core`, `payee-match-protocol`): Verification of Payee requests and
   answers after the EPC rulebook and API, the EPC matching recommendations as switches in
   `MatchConfig.epcRecommendations()` (SEPA conversion, matching by sound, abbreviations as a close
   match), directory handling with an EDS file loader (XML, JSON and CSV), character agreements and

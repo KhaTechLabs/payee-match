@@ -3,7 +3,7 @@
 `payee-match-protocol` contains, in the package `com.khatechlabs.payeematch.protocol.eu`, what a
 participant in the EPC Verification Of Payee (VOP) scheme needs around the matching engine: the
 messages of the inter-PSP API, their validation, IBAN, BIC and LEI checks, and the mapping from a
-match to a VOP answer. The EU rule pack, `payee-match-rules-eu`, supplies the names data.
+match to a VOP answer. The EU rule pack, inside `payee-match-core`, supplies the names data.
 
 Unlike the UK scheme, the EPC publishes its API specification. The code follows the *Verification
 Of Payee Inter-PSP API Specifications* (EPC103-24 v1.1.1, effective 20 September 2026), the
@@ -41,11 +41,6 @@ below.
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-protocol</artifactId>
-  <version>VERSION</version>
-</dependency>
-<dependency>
-  <groupId>com.khatechlabs</groupId>
-  <artifactId>payee-match-rules-eu</artifactId>
   <version>VERSION</version>
 </dependency>
 ```

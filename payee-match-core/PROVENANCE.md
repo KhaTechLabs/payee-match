@@ -1,10 +1,45 @@
-# Provenance of the EU rule pack
+# Provenance of the rule data
 
-Where the data in this module comes from. The files are in
-`src/main/resources/payeematch/rules/eu/`. The pack extends the UK pack (`extends=uk`), so the
-UK entries also apply; see that module's `PROVENANCE.md` for them.
+Where the data in the UK and EU rule packs comes from. The files are in
+`src/main/resources/payeematch/rules/uk/` and `.../eu/` of this module.
 
-## Sources
+## UK pack
+
+### Sources
+
+All current entries were written for this project from general knowledge and public naming
+conventions. They were not copied from a dataset, a commercial product or restricted payment scheme
+material, and they have not been individually checked against an authoritative reference.
+
+| File | Contents | Source | Licence | Added |
+|---|---|---|---|---|
+| `abbreviations.csv` | Business word abbreviations | Project-authored, general knowledge | Apache-2.0 | 2026-12-09 |
+| `honorifics.txt` | Titles ignored on personal names | Project-authored, general knowledge | Apache-2.0 | 2026-12-09 |
+| `legal-forms.csv` | Company legal forms | Project-authored, public naming conventions | Apache-2.0 | 2026-12-09 |
+| `nicknames.csv` | Short forms of given names | Project-authored, general knowledge | Apache-2.0 | 2026-12-09 |
+| `noise-words.txt` | Leading words ignored on business names | Project-authored, general knowledge | Apache-2.0 | 2026-12-09 |
+| `trading-markers.txt` | "Trading as" markers | Project-authored, public naming conventions | Apache-2.0 | 2026-12-09 |
+
+`pack.properties` holds the pack version and country code, not rule data.
+
+### Adding or changing entries
+
+- An entry written from general knowledge needs nothing more: the file's row above covers it.
+- An entry taken from anywhere else (for example a public register or a published list) needs its
+  own row below, with the source, its licence and the date. Only use sources whose licence allows
+  redistribution under Apache-2.0.
+- Do not contribute material from non-public scheme specifications, commercial products or
+  customer data.
+
+### Entries from other sources
+
+None.
+
+## EU pack
+
+The EU pack extends the UK pack (`extends=uk`), so the UK entries also apply; see the UK pack above.
+
+### Sources
 
 All current entries were written for this project from general knowledge and public naming
 conventions: the names of company legal forms as used in each country's company law, common
@@ -32,7 +67,7 @@ the limited Latin character set (EPC217-08) before comparing, so the responder d
 
 `pack.properties` holds the pack version, its parent and country codes, not rule data.
 
-## Adding or changing entries
+### Adding or changing entries
 
 - An entry written from general knowledge needs nothing more: the file's row above covers it.
 - An entry taken from anywhere else (for example a public register or a published list) needs its

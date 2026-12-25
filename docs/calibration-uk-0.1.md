@@ -20,7 +20,7 @@ labelled data before choosing thresholds for production.
 
 ```bash
 mvn -DskipTests package
-CP="payee-match-core/target/classes;payee-match-rules-uk/target/classes;payee-match-testkit/target/classes"
+CP="payee-match-core/target/classes;payee-match-testkit/target/classes"
 java -cp "$CP" com.khatechlabs.payeematch.testkit.AccuracyCli --synthetic 20000 --seed 42 --sweep
 ```
 

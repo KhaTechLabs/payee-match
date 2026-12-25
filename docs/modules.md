@@ -2,9 +2,7 @@
 
 | Module | Contents | State |
 |---|---|---|
-| `payee-match-core` | Matching engine | Available |
-| `payee-match-rules-uk` | UK honorifics, legal forms, nicknames and abbreviations | Available |
-| `payee-match-rules-eu` | EU rules: SEPA character conversion, legal forms, abbreviations, optional phonetic match (EPC matching recommendations) | Available |
+| `payee-match-core` | Matching engine, with the UK and EU rule packs (data files you can copy and extend) | Available |
 | `payee-match-testkit` | Synthetic data, accuracy metrics and gates | Available |
 | `payee-match-protocol` | UK account checks, modulus checking, Confirmation of Payee answers, EU Verification of Payee messages and EDS directory loader | Available |
 | `payee-match-bom` | Version alignment | Available |

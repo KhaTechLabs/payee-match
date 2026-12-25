@@ -18,8 +18,6 @@
   <dependencyManagement>
     <dependencies>
       <dependency><groupId>com.khatechlabs</groupId><artifactId>payee-match-core</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.khatechlabs</groupId><artifactId>payee-match-rules-uk</artifactId><version>${project.version}</version></dependency>
-      <dependency><groupId>com.khatechlabs</groupId><artifactId>payee-match-rules-eu</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.khatechlabs</groupId><artifactId>payee-match-protocol</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.khatechlabs</groupId><artifactId>payee-match-security</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>com.khatechlabs</groupId><artifactId>payee-match-requester</artifactId><version>${project.version}</version></dependency>

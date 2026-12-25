@@ -42,7 +42,7 @@ MatchResult result =
 can match, the full name of one joint holder matches, a surname given alone or a name without its
 second surname is a close match, and two
 business names that differ by a word (`unmatchedBusinessWords`) are at most a close match.
-Use it with the `eu` rule pack (`payee-match-rules-eu`):
+Use it with the `eu` rule pack:
 
 ```java
 PayeeMatcher matcher =
@@ -80,7 +80,7 @@ name has a legal form and otherwise keeps the better of the personal and busines
 ## Rule packs
 
 `RulePack.classpath("uk")` loads UK honorifics, legal forms, nicknames and abbreviations, and
-`RulePack.classpath("eu")` (from `payee-match-rules-eu`) the same for EU, EEA and other SEPA
+`RulePack.classpath("eu")` the same for EU, EEA and other SEPA
 countries. The `eu` pack extends `uk`, whose English-language data serves Ireland, Malta and
 Cyprus; it serves every country it lists except GB, which stays with `uk`. A country
 without a registered pack uses the generic pack (normalisation and scoring only). Register several
@@ -141,3 +141,32 @@ labelled data.
 
 Run the testkit on your own labelled data to see the effect of any setting before using it; see the
 [testkit README](../payee-match-testkit/README.md), including its `--sweep` option.
+
+### Combining packs
+
+A pack may extend more than one pack. List them in the order they should be read; a later pack adds
+to the earlier ones, and its removal files apply to what was read before it:
+
+```properties
+extends=uk,eu
+version=1
+```
+
+Or combine packs in code, without writing a pack file:
+
+```java
+RulePack pack = RulePack.classpath("uk", "eu", "acme");
+```
+
+A pack named twice, such as `uk` here (the `eu` pack extends it), is read once. The countries of the
+result are those of all the packs, unless your pack declares its own `countries`. The `eu` pack
+lists its own countries, which replace those of `uk`: `extends=eu` brings the UK data but does not
+serve `GB`. Use `extends=uk,eu` to serve both.
+
+### Copying the files
+
+The `uk` and `eu` packs are ordinary files in `payee-match-core`, in
+`src/main/resources/payeematch/rules/uk` and `.../eu`. To change many rules, copy a folder from
+GitHub (use the tag of the release you depend on) into your application under a new id, for example
+`payeematch/rules/acme-uk/`, edit it, and load that id. Remove the `extends` line if the copy is
+meant to stand alone.

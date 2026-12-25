@@ -1,6 +1,7 @@
 package com.khatechlabs.payeematch.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -162,5 +163,44 @@ class RulePackTest {
 
     assertThrows(IllegalArgumentException.class, () -> load("a"));
     assertThrows(IllegalArgumentException.class, () -> load("orphan"));
+  }
+
+  @Test
+  void extendsMayListSeveralPacksAndASharedParentIsReadOnce() throws IOException {
+    write("mix", "pack.properties", "extends=uk,eu", "version=1");
+
+    RulePack pack = load("mix");
+
+    // eu extends uk; uk is read once, before eu.
+    assertEquals("mix@1+eu@0.1.0+uk@0.1.0", pack.ruleSetVersion());
+    assertTrue(pack.countries().containsAll(Set.of("GB", "DE", "FR")));
+  }
+
+  @Test
+  void severalPacksCanBeNamedInOneCall() {
+    RulePack pack = RulePack.classpath("uk", "eu");
+
+    assertEquals("uk+eu", pack.id());
+    assertEquals("uk+eu@eu@0.1.0+uk@0.1.0", pack.ruleSetVersion());
+    assertTrue(pack.countries().containsAll(Set.of("GB", "DE")));
+  }
+
+  @Test
+  void aLaterPackRemovesFromAnEarlierOne() throws IOException {
+    write("trim", "pack.properties", "version=1");
+    write("trim", "nicknames.remove.csv", "robert,bert");
+    Thread thread = Thread.currentThread();
+    ClassLoader before = thread.getContextClassLoader();
+    URL[] urls = {root.toUri().toURL()};
+    try (URLClassLoader loader = new URLClassLoader(urls, RulePackTest.class.getClassLoader())) {
+      thread.setContextClassLoader(loader);
+      RulePack plain = RulePack.classpath("uk");
+      RulePack trimmed = RulePack.classpath("uk", "trim");
+
+      assertTrue(has(plain, "Bert Hill", "Robert Hill", ReasonCode.NICKNAME_MATCH));
+      assertFalse(has(trimmed, "Bert Hill", "Robert Hill", ReasonCode.NICKNAME_MATCH));
+    } finally {
+      thread.setContextClassLoader(before);
+    }
   }
 }
