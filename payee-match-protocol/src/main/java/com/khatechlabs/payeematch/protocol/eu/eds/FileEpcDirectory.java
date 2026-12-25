@@ -132,6 +132,7 @@ public final class FileEpcDirectory implements EpcDirectory, AutoCloseable {
                       "EDS directory reloaded: " + current.directory().size() + " BICs");
                 }
               } catch (RuntimeException e) {
+                // A bad file must not stop the reload loop; the last good directory stays.
                 LOG.log(
                     System.Logger.Level.WARNING,
                     "EDS file not reloaded, keeping the last good one: " + e.getMessage());

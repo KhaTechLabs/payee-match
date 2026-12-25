@@ -21,6 +21,7 @@ import java.util.Optional;
  *     IbanBicResolver} finds it
  * @param accountInformation additional information about the account, such as a sub-account
  *     (AT-C007)
+ *
  * @author Navjyot Joshi
  */
 public record EuPayeeCheck(

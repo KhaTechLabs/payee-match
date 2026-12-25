@@ -33,6 +33,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param attemptTimeout time allowed for one attempt
  * @param deadline time allowed for the whole check, retries included; at most the scheme's 5
  *     seconds
+ *
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("demo.eu")

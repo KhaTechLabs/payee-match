@@ -34,6 +34,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.function.RouterFunction;
 
+/**
+ * Tests the UK responder auto-configuration of the Spring Boot starter.
+ *
+ * @author Navjyot Joshi
+ */
 class AutoConfigurationTest {
 
   /** The beans every application supplies. */

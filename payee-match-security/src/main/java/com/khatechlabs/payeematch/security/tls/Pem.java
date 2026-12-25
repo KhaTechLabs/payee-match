@@ -17,7 +17,11 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
-/** Reads PEM certificates and unencrypted PKCS#8 private keys with the JDK alone. */
+/**
+ * Reads PEM certificates and unencrypted PKCS#8 private keys with the JDK alone.
+ *
+ * @author Navjyot Joshi
+ */
 final class Pem {
 
   private static final String KEY_BEGIN = "-----BEGIN PRIVATE KEY-----";

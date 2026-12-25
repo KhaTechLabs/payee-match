@@ -162,6 +162,7 @@ public final class EuResponderEngine {
     } catch (VopException e) {
       out = problem(trace, e.toProblemBody(), headers);
     } catch (RuntimeException e) {
+      // Top-level boundary: an unexpected failure becomes a 500 that leaks nothing.
       LOG.error("Payee verification failed unexpectedly: {}", e.getClass().getName());
       out =
           problem(
@@ -255,6 +256,7 @@ public final class EuResponderEngine {
       try {
         return checked(accounts.find(check.iban(), check.accountInformation()));
       } catch (RuntimeException e) {
+        // The account directory is your code; any failure is an internal error.
         LOG.error("Account lookup failed: {}", e.getClass().getName());
         return Optional.empty();
       }
@@ -295,7 +297,7 @@ public final class EuResponderEngine {
     byte[] body;
     try {
       body = MAPPER.writeValueAsBytes(problem);
-    } catch (RuntimeException e) {
+    } catch (JacksonException e) {
       LOG.error("Problem encoding failed: {}", e.getClass().getName());
       body = new byte[0];
     }
@@ -316,6 +318,7 @@ public final class EuResponderEngine {
       try {
         listener.onCheck(record);
       } catch (RuntimeException e) {
+        // A listener must never break a check.
         LOG.warn("Responder listener {} failed: {}", listener.getClass().getName(), e.toString());
       }
     }

@@ -39,6 +39,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
+/**
+ * Tests for the EU Verification of Payee client, EpcVopClient.
+ *
+ * @author Navjyot Joshi
+ */
 class EpcVopClientTest {
 
   private static final HttpClient HTTP =

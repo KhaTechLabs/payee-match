@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *     ({@code BEGIN PUBLIC KEY}); used to check signatures on requests and on answers
  * @param keyOwners the participant that owns each key id, so that a request signed with one
  *     participant's key is accepted only from that participant
+ *
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("demo.scheme")

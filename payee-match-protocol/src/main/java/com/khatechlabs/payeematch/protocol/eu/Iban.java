@@ -13,6 +13,7 @@ import java.util.Optional;
  * <p>The country decides which rule pack applies to the names held for the account.
  *
  * @param value the IBAN in electronic form, for example {@code DE89370400440532013000}
+ *
  * @author Navjyot Joshi
  */
 public record Iban(String value) implements AccountIdentifier {

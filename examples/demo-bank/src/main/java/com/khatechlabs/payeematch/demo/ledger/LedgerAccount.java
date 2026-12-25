@@ -14,6 +14,7 @@ import java.util.List;
  * @param status open, opted out of name checks, closed or switched away
  * @param tradingNames names a business trades under, if any
  * @param otherHolders further holders of a joint account
+ *
  * @author Navjyot Joshi
  */
 public record LedgerAccount(

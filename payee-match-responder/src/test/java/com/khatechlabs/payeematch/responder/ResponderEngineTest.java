@@ -34,6 +34,11 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Tests the UK responder engine: request checks, matching, signing and error answers.
+ *
+ * @author Navjyot Joshi
+ */
 class ResponderEngineTest {
 
   private static final JsonMapper JSON = new JsonMapper();

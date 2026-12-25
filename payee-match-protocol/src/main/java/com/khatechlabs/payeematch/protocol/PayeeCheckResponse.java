@@ -10,6 +10,7 @@ import java.util.Optional;
  *     Payee), or empty when the scheme sends none
  * @param accountName registered name to show the payer, present only when the scheme and the
  *     responder's disclosure policy allow it
+ *
  * @author Navjyot Joshi
  */
 public record PayeeCheckResponse(

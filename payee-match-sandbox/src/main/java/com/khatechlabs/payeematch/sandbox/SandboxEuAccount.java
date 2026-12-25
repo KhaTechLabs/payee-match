@@ -13,6 +13,7 @@ import java.util.List;
  * @param identifiers identification codes held for the payee, checked when a request sends a code
  *     instead of a name
  * @param note what the account is for, for example {@code closed}; may be empty
+ *
  * @author Navjyot Joshi
  */
 public record SandboxEuAccount(

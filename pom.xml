@@ -271,6 +271,7 @@
             <googleJavaFormat>
               <version>${google-java-format.version}</version>
               <style>GOOGLE</style>
+              <formatJavadoc>false</formatJavadoc>
             </googleJavaFormat>
             <removeUnusedImports/>
             <importOrder/>

@@ -11,6 +11,7 @@ import java.util.Optional;
  * @param delay how long to wait first; zero unless {@link Kind#DELAY}
  * @param status the HTTP status to answer with; 0 unless {@link Kind#STATUS}
  * @param retryAfter the {@code Retry-After} to send with the status, if any
+ *
  * @author Navjyot Joshi
  */
 public record Fault(Kind kind, Duration delay, int status, Optional<Duration> retryAfter) {

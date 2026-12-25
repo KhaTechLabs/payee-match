@@ -22,6 +22,7 @@ import java.util.Set;
  * @param authorityId the competent authority's identifier in the PSD2 statement, if present
  * @param qualified whether the certificate declares itself qualified (QcCompliance)
  * @param websiteAuthentication whether its qualified certificate type is website authentication
+ *
  * @author Navjyot Joshi
  */
 public record Psd2Certificate(

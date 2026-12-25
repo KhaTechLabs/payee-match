@@ -47,6 +47,7 @@ public interface PayeeVerificationClient {
       try {
         f = verifyAsync(request);
       } catch (RuntimeException e) {
+        // Report the failure through the future, as verifyAsync promises.
         f = CompletableFuture.failedFuture(e);
       }
       CompletableFuture<VerificationResult> unused = f.whenComplete((r, e) -> permits.release());

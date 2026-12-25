@@ -9,6 +9,7 @@ import com.khatechlabs.payeematch.core.AccountType;
  * @param account the payee's account
  * @param name name typed by the payer
  * @param accountType account type the payer chose; {@link AccountType#UNKNOWN} if not given
+ *
  * @author Navjyot Joshi
  */
 public record PayeeCheckRequest(AccountIdentifier account, String name, AccountType accountType) {

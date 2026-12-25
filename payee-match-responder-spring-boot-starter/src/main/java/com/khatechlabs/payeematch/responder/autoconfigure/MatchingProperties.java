@@ -31,6 +31,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     abbreviations (Intl for International) is a close match rather than a match, as the EPC
  *     recommendations list it; on in the EU preset, off otherwise
  * @param disclosure when the registered name is returned on a close match
+ *
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("payeematch.matching")

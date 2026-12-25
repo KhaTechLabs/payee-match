@@ -22,6 +22,7 @@ package com.khatechlabs.payeematch.core;
  *     word is not in plain letters
  * @param twoSpellings whether the word has a letter with two accepted spellings (ä, ö, ü, å, æ, ø,
  *     ß), so it may be compared letter by letter with {@link TextNormalizer#umlautEquivalent}
+ *
  * @author Navjyot Joshi
  */
 record Token(

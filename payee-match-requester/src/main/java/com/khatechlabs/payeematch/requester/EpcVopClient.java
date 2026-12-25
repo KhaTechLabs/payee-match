@@ -214,6 +214,8 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       found = bic.isEmpty() ? Optional.empty() : directory.participant(bic.get());
       found = found == null ? Optional.empty() : found;
     } catch (RuntimeException e) {
+      // The directory and the resolver are your code; any failure means the directory is
+      // unavailable.
       LOG.log(System.Logger.Level.WARNING, "EPC directory failed: " + e.getClass().getName());
       return fail(VerificationFailure.DIRECTORY_UNAVAILABLE, Optional.empty(), requestId, 0, start);
     }
@@ -519,6 +521,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       try {
         l.accept(result);
       } catch (RuntimeException e) {
+        // A listener must never break a check.
         LOG.log(System.Logger.Level.WARNING, "Listener failed: " + e.getClass().getName());
       }
     }

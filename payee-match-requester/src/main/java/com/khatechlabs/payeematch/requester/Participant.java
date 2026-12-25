@@ -10,6 +10,7 @@ import java.util.Locale;
  *     keep circuit breakers and access tokens apart
  * @param endpoint absolute {@code https} (or, for tests and internal gateways, {@code http}) URI to
  *     send checks to
+ *
  * @author Navjyot Joshi
  */
 public record Participant(String id, URI endpoint) {

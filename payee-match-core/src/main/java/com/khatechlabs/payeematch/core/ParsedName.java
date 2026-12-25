@@ -12,6 +12,7 @@ import java.util.List;
  * @param lookalikeWords lower-case words that were only recognised as a legal form, honorific or
  *     noise word after mapping lookalike characters (for example a Cyrillic letter inside
  *     "Limited")
+ *
  * @author Navjyot Joshi
  */
 record ParsedName(

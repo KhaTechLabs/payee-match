@@ -19,6 +19,7 @@ import java.util.UUID;
  * @param requester the requesting PSP (AT-D002)
  * @param accountInformation additional information about the account, such as a sub-account
  *     (AT-C007)
+ *
  * @author Navjyot Joshi
  */
 public record VopCheck(

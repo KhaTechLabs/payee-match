@@ -13,6 +13,7 @@ import java.util.Optional;
  * @param country ISO 3166 country of the authority, for example {@code DE}
  * @param authority the authority's identifier, for example {@code BAFIN}
  * @param authorisationNumber the PSP's authorisation number as the authority writes it
+ *
  * @author Navjyot Joshi
  */
 public record Psd2Identifier(String country, String authority, String authorisationNumber) {

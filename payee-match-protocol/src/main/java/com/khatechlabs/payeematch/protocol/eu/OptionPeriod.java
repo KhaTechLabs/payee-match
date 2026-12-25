@@ -9,6 +9,7 @@ import java.util.Optional;
  *
  * @param readiness the first day of the option
  * @param leaving the last day of the option, if it is to be removed
+ *
  * @author Navjyot Joshi
  */
 public record OptionPeriod(LocalDate readiness, Optional<LocalDate> leaving) {

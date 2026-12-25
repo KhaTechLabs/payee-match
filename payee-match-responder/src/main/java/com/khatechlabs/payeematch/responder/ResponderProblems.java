@@ -3,7 +3,11 @@ package com.khatechlabs.payeematch.responder;
 import com.khatechlabs.payeematch.protocol.Problem;
 import com.khatechlabs.payeematch.protocol.SchemeException;
 
-/** The problems the responder itself reports. Details never contain names or message bodies. */
+/**
+ * The problems the responder itself reports. Details never contain names or message bodies.
+ *
+ * @author Navjyot Joshi
+ */
 final class ResponderProblems {
 
   private ResponderProblems() {}

@@ -86,6 +86,7 @@ public final class MockPayeeVerificationClient implements PayeeVerificationClien
     try {
       return CompletableFuture.completedFuture(verify(request));
     } catch (RuntimeException e) {
+      // Report the failure through the future, as verifyAsync promises.
       return CompletableFuture.failedFuture(e);
     }
   }

@@ -10,6 +10,7 @@ package com.khatechlabs.payeematch.core;
  * @param maxTokens maximum words in any single name
  * @param maxListSize maximum entries in each of the trading-name and joint-holder lists, and
  *     maximum joint holders parsed out of a single name
+ *
  * @author Navjyot Joshi
  */
 public record MatchLimits(int maxNameLength, int maxTokens, int maxListSize) {

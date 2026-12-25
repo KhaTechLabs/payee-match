@@ -3,7 +3,11 @@ package com.khatechlabs.payeematch.security.jws;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
-/** Shared helpers for detached, unencoded-payload JWS. */
+/**
+ * Shared helpers for detached, unencoded-payload JWS.
+ *
+ * @author Navjyot Joshi
+ */
 final class DetachedJws {
 
   /** Header names the signer sets itself. */

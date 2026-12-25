@@ -23,6 +23,7 @@ import org.springframework.util.unit.DataSize;
  * @param proxy settings for {@code proxy} mode
  * @param signing message signatures
  * @param audit audit records
+ *
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("payeematch.responder")

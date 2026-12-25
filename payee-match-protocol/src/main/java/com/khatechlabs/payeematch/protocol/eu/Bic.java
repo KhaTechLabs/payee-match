@@ -9,6 +9,7 @@ import java.util.Optional;
  * branch. An eight-character BIC is the same as the eleven-character one ending in {@code XXX}.
  *
  * @param value the BIC as given, upper case, 8 or 11 characters
+ *
  * @author Navjyot Joshi
  */
 public record Bic(String value) {
