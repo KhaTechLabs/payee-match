@@ -31,12 +31,6 @@ public record VopEndpoint(
   /** The only API version there is so far. */
   public static final int CURRENT_VERSION = 1;
 
-  /** A live, primary address of the current version, valid at all times. */
-  public static VopEndpoint live(URI uri) {
-    return new VopEndpoint(
-        uri, EdsEnvironment.LIVE, CURRENT_VERSION, 1, Instant.MIN, Optional.empty());
-  }
-
   /** An address that serves every BIC of its participant. */
   public VopEndpoint(
       URI uri,
@@ -58,6 +52,12 @@ public record VopEndpoint(
     }
     validUntil = validUntil == null ? Optional.empty() : validUntil;
     accountHoldingBics = accountHoldingBics == null ? Set.of() : Set.copyOf(accountHoldingBics);
+  }
+
+  /** A live, primary address of the current version, valid at all times. */
+  public static VopEndpoint live(URI uri) {
+    return new VopEndpoint(
+        uri, EdsEnvironment.LIVE, CURRENT_VERSION, 1, Instant.MIN, Optional.empty());
   }
 
   /** Whether the record is valid at {@code now}. */

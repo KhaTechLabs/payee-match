@@ -519,11 +519,12 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
     private final HttpClient http;
     private final ParticipantDirectory directory;
     private final ClientWireCodec codec;
+    private final Map<String, String> headers = new LinkedHashMap<>();
+    private final List<RequesterListener> listeners = new ArrayList<>();
     private MessageSigning signing;
     private String signatureHeader = "x-jws-signature";
     private AuthorizationProvider authorization = AuthorizationProvider.none();
     private String interactionIdHeader = "x-fapi-interaction-id";
-    private final Map<String, String> headers = new LinkedHashMap<>();
     private Duration attemptTimeout = Duration.ofSeconds(3);
     private Duration deadline = Duration.ofSeconds(5);
     private int maxAttempts = 2;
@@ -532,7 +533,6 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
     private int breakerThreshold = 5;
     private Duration breakerOpenFor = Duration.ofSeconds(30);
     private VerifiedPairCache cache;
-    private final List<RequesterListener> listeners = new ArrayList<>();
     private ExecutorService executor;
     private int asyncThreads = 16;
     private int asyncQueue = 1_000;

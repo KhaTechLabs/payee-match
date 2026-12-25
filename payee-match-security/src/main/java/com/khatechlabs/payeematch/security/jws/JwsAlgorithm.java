@@ -14,10 +14,6 @@ public enum JwsAlgorithm {
   /** ECDSA on P-256 with SHA-256. */
   ES256;
 
-  JWSAlgorithm nimbus() {
-    return this == ES256 ? JWSAlgorithm.ES256 : JWSAlgorithm.PS256;
-  }
-
   static JwsAlgorithm of(JWSAlgorithm alg) {
     for (JwsAlgorithm a : values()) {
       if (a.nimbus().equals(alg)) {
@@ -25,5 +21,9 @@ public enum JwsAlgorithm {
       }
     }
     return null;
+  }
+
+  JWSAlgorithm nimbus() {
+    return this == ES256 ? JWSAlgorithm.ES256 : JWSAlgorithm.PS256;
   }
 }

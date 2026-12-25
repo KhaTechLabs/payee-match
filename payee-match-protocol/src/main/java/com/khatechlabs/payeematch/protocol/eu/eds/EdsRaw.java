@@ -33,17 +33,17 @@ final class EdsRaw {
 
   /** One participant with its VOP scheme entry. */
   static final class Participant {
-    String bic;
-    String name;
-    String countryCode;
     final List<String> nans = new ArrayList<>();
     final List<String> operationalContacts = new ArrayList<>();
     final List<String> schemeCodes = new ArrayList<>();
     final List<String> roles = new ArrayList<>();
     final List<Option> options = new ArrayList<>();
+    final List<Uri> uris = new ArrayList<>();
+    String bic;
+    String name;
+    String countryCode;
     String readinessDate;
     String leavingDate;
-    final List<Uri> uris = new ArrayList<>();
   }
 
   /** The whole file. */

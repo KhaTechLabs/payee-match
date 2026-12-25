@@ -22,6 +22,11 @@ public final class AccuracyReport {
 
     static final Stats EMPTY = new Stats(0, 0, 0, 0, 0);
 
+    /** Fraction of the group, 0 when empty. */
+    public double rate(int count) {
+      return total == 0 ? 0.0 : (double) count / total;
+    }
+
     Stats add(MatchOutcome outcome, boolean failed) {
       return new Stats(
           total + 1,
@@ -29,11 +34,6 @@ public final class AccuracyReport {
           close + (outcome == MatchOutcome.CLOSE_MATCH ? 1 : 0),
           noMatch + (outcome == MatchOutcome.NO_MATCH ? 1 : 0),
           failures + (failed ? 1 : 0));
-    }
-
-    /** Fraction of the group, 0 when empty. */
-    public double rate(int count) {
-      return total == 0 ? 0.0 : (double) count / total;
     }
   }
 
@@ -99,14 +99,6 @@ public final class AccuracyReport {
     return failures;
   }
 
-  private Stats exp(Expectation e) {
-    return byExpectation.getOrDefault(e, Stats.EMPTY);
-  }
-
-  private int sameTotal() {
-    return exp(Expectation.MATCH_REQUIRED).total() + exp(Expectation.MATCH_OR_CLOSE).total();
-  }
-
   /** False acceptance: share of different-entity and spoof pairs the engine called MATCH. */
   public double far() {
     int total = exp(Expectation.NEVER_MATCH).total() + exp(Expectation.NO_MATCH_REQUIRED).total();
@@ -157,10 +149,6 @@ public final class AccuracyReport {
     return gap;
   }
 
-  private static double originFrr(Stats s) {
-    return s.rate(s.noMatch());
-  }
-
   /** Metrics to store as a regression baseline. */
   public Properties toBaseline() {
     Properties p = new Properties();
@@ -172,14 +160,6 @@ public final class AccuracyReport {
       p.setProperty("bad." + e.getKey(), fmt(e.getValue().rate(e.getValue().failures())));
     }
     return p;
-  }
-
-  private static String fmt(double v) {
-    return String.format(Locale.ROOT, "%.6f", v);
-  }
-
-  private static String pct(double v) {
-    return String.format(Locale.ROOT, "%.2f%%", v * 100.0);
   }
 
   /**
@@ -245,6 +225,34 @@ public final class AccuracyReport {
     return sb.toString();
   }
 
+  static Map<String, Stats> sorted(Map<String, Stats> in) {
+    return new TreeMap<>(in);
+  }
+
+  static List<Failure> copy(List<Failure> in) {
+    return new ArrayList<>(in);
+  }
+
+  private Stats exp(Expectation e) {
+    return byExpectation.getOrDefault(e, Stats.EMPTY);
+  }
+
+  private int sameTotal() {
+    return exp(Expectation.MATCH_REQUIRED).total() + exp(Expectation.MATCH_OR_CLOSE).total();
+  }
+
+  private static double originFrr(Stats s) {
+    return s.rate(s.noMatch());
+  }
+
+  private static String fmt(double v) {
+    return String.format(Locale.ROOT, "%.6f", v);
+  }
+
+  private static String pct(double v) {
+    return String.format(Locale.ROOT, "%.2f%%", v * 100.0);
+  }
+
   private static String cell(String s) {
     return s.replace("|", "\\|");
   }
@@ -255,13 +263,5 @@ public final class AccuracyReport {
     sb.append(" | ").append(pct(s.rate(s.close())));
     sb.append(" | ").append(pct(s.rate(s.noMatch())));
     sb.append(" | ").append(pct(s.rate(s.failures()))).append(" |\n");
-  }
-
-  static Map<String, Stats> sorted(Map<String, Stats> in) {
-    return new TreeMap<>(in);
-  }
-
-  static List<Failure> copy(List<Failure> in) {
-    return new ArrayList<>(in);
   }
 }

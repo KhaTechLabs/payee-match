@@ -168,6 +168,38 @@ public final class CompanyNameDataset implements PairDataset {
     return uncertainSkipped;
   }
 
+  // ---- Variations ----
+
+  static String titleCase(String s) {
+    StringBuilder sb = new StringBuilder(s.length());
+    boolean start = true;
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (Character.isLetter(c)) {
+        sb.append(start ? Character.toUpperCase(c) : Character.toLowerCase(c));
+        start = false;
+      } else {
+        sb.append(c);
+        start = c == ' ' || c == '-' || c == '(' || c == '/' || c == '&';
+      }
+    }
+    return sb.toString();
+  }
+
+  // ---- Comparing names ----
+
+  /** The name as the register's "same as" rule roughly compares it. */
+  static String sameAs(String name) {
+    String t = name.toUpperCase(Locale.ROOT).replace("&", " AND ").replaceAll("[^A-Z0-9 ]", " ");
+    StringBuilder sb = new StringBuilder();
+    for (String w : t.split(" ", -1)) {
+      if (!w.isEmpty() && !SAME_AS_IGNORED.contains(w)) {
+        sb.append(w);
+      }
+    }
+    return sb.toString();
+  }
+
   // ---------------------------------------------------------------------------------------------
 
   private List<LabeledPair> generate(List<String> names, long seed) {
@@ -297,24 +329,6 @@ public final class CompanyNameDataset implements PairDataset {
         SOURCE);
   }
 
-  // ---- Variations ----
-
-  static String titleCase(String s) {
-    StringBuilder sb = new StringBuilder(s.length());
-    boolean start = true;
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if (Character.isLetter(c)) {
-        sb.append(start ? Character.toUpperCase(c) : Character.toLowerCase(c));
-        start = false;
-      } else {
-        sb.append(c);
-        start = c == ' ' || c == '-' || c == '(' || c == '/' || c == '&';
-      }
-    }
-    return sb.toString();
-  }
-
   private static String swapLegalForm(String upper) {
     for (String[] f : LEGAL_FORMS) {
       if (upper.endsWith(" " + f[0])) {
@@ -379,20 +393,6 @@ public final class CompanyNameDataset implements PairDataset {
     }
     words[best] = typo;
     return String.join(" ", words);
-  }
-
-  // ---- Comparing names ----
-
-  /** The name as the register's "same as" rule roughly compares it. */
-  static String sameAs(String name) {
-    String t = name.toUpperCase(Locale.ROOT).replace("&", " AND ").replaceAll("[^A-Z0-9 ]", " ");
-    StringBuilder sb = new StringBuilder();
-    for (String w : t.split(" ", -1)) {
-      if (!w.isEmpty() && !SAME_AS_IGNORED.contains(w)) {
-        sb.append(w);
-      }
-    }
-    return sb.toString();
   }
 
   private static List<String> distinctiveWords(String name) {

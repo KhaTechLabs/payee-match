@@ -19,8 +19,6 @@ import java.util.Locale;
  */
 public final class SandboxEuScenarios {
 
-  private SandboxEuScenarios() {}
-
   /** BIC of the sandbox PSP, which answers the requests. */
   public static final Bic BIC = Bic.parse("SBOXDEF0XXX");
 
@@ -91,6 +89,8 @@ public final class SandboxEuScenarios {
 
   /** Personal account of "Anna Becker" that answers normally after one second. */
   public static final Iban FAULT_SLOW = account("0000009008");
+
+  private SandboxEuScenarios() {}
 
   /** An IBAN of the sandbox PSP with this 10-digit account number. */
   static Iban account(String accountNumber) {

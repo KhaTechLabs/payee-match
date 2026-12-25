@@ -66,16 +66,6 @@ public final class OutcomeSnapshot {
     this.entries = List.copyOf(entries);
   }
 
-  /** The rule set version the answers were recorded with. */
-  public String ruleSetVersion() {
-    return ruleSetVersion;
-  }
-
-  /** The recorded pairs, in file order. */
-  public List<Entry> entries() {
-    return entries;
-  }
-
   /** Records {@code matcher}'s answers to {@code pairs}. */
   public static OutcomeSnapshot record(PayeeMatcher matcher, List<LabeledPair> pairs) {
     List<Entry> out = new ArrayList<>(pairs.size());
@@ -103,6 +93,47 @@ public final class OutcomeSnapshot {
               u.equals(a) ? SAME : u));
     }
     return new OutcomeSnapshot(version == null ? "" : version, out);
+  }
+
+  /** Reads a snapshot written by {@link #write}. */
+  public static OutcomeSnapshot read(Reader reader) throws IOException {
+    BufferedReader in = new BufferedReader(reader);
+    String version = "";
+    List<Entry> out = new ArrayList<>();
+    int number = 0;
+    for (String l = in.readLine(); l != null; l = in.readLine()) {
+      number++;
+      if (l.startsWith(RULE_SET)) {
+        version = l.substring(RULE_SET.length());
+        continue;
+      }
+      if (l.isEmpty() || l.startsWith("#")) {
+        continue;
+      }
+      String[] f = l.split("\t", -1);
+      if (f.length != 7) {
+        throw new IOException("line " + number + ": expected 7 tab-separated fields");
+      }
+      out.add(new Entry(f[0], AccountType.valueOf(f[1]), f[2], f[3], f[4], f[5], f[6]));
+    }
+    return new OutcomeSnapshot(version, out);
+  }
+
+  /** Reads a snapshot file written by {@link #write}. */
+  public static OutcomeSnapshot read(Path file) throws IOException {
+    try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+      return read(r);
+    }
+  }
+
+  /** The rule set version the answers were recorded with. */
+  public String ruleSetVersion() {
+    return ruleSetVersion;
+  }
+
+  /** The recorded pairs, in file order. */
+  public List<Entry> entries() {
+    return entries;
   }
 
   /**
@@ -158,37 +189,6 @@ public final class OutcomeSnapshot {
                     e.unknownAnswer())
                 + "\n");
       }
-    }
-  }
-
-  /** Reads a snapshot written by {@link #write}. */
-  public static OutcomeSnapshot read(Reader reader) throws IOException {
-    BufferedReader in = new BufferedReader(reader);
-    String version = "";
-    List<Entry> out = new ArrayList<>();
-    int number = 0;
-    for (String l = in.readLine(); l != null; l = in.readLine()) {
-      number++;
-      if (l.startsWith(RULE_SET)) {
-        version = l.substring(RULE_SET.length());
-        continue;
-      }
-      if (l.isEmpty() || l.startsWith("#")) {
-        continue;
-      }
-      String[] f = l.split("\t", -1);
-      if (f.length != 7) {
-        throw new IOException("line " + number + ": expected 7 tab-separated fields");
-      }
-      out.add(new Entry(f[0], AccountType.valueOf(f[1]), f[2], f[3], f[4], f[5], f[6]));
-    }
-    return new OutcomeSnapshot(version, out);
-  }
-
-  /** Reads a snapshot file written by {@link #write}. */
-  public static OutcomeSnapshot read(Path file) throws IOException {
-    try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-      return read(r);
     }
   }
 

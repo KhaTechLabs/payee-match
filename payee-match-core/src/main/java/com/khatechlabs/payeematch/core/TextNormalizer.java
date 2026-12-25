@@ -12,6 +12,20 @@ import java.util.Locale;
  */
 final class TextNormalizer {
 
+  private static final char FEMININE_ORDINAL = 'ª';
+
+  private static final String[] SPELL_AE = {"ae", "a"};
+  private static final String[] SPELL_OE = {"oe", "o"};
+  private static final String[] SPELL_UE = {"ue", "u"};
+  private static final String[] SPELL_AA = {"aa", "a"};
+  private static final String[] SPELL_SS = {"ss"};
+
+  /** Base letter of each character up to U+017F whose fold is one letter; 0 where it is not. */
+  private static final char[] BASE = baseLetters();
+
+  /** Stands for a capital I in a skeleton pattern: either the letter i or an imitation of l. */
+  static final char CAPITAL_I = '*';
+
   private TextNormalizer() {}
 
   static String nfkc(String s) {
@@ -19,33 +33,6 @@ final class TextNormalizer {
       return s;
     }
     return Normalizer.normalize(abbreviationMarks(s), Normalizer.Form.NFKC);
-  }
-
-  private static final char FEMININE_ORDINAL = 'ª';
-
-  /**
-   * Treats the feminine ordinal sign after a letter as the full stop of an abbreviation, as in the
-   * Spanish and Portuguese Mª and M.ª for María: Mª becomes M. and M.ª becomes M., so the word
-   * reads as an initial. Left alone after a digit (1ª), where Unicode compatibility makes it the
-   * letter a.
-   */
-  private static String abbreviationMarks(String s) {
-    if (s.indexOf(FEMININE_ORDINAL) < 0) {
-      return s;
-    }
-    StringBuilder sb = new StringBuilder(s.length());
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      char before = i > 0 ? s.charAt(i - 1) : ' ';
-      if (c != FEMININE_ORDINAL) {
-        sb.append(c);
-      } else if (Character.isLetter(before) && before != FEMININE_ORDINAL) {
-        sb.append('.');
-      } else if (before != '.') {
-        sb.append(c);
-      }
-    }
-    return sb.toString();
   }
 
   static String lower(String s) {
@@ -158,6 +145,308 @@ final class TextNormalizer {
       return null;
     }
     return script == Character.UnicodeScript.GREEK ? greek(lowerWord) : cyrillic(lowerWord);
+  }
+
+  /**
+   * Whether two lower-case words are the same once each umlaut and similar letter may be read as
+   * either of its accepted spellings, letter by letter: ä as a or ae, ö and ø as o or oe, ü as u or
+   * ue, å as a or aa, æ as a or ae, ß as ss. This accepts mixed spellings that one fixed
+   * alternative form cannot, such as Froevaenget for Frøvænget. Other letters are compared folded.
+   */
+  static boolean umlautEquivalent(String a, String b) {
+    if (isAscii(a) && isAscii(b)) {
+      return false;
+    }
+    int specials = 0;
+    for (int i = 0; i < a.length(); i++) {
+      specials += spellings(a.charAt(i)) != null ? 1 : 0;
+    }
+    for (int i = 0; i < b.length(); i++) {
+      specials += spellings(b.charAt(i)) != null ? 1 : 0;
+    }
+    if (specials == 0 || Math.abs(a.length() - b.length()) > specials) {
+      return false;
+    }
+    // The spellings only add or drop vowels (and write ß as ss), so equivalent words have the same
+    // consonants. Checking that first is cheap and settles almost every pair.
+    if (!sameConsonants(a, b)) {
+      return false;
+    }
+    return equivalentFrom(a, b);
+  }
+
+  /** Whether the word has a letter with two accepted spellings; see {@link #umlautEquivalent}. */
+  static boolean hasTwoSpellings(String lower) {
+    for (int i = 0; i < lower.length(); i++) {
+      if (spellings(lower.charAt(i)) != null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Whether the folded word {@code typed} is {@code folded} with some of its a, o and u written out
+   * as ae, aa, oe or ue: {@code beschraenkter} for the legal-form word {@code beschrankter}, folded
+   * from beschränkter. Rule-pack words are stored folded, so an umlaut written out in a typed word
+   * can only be recognised this way.
+   */
+  static boolean writtenOut(String typed, String folded) {
+    if (typed.length() <= folded.length() || typed.length() > folded.length() * 2) {
+      return false;
+    }
+    return writtenOutFrom(typed, folded);
+  }
+
+  /**
+   * Whether a word mixes Latin letters with Greek or Cyrillic ones. No real word does: it is a
+   * lookalike letter planted in a word, such as a Cyrillic а in a Latin name.
+   */
+  static boolean isMixedScript(String word) {
+    if (!hasGreekOrCyrillic(word)) {
+      return false; // the usual case, decided without looking up scripts
+    }
+    boolean latin = false;
+    boolean other = false;
+    int i = 0;
+    while (i < word.length()) {
+      int cp = word.codePointAt(i);
+      i += Character.charCount(cp);
+      if (!Character.isLetter(cp)) {
+        continue;
+      }
+      Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+      latin |= script == Character.UnicodeScript.LATIN;
+      other |=
+          script == Character.UnicodeScript.GREEK || script == Character.UnicodeScript.CYRILLIC;
+    }
+    return latin && other;
+  }
+
+  /** Number of words {@link #pieces} would return, without building them. */
+  static int countWords(String text) {
+    int count = 0;
+    boolean inWord = false;
+    int i = 0;
+    while (i < text.length()) {
+      int cp = text.codePointAt(i);
+      i += Character.charCount(cp);
+      if (Character.isLetterOrDigit(cp)) {
+        if (!inWord) {
+          count++;
+          inWord = true;
+        }
+      } else if (!isApostrophe(cp)) {
+        inWord = false;
+        if (cp == '&') {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  /**
+   * The word as the EPC217-08 SEPA conversion table writes it, in lower case, letters and digits
+   * only: ß as s, Æ as a. The table is read for the letter as typed, because it lists a capital and
+   * its small letter separately (and not always alike). A letter the table does not list is folded
+   * as usual. A word with a letter that is not Latin is returned as it is, so that a lookalike
+   * letter never makes it equal to a Latin word.
+   */
+  static String tableForm(String raw) {
+    if (isAscii(raw)) {
+      return lower(raw);
+    }
+    StringBuilder sb = new StringBuilder(raw.length());
+    for (int i = 0; i < raw.length(); ) {
+      int cp = raw.codePointAt(i);
+      i += Character.charCount(cp);
+      Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+      if (script != Character.UnicodeScript.LATIN && script != Character.UnicodeScript.COMMON) {
+        // The table turns Cyrillic and Greek lookalikes into Latin letters; a word with one is not
+        // the same as the Latin word it imitates.
+        return lower(raw);
+      }
+      String out = SepaConversionTable.replacement(cp);
+      if (out == null) {
+        out = fold(lower(new String(Character.toChars(cp))));
+      }
+      for (int k = 0; k < out.length(); k++) {
+        char ch = out.charAt(k);
+        if (Character.isLetterOrDigit(ch)) {
+          sb.append(Character.toLowerCase(ch));
+        }
+      }
+    }
+    return sb.toString();
+  }
+
+  /**
+   * Splits into word tokens, keeping original case. Letters and digits are kept, apostrophes are
+   * dropped without splitting ("Joe's" becomes "Joes"), an ampersand becomes the word "and" and
+   * every other character separates tokens.
+   */
+  static List<String> tokenize(String text) {
+    List<String> out = new ArrayList<>();
+    for (Piece piece : pieces(text)) {
+      out.add(piece.text());
+    }
+    return out;
+  }
+
+  /** Like {@link #tokenize} but remembers hyphen joins: "Smith-Jones" gives two joined pieces. */
+  static List<Piece> pieces(String text) {
+    List<Piece> out = new ArrayList<>();
+    StringBuilder cur = new StringBuilder();
+    boolean curJoined = false;
+    boolean pendingJoin = false;
+    int i = 0;
+    while (i < text.length()) {
+      int cp = text.codePointAt(i);
+      i += Character.charCount(cp);
+      if (Character.isLetterOrDigit(cp)) {
+        if (cur.length() == 0) {
+          curJoined = pendingJoin;
+          pendingJoin = false;
+        }
+        cur.appendCodePoint(cp);
+      } else if (!isApostrophe(cp)) {
+        boolean endedWord = cur.length() > 0;
+        if (endedWord) {
+          out.add(new Piece(cur.toString(), curJoined));
+          cur.setLength(0);
+        }
+        if (isHyphen(cp)) {
+          pendingJoin = endedWord || pendingJoin;
+        } else {
+          pendingJoin = false;
+          if (cp == '&') {
+            out.add(new Piece("and", false));
+          }
+        }
+      }
+    }
+    if (cur.length() > 0) {
+      out.add(new Piece(cur.toString(), curJoined));
+    }
+    return out;
+  }
+
+  /**
+   * Folded lower-case tokens of a text, transliterated when Greek or Cyrillic; used to normalise
+   * rule-pack entries.
+   */
+  static List<String> normalizedTokens(String text) {
+    List<String> result = new ArrayList<>();
+    for (String raw : tokenize(nfkc(text))) {
+      result.add(normalize(lower(raw)));
+    }
+    return result;
+  }
+
+  /**
+   * Visual skeleton of a raw (case-preserved) token, used to detect lookalike spoofing. Capital I,
+   * digit one and Cyrillic or Greek lookalikes map to the Latin letter they imitate.
+   */
+  static String skeleton(String rawToken) {
+    return skeleton(rawToken, lower(rawToken), false);
+  }
+
+  /**
+   * Whether two skeleton patterns look the same: equal length, and equal at every position, where
+   * {@link #CAPITAL_I} on either side also matches i, l or another capital I.
+   */
+  static boolean looksAlike(String a, String b) {
+    if (a.length() != b.length()) {
+      return false;
+    }
+    for (int k = 0; k < a.length(); k++) {
+      char x = a.charAt(k);
+      char y = b.charAt(k);
+      if (x != y && !(x == CAPITAL_I && isIOrL(y)) && !(y == CAPITAL_I && isIOrL(x))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * As {@link #skeleton(String)} when the caller already holds the lower-cased token, which is the
+   * skeleton itself for plain ASCII words without confusable characters.
+   *
+   * <p>A capital I is ambiguous: in {@code BarcIays} it imitates l, but in a name held in capitals
+   * such as {@code BRICKLEY} or {@code INSTALLS} it is just the letter i, and one word can hold
+   * both ({@code ImperiaI}). With {@code capitalIAsWildcard} a capital I becomes {@link
+   * #CAPITAL_I}, which {@link #looksAlike} matches with either i or l at that position.
+   *
+   * @param capitalIAsWildcard write a capital I as {@link #CAPITAL_I} instead of as l
+   */
+  static String skeleton(String rawToken, String lowerToken, boolean capitalIAsWildcard) {
+    if (isAscii(rawToken)) {
+      if (!hasAsciiConfusable(rawToken)) {
+        return lowerToken;
+      }
+      char[] out = rawToken.toCharArray();
+      for (int k = 0; k < out.length; k++) {
+        char ch = out[k];
+        if (ch == 'I' && capitalIAsWildcard) {
+          out[k] = CAPITAL_I;
+        } else if (ch == 'I' || ch == '1' || ch == '|') {
+          out[k] = 'l';
+        } else if (ch == '0') {
+          out[k] = 'o';
+        } else if (ch >= 'A' && ch <= 'Z') {
+          out[k] = (char) (ch + 32);
+        }
+      }
+      return new String(out);
+    }
+    StringBuilder sb = new StringBuilder(rawToken.length());
+    int i = 0;
+    while (i < rawToken.length()) {
+      int cp = rawToken.codePointAt(i);
+      i += Character.charCount(cp);
+      if (cp == 'I' && capitalIAsWildcard) {
+        sb.append(CAPITAL_I);
+        continue;
+      }
+      if (cp == 'I' || cp == '1' || cp == '|') {
+        sb.append('l');
+        continue;
+      }
+      if (cp == '0') {
+        sb.append('o');
+        continue;
+      }
+      int lc = Character.toLowerCase(cp);
+      sb.append(lookalike(lc));
+    }
+    return fold(lower(sb.toString()));
+  }
+
+  /**
+   * Treats the feminine ordinal sign after a letter as the full stop of an abbreviation, as in the
+   * Spanish and Portuguese Mª and M.ª for María: Mª becomes M. and M.ª becomes M., so the word
+   * reads as an initial. Left alone after a digit (1ª), where Unicode compatibility makes it the
+   * letter a.
+   */
+  private static String abbreviationMarks(String s) {
+    if (s.indexOf(FEMININE_ORDINAL) < 0) {
+      return s;
+    }
+    StringBuilder sb = new StringBuilder(s.length());
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      char before = i > 0 ? s.charAt(i - 1) : ' ';
+      if (c != FEMININE_ORDINAL) {
+        sb.append(c);
+      } else if (Character.isLetter(before) && before != FEMININE_ORDINAL) {
+        sb.append('.');
+      } else if (before != '.') {
+        sb.append(c);
+      }
+    }
+    return sb.toString();
   }
 
   private static String cyrillic(String word) {
@@ -295,53 +584,6 @@ final class TextNormalizer {
     };
   }
 
-  /**
-   * Whether two lower-case words are the same once each umlaut and similar letter may be read as
-   * either of its accepted spellings, letter by letter: ä as a or ae, ö and ø as o or oe, ü as u or
-   * ue, å as a or aa, æ as a or ae, ß as ss. This accepts mixed spellings that one fixed
-   * alternative form cannot, such as Froevaenget for Frøvænget. Other letters are compared folded.
-   */
-  static boolean umlautEquivalent(String a, String b) {
-    if (isAscii(a) && isAscii(b)) {
-      return false;
-    }
-    int specials = 0;
-    for (int i = 0; i < a.length(); i++) {
-      specials += spellings(a.charAt(i)) != null ? 1 : 0;
-    }
-    for (int i = 0; i < b.length(); i++) {
-      specials += spellings(b.charAt(i)) != null ? 1 : 0;
-    }
-    if (specials == 0 || Math.abs(a.length() - b.length()) > specials) {
-      return false;
-    }
-    // The spellings only add or drop vowels (and write ß as ss), so equivalent words have the same
-    // consonants. Checking that first is cheap and settles almost every pair.
-    if (!sameConsonants(a, b)) {
-      return false;
-    }
-    return equivalentFrom(a, b);
-  }
-
-  /** Whether the word has a letter with two accepted spellings; see {@link #umlautEquivalent}. */
-  static boolean hasTwoSpellings(String lower) {
-    for (int i = 0; i < lower.length(); i++) {
-      if (spellings(lower.charAt(i)) != null) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private static final String[] SPELL_AE = {"ae", "a"};
-  private static final String[] SPELL_OE = {"oe", "o"};
-  private static final String[] SPELL_UE = {"ue", "u"};
-  private static final String[] SPELL_AA = {"aa", "a"};
-  private static final String[] SPELL_SS = {"ss"};
-
-  /** Base letter of each character up to U+017F whose fold is one letter; 0 where it is not. */
-  private static final char[] BASE = baseLetters();
-
   private static char[] baseLetters() {
     char[] out = new char[0x180];
     for (char c = 0x80; c < 0x180; c++) {
@@ -405,6 +647,9 @@ final class TextNormalizer {
     return 0;
   }
 
+  /** A word and whether a hyphen directly joined it to the previous word. */
+  record Piece(String text, boolean joinedToPrevious) {}
+
   /**
    * Table of which prefixes of {@code a} and {@code b} can be read as the same, filled forwards, so
    * the work is bounded by the product of the lengths. Trying the spellings by backtracking instead
@@ -454,19 +699,6 @@ final class TextNormalizer {
     return reach[n * w + m];
   }
 
-  /**
-   * Whether the folded word {@code typed} is {@code folded} with some of its a, o and u written out
-   * as ae, aa, oe or ue: {@code beschraenkter} for the legal-form word {@code beschrankter}, folded
-   * from beschränkter. Rule-pack words are stored folded, so an umlaut written out in a typed word
-   * can only be recognised this way.
-   */
-  static boolean writtenOut(String typed, String folded) {
-    if (typed.length() <= folded.length() || typed.length() > folded.length() * 2) {
-      return false;
-    }
-    return writtenOutFrom(typed, folded);
-  }
-
   /** As {@link #equivalentFrom}: a table filled forwards, bounded by the product of the lengths. */
   private static boolean writtenOutFrom(String typed, String folded) {
     int n = typed.length();
@@ -502,31 +734,6 @@ final class TextNormalizer {
   }
 
   /**
-   * Whether a word mixes Latin letters with Greek or Cyrillic ones. No real word does: it is a
-   * lookalike letter planted in a word, such as a Cyrillic а in a Latin name.
-   */
-  static boolean isMixedScript(String word) {
-    if (!hasGreekOrCyrillic(word)) {
-      return false; // the usual case, decided without looking up scripts
-    }
-    boolean latin = false;
-    boolean other = false;
-    int i = 0;
-    while (i < word.length()) {
-      int cp = word.codePointAt(i);
-      i += Character.charCount(cp);
-      if (!Character.isLetter(cp)) {
-        continue;
-      }
-      Character.UnicodeScript script = Character.UnicodeScript.of(cp);
-      latin |= script == Character.UnicodeScript.LATIN;
-      other |=
-          script == Character.UnicodeScript.GREEK || script == Character.UnicodeScript.CYRILLIC;
-    }
-    return latin && other;
-  }
-
-  /**
    * Whether the text has a character in a Greek or Cyrillic block: U+0370 to U+052F, U+1C80 to
    * U+1C8F, U+1D26 to U+1D2B, U+1F00 to U+1FFF, U+2DE0 to U+2DFF, U+A640 to U+A69F.
    */
@@ -555,29 +762,6 @@ final class TextNormalizer {
     return true;
   }
 
-  /** Number of words {@link #pieces} would return, without building them. */
-  static int countWords(String text) {
-    int count = 0;
-    boolean inWord = false;
-    int i = 0;
-    while (i < text.length()) {
-      int cp = text.codePointAt(i);
-      i += Character.charCount(cp);
-      if (Character.isLetterOrDigit(cp)) {
-        if (!inWord) {
-          count++;
-          inWord = true;
-        }
-      } else if (!isApostrophe(cp)) {
-        inWord = false;
-        if (cp == '&') {
-          count++;
-        }
-      }
-    }
-    return count;
-  }
-
   private static String special(int cp) {
     return switch (cp) {
       case 0x00DF -> "ss"; // sharp s
@@ -595,95 +779,6 @@ final class TextNormalizer {
     };
   }
 
-  /**
-   * The word as the EPC217-08 SEPA conversion table writes it, in lower case, letters and digits
-   * only: ß as s, Æ as a. The table is read for the letter as typed, because it lists a capital and
-   * its small letter separately (and not always alike). A letter the table does not list is folded
-   * as usual. A word with a letter that is not Latin is returned as it is, so that a lookalike
-   * letter never makes it equal to a Latin word.
-   */
-  static String tableForm(String raw) {
-    if (isAscii(raw)) {
-      return lower(raw);
-    }
-    StringBuilder sb = new StringBuilder(raw.length());
-    for (int i = 0; i < raw.length(); ) {
-      int cp = raw.codePointAt(i);
-      i += Character.charCount(cp);
-      Character.UnicodeScript script = Character.UnicodeScript.of(cp);
-      if (script != Character.UnicodeScript.LATIN && script != Character.UnicodeScript.COMMON) {
-        // The table turns Cyrillic and Greek lookalikes into Latin letters; a word with one is not
-        // the same as the Latin word it imitates.
-        return lower(raw);
-      }
-      String out = SepaConversionTable.replacement(cp);
-      if (out == null) {
-        out = fold(lower(new String(Character.toChars(cp))));
-      }
-      for (int k = 0; k < out.length(); k++) {
-        char ch = out.charAt(k);
-        if (Character.isLetterOrDigit(ch)) {
-          sb.append(Character.toLowerCase(ch));
-        }
-      }
-    }
-    return sb.toString();
-  }
-
-  /**
-   * Splits into word tokens, keeping original case. Letters and digits are kept, apostrophes are
-   * dropped without splitting ("Joe's" becomes "Joes"), an ampersand becomes the word "and" and
-   * every other character separates tokens.
-   */
-  static List<String> tokenize(String text) {
-    List<String> out = new ArrayList<>();
-    for (Piece piece : pieces(text)) {
-      out.add(piece.text());
-    }
-    return out;
-  }
-
-  /** A word and whether a hyphen directly joined it to the previous word. */
-  record Piece(String text, boolean joinedToPrevious) {}
-
-  /** Like {@link #tokenize} but remembers hyphen joins: "Smith-Jones" gives two joined pieces. */
-  static List<Piece> pieces(String text) {
-    List<Piece> out = new ArrayList<>();
-    StringBuilder cur = new StringBuilder();
-    boolean curJoined = false;
-    boolean pendingJoin = false;
-    int i = 0;
-    while (i < text.length()) {
-      int cp = text.codePointAt(i);
-      i += Character.charCount(cp);
-      if (Character.isLetterOrDigit(cp)) {
-        if (cur.length() == 0) {
-          curJoined = pendingJoin;
-          pendingJoin = false;
-        }
-        cur.appendCodePoint(cp);
-      } else if (!isApostrophe(cp)) {
-        boolean endedWord = cur.length() > 0;
-        if (endedWord) {
-          out.add(new Piece(cur.toString(), curJoined));
-          cur.setLength(0);
-        }
-        if (isHyphen(cp)) {
-          pendingJoin = endedWord || pendingJoin;
-        } else {
-          pendingJoin = false;
-          if (cp == '&') {
-            out.add(new Piece("and", false));
-          }
-        }
-      }
-    }
-    if (cur.length() > 0) {
-      out.add(new Piece(cur.toString(), curJoined));
-    }
-    return out;
-  }
-
   private static boolean isHyphen(int cp) {
     return cp == '-' || (cp >= 0x2010 && cp <= 0x2013);
   }
@@ -692,103 +787,8 @@ final class TextNormalizer {
     return cp == '\'' || cp == 0x2019 || cp == 0x2018 || cp == '`' || cp == 0x00B4;
   }
 
-  /**
-   * Folded lower-case tokens of a text, transliterated when Greek or Cyrillic; used to normalise
-   * rule-pack entries.
-   */
-  static List<String> normalizedTokens(String text) {
-    List<String> result = new ArrayList<>();
-    for (String raw : tokenize(nfkc(text))) {
-      result.add(normalize(lower(raw)));
-    }
-    return result;
-  }
-
-  /**
-   * Visual skeleton of a raw (case-preserved) token, used to detect lookalike spoofing. Capital I,
-   * digit one and Cyrillic or Greek lookalikes map to the Latin letter they imitate.
-   */
-  static String skeleton(String rawToken) {
-    return skeleton(rawToken, lower(rawToken), false);
-  }
-
-  /** Stands for a capital I in a skeleton pattern: either the letter i or an imitation of l. */
-  static final char CAPITAL_I = '*';
-
-  /**
-   * Whether two skeleton patterns look the same: equal length, and equal at every position, where
-   * {@link #CAPITAL_I} on either side also matches i, l or another capital I.
-   */
-  static boolean looksAlike(String a, String b) {
-    if (a.length() != b.length()) {
-      return false;
-    }
-    for (int k = 0; k < a.length(); k++) {
-      char x = a.charAt(k);
-      char y = b.charAt(k);
-      if (x != y && !(x == CAPITAL_I && isIOrL(y)) && !(y == CAPITAL_I && isIOrL(x))) {
-        return false;
-      }
-    }
-    return true;
-  }
-
   private static boolean isIOrL(char c) {
     return c == 'i' || c == 'l' || c == CAPITAL_I;
-  }
-
-  /**
-   * As {@link #skeleton(String)} when the caller already holds the lower-cased token, which is the
-   * skeleton itself for plain ASCII words without confusable characters.
-   *
-   * <p>A capital I is ambiguous: in {@code BarcIays} it imitates l, but in a name held in capitals
-   * such as {@code BRICKLEY} or {@code INSTALLS} it is just the letter i, and one word can hold
-   * both ({@code ImperiaI}). With {@code capitalIAsWildcard} a capital I becomes {@link
-   * #CAPITAL_I}, which {@link #looksAlike} matches with either i or l at that position.
-   *
-   * @param capitalIAsWildcard write a capital I as {@link #CAPITAL_I} instead of as l
-   */
-  static String skeleton(String rawToken, String lowerToken, boolean capitalIAsWildcard) {
-    if (isAscii(rawToken)) {
-      if (!hasAsciiConfusable(rawToken)) {
-        return lowerToken;
-      }
-      char[] out = rawToken.toCharArray();
-      for (int k = 0; k < out.length; k++) {
-        char ch = out[k];
-        if (ch == 'I' && capitalIAsWildcard) {
-          out[k] = CAPITAL_I;
-        } else if (ch == 'I' || ch == '1' || ch == '|') {
-          out[k] = 'l';
-        } else if (ch == '0') {
-          out[k] = 'o';
-        } else if (ch >= 'A' && ch <= 'Z') {
-          out[k] = (char) (ch + 32);
-        }
-      }
-      return new String(out);
-    }
-    StringBuilder sb = new StringBuilder(rawToken.length());
-    int i = 0;
-    while (i < rawToken.length()) {
-      int cp = rawToken.codePointAt(i);
-      i += Character.charCount(cp);
-      if (cp == 'I' && capitalIAsWildcard) {
-        sb.append(CAPITAL_I);
-        continue;
-      }
-      if (cp == 'I' || cp == '1' || cp == '|') {
-        sb.append('l');
-        continue;
-      }
-      if (cp == '0') {
-        sb.append('o');
-        continue;
-      }
-      int lc = Character.toLowerCase(cp);
-      sb.append(lookalike(lc));
-    }
-    return fold(lower(sb.toString()));
   }
 
   private static boolean hasAsciiConfusable(String s) {

@@ -156,19 +156,6 @@ public final class GleifNamesSampler {
 
   private record Ranked(long rank, Entry entry) {}
 
-  private static void keep(
-      Map<String, PriorityQueue<Ranked>> m, String country, Ranked r, int limit) {
-    PriorityQueue<Ranked> q =
-        m.computeIfAbsent(
-            country, k -> new PriorityQueue<>(Comparator.comparingLong(Ranked::rank).reversed()));
-    if (q.size() < limit) {
-      q.add(r);
-    } else if (q.peek().rank() > r.rank()) {
-      q.poll();
-      q.add(r);
-    }
-  }
-
   /** A stable pseudo-random rank (FNV-1a, then a mix) so the sample does not follow LEI order. */
   static long rank(String lei) {
     long h = 0xcbf29ce484222325L;
@@ -199,6 +186,19 @@ public final class GleifNamesSampler {
     return s.codePoints()
         .filter(Character::isLetter)
         .allMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN);
+  }
+
+  private static void keep(
+      Map<String, PriorityQueue<Ranked>> m, String country, Ranked r, int limit) {
+    PriorityQueue<Ranked> q =
+        m.computeIfAbsent(
+            country, k -> new PriorityQueue<>(Comparator.comparingLong(Ranked::rank).reversed()));
+    if (q.size() < limit) {
+      q.add(r);
+    } else if (q.peek().rank() > r.rank()) {
+      q.poll();
+      q.add(r);
+    }
   }
 
   /** Reads RFC 4180 records, with quoted fields that may hold commas, quotes and line breaks. */

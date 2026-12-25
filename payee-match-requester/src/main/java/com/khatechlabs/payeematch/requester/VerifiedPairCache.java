@@ -73,6 +73,20 @@ public final class VerifiedPairCache {
     return new Builder(key);
   }
 
+  /** Forgets every cached answer. */
+  public void clear() {
+    synchronized (entries) {
+      entries.clear();
+    }
+  }
+
+  /** Number of answers held. */
+  public int size() {
+    synchronized (entries) {
+      return entries.size();
+    }
+  }
+
   Optional<VerificationResult> get(PayeeCheckRequest request) {
     String k = keyOf(request);
     Instant now = clock.instant();
@@ -100,18 +114,9 @@ public final class VerifiedPairCache {
     }
   }
 
-  /** Forgets every cached answer. */
-  public void clear() {
-    synchronized (entries) {
-      entries.clear();
-    }
-  }
-
-  /** Number of answers held. */
-  public int size() {
-    synchronized (entries) {
-      return entries.size();
-    }
+  static String normalise(String name) {
+    String n = Normalizer.normalize(name, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+    return String.join(" ", n.strip().split("\\s+"));
   }
 
   private String keyOf(PayeeCheckRequest request) {
@@ -137,11 +142,6 @@ public final class VerifiedPairCache {
     } catch (GeneralSecurityException e) {
       throw new IllegalStateException("HmacSHA256 is not available", e);
     }
-  }
-
-  static String normalise(String name) {
-    String n = Normalizer.normalize(name, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
-    return String.join(" ", n.strip().split("\\s+"));
   }
 
   /** Builder for {@link VerifiedPairCache}. */

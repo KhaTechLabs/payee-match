@@ -74,6 +74,31 @@ public class EuSchemeConfiguration {
     return StaticEpcDirectory.of(participants);
   }
 
+  /** The client; closed when the application stops. */
+  @Bean(destroyMethod = "close")
+  public EpcVopClient epcVopClient(
+      EuSchemeProperties properties, RequesterProperties requester, EpcDirectory directory)
+      throws IOException, GeneralSecurityException {
+    RequesterProperties.Transport t = requester.transport();
+    TlsSetup tls =
+        TlsContextBuilder.create().pem(t.certificate(), t.privateKey()).trustPem(t.trust()).build();
+    HttpClient http =
+        HttpClient.newBuilder()
+            .sslContext(tls.context())
+            .sslParameters(tls.parameters())
+            .connectTimeout(Duration.ofSeconds(2))
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build();
+    Map<String, Bic> bankCodes = new HashMap<>();
+    properties.bankCodes().forEach((prefix, bic) -> bankCodes.put(prefix, Bic.parse(bic)));
+    return EpcVopClient.builder(http, directory, Bic.parse(properties.requesterBic()))
+        .bicResolver(IbanBicResolver.byPrefix(bankCodes))
+        .characterAgreements(properties.characterAgreements().stream().map(Bic::parse).toList())
+        .attemptTimeout(properties.attemptTimeout())
+        .deadline(properties.deadline())
+        .build();
+  }
+
   /** One PSP of the inline directory. */
   static VopParticipant participant(EuSchemeProperties.Psp psp) {
     VopParticipant simple =
@@ -109,30 +134,5 @@ public class EuSchemeConfiguration {
         psp.accountHoldingBics().stream().map(Bic::parse).collect(Collectors.toSet()),
         Optional.ofNullable(psp.readiness()),
         Optional.ofNullable(psp.leaving()));
-  }
-
-  /** The client; closed when the application stops. */
-  @Bean(destroyMethod = "close")
-  public EpcVopClient epcVopClient(
-      EuSchemeProperties properties, RequesterProperties requester, EpcDirectory directory)
-      throws IOException, GeneralSecurityException {
-    RequesterProperties.Transport t = requester.transport();
-    TlsSetup tls =
-        TlsContextBuilder.create().pem(t.certificate(), t.privateKey()).trustPem(t.trust()).build();
-    HttpClient http =
-        HttpClient.newBuilder()
-            .sslContext(tls.context())
-            .sslParameters(tls.parameters())
-            .connectTimeout(Duration.ofSeconds(2))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
-    Map<String, Bic> bankCodes = new HashMap<>();
-    properties.bankCodes().forEach((prefix, bic) -> bankCodes.put(prefix, Bic.parse(bic)));
-    return EpcVopClient.builder(http, directory, Bic.parse(properties.requesterBic()))
-        .bicResolver(IbanBicResolver.byPrefix(bankCodes))
-        .characterAgreements(properties.characterAgreements().stream().map(Bic::parse).toList())
-        .attemptTimeout(properties.attemptTimeout())
-        .deadline(properties.deadline())
-        .build();
   }
 }

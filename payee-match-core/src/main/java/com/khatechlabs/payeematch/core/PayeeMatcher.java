@@ -112,6 +112,15 @@ public final class PayeeMatcher {
     };
   }
 
+  /** Evaluates many requests in order. */
+  public List<MatchResult> evaluateAll(List<MatchRequest> requests) {
+    List<MatchResult> out = new ArrayList<>(requests.size());
+    for (MatchRequest r : requests) {
+      out.add(evaluate(r));
+    }
+    return out;
+  }
+
   /** Rejects oversize requests before any matching work. Messages never contain names. */
   private void checkLimits(MatchRequest request) {
     MatchLimits limits = config.limits();
@@ -175,15 +184,6 @@ public final class PayeeMatcher {
       }
     }
     return best;
-  }
-
-  /** Evaluates many requests in order. */
-  public List<MatchResult> evaluateAll(List<MatchRequest> requests) {
-    List<MatchResult> out = new ArrayList<>(requests.size());
-    for (MatchRequest r : requests) {
-      out.add(evaluate(r));
-    }
-    return out;
   }
 
   private static boolean better(Scored a, Scored b) {
@@ -448,8 +448,8 @@ public final class PayeeMatcher {
 
   /** Builder for {@link PayeeMatcher}. */
   public static final class Builder {
-    private MatchConfig config = MatchConfig.defaults();
     private final Map<String, RulePack> packs = new HashMap<>();
+    private MatchConfig config = MatchConfig.defaults();
     private RulePack fallback = RulePack.generic();
 
     private Builder() {}

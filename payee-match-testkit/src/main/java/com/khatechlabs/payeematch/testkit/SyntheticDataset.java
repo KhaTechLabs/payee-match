@@ -99,6 +99,71 @@ public final class SyntheticDataset implements PairDataset {
     return pairs;
   }
 
+  /** One keyboard-style error: swap, delete, duplicate or neighbour substitution. */
+  static String typo(String s, SplittableRandom r) {
+    if (s.length() < 5) {
+      return null;
+    }
+    for (int attempt = 0; attempt < 10; attempt++) {
+      int i = 1 + r.nextInt(s.length() - 2);
+      char c = s.charAt(i);
+      String result;
+      switch (r.nextInt(4)) {
+        case 0 -> {
+          char next = s.charAt(i + 1);
+          result = s.substring(0, i) + next + c + s.substring(i + 2);
+        }
+        case 1 -> result = s.substring(0, i) + s.substring(i + 1);
+        case 2 -> result = s.substring(0, i) + c + s.substring(i);
+        default -> {
+          String neighbours = KEYBOARD_NEIGHBOURS.get(Character.toLowerCase(c));
+          if (neighbours == null) {
+            continue;
+          }
+          char replacement = neighbours.charAt(r.nextInt(neighbours.length()));
+          result =
+              s.substring(0, i)
+                  + (Character.isUpperCase(c) ? Character.toUpperCase(replacement) : replacement)
+                  + s.substring(i + 1);
+        }
+      }
+      if (!result.equals(s) && !result.contains(" ") && !s.contains(" ")) {
+        return result;
+      }
+    }
+    return null;
+  }
+
+  private record Person(String given, String middle, String surname, String origin) {
+    String full() {
+      return middle.isEmpty() ? given + " " + surname : given + " " + middle + " " + surname;
+    }
+  }
+
+  /** Replaces one letter with a lookalike: l to capital I, o to zero, a or e to Cyrillic. */
+  static String spoof(String name, SplittableRandom r) {
+    List<int[]> options = new ArrayList<>();
+    for (int i = 1; i < name.length(); i++) {
+      char c = name.charAt(i);
+      if (c == 'l' || c == 'o' || c == 'a' || c == 'e') {
+        options.add(new int[] {i});
+      }
+    }
+    if (options.isEmpty()) {
+      return null;
+    }
+    int i = pick(options, r)[0];
+    char c = name.charAt(i);
+    String replacement =
+        switch (c) {
+          case 'l' -> "I";
+          case 'o' -> "0";
+          case 'a' -> CYRILLIC_A;
+          default -> CYRILLIC_E;
+        };
+    return name.substring(0, i) + replacement + name.substring(i + 1);
+  }
+
   // ---------------------------------------------------------------------------------------------
 
   private List<LabeledPair> generate() {
@@ -114,12 +179,6 @@ public final class SyntheticDataset implements PairDataset {
       }
     }
     return out;
-  }
-
-  private record Person(String given, String middle, String surname, String origin) {
-    String full() {
-      return middle.isEmpty() ? given + " " + surname : given + " " + middle + " " + surname;
-    }
   }
 
   private Person randomPerson(SplittableRandom r) {
@@ -430,41 +489,6 @@ public final class SyntheticDataset implements PairDataset {
     return list.get(r.nextInt(list.size()));
   }
 
-  /** One keyboard-style error: swap, delete, duplicate or neighbour substitution. */
-  static String typo(String s, SplittableRandom r) {
-    if (s.length() < 5) {
-      return null;
-    }
-    for (int attempt = 0; attempt < 10; attempt++) {
-      int i = 1 + r.nextInt(s.length() - 2);
-      char c = s.charAt(i);
-      String result;
-      switch (r.nextInt(4)) {
-        case 0 -> {
-          char next = s.charAt(i + 1);
-          result = s.substring(0, i) + next + c + s.substring(i + 2);
-        }
-        case 1 -> result = s.substring(0, i) + s.substring(i + 1);
-        case 2 -> result = s.substring(0, i) + c + s.substring(i);
-        default -> {
-          String neighbours = KEYBOARD_NEIGHBOURS.get(Character.toLowerCase(c));
-          if (neighbours == null) {
-            continue;
-          }
-          char replacement = neighbours.charAt(r.nextInt(neighbours.length()));
-          result =
-              s.substring(0, i)
-                  + (Character.isUpperCase(c) ? Character.toUpperCase(replacement) : replacement)
-                  + s.substring(i + 1);
-        }
-      }
-      if (!result.equals(s) && !result.contains(" ") && !s.contains(" ")) {
-        return result;
-      }
-    }
-    return null;
-  }
-
   private static String stripAccents(String s) {
     String decomposed = Normalizer.normalize(s, Normalizer.Form.NFD);
     String stripped =
@@ -511,29 +535,5 @@ public final class SyntheticDataset implements PairDataset {
       }
     }
     return null;
-  }
-
-  /** Replaces one letter with a lookalike: l to capital I, o to zero, a or e to Cyrillic. */
-  static String spoof(String name, SplittableRandom r) {
-    List<int[]> options = new ArrayList<>();
-    for (int i = 1; i < name.length(); i++) {
-      char c = name.charAt(i);
-      if (c == 'l' || c == 'o' || c == 'a' || c == 'e') {
-        options.add(new int[] {i});
-      }
-    }
-    if (options.isEmpty()) {
-      return null;
-    }
-    int i = pick(options, r)[0];
-    char c = name.charAt(i);
-    String replacement =
-        switch (c) {
-          case 'l' -> "I";
-          case 'o' -> "0";
-          case 'a' -> CYRILLIC_A;
-          default -> CYRILLIC_E;
-        };
-    return name.substring(0, i) + replacement + name.substring(i + 1);
   }
 }

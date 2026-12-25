@@ -46,6 +46,11 @@ public final class GoldenDataset {
             + " conventions and the EPC matching recommendations. Made-up names.");
   }
 
+  /** Whether {@code pair} is a known weakness, reported but not gated. */
+  public static boolean isGap(LabeledPair pair) {
+    return pair.category().startsWith(GAP_PREFIX);
+  }
+
   private static CsvPairDataset load(String file, String name, String description) {
     String resource = "payeematch/testkit/golden/" + file;
     try (InputStream in = GoldenDataset.class.getClassLoader().getResourceAsStream(resource)) {
@@ -57,10 +62,5 @@ public final class GoldenDataset {
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
-  }
-
-  /** Whether {@code pair} is a known weakness, reported but not gated. */
-  public static boolean isGap(LabeledPair pair) {
-    return pair.category().startsWith(GAP_PREFIX);
   }
 }

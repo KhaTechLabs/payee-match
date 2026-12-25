@@ -13,8 +13,6 @@ import java.util.Optional;
  */
 public final class SandboxScenarios {
 
-  private SandboxScenarios() {}
-
   /** Sort code of the sandbox bank: personal, joint and business accounts. */
   public static final SortCode BANK = SortCode.parse("112233");
 
@@ -90,6 +88,8 @@ public final class SandboxScenarios {
 
   /** Personal account of "Oliver Taylor" that answers normally after one second. */
   public static final UkAccount FAULT_SLOW = bank("90000008");
+
+  private SandboxScenarios() {}
 
   private static UkAccount bank(String accountNumber) {
     return new UkAccount(BANK, accountNumber, Optional.empty());

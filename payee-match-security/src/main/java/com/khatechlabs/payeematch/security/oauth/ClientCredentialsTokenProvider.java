@@ -207,11 +207,6 @@ public final class ClientCredentialsTokenProvider {
       this.http = http;
     }
 
-    private static boolean isLoopback(URI uri) {
-      String host = uri.getHost();
-      return "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host) || "[::1]".equals(host);
-    }
-
     /** Scope to request; none by default. */
     public Builder scope(String value) {
       this.scope = value;
@@ -242,6 +237,11 @@ public final class ClientCredentialsTokenProvider {
     /** Builds the provider. */
     public ClientCredentialsTokenProvider build() {
       return new ClientCredentialsTokenProvider(this);
+    }
+
+    private static boolean isLoopback(URI uri) {
+      String host = uri.getHost();
+      return "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host) || "[::1]".equals(host);
     }
   }
 }

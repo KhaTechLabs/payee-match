@@ -553,6 +553,8 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     private final HttpClient http;
     private final EpcDirectory directory;
     private final Bic ownBic;
+    private final List<Consumer<EuVerificationResult>> listeners = new ArrayList<>();
+    private final Set<String> characterAgreements = new java.util.HashSet<>();
     private IbanBicResolver resolver = IbanBicResolver.none();
     private URI gateway;
     private Duration attemptTimeout = Duration.ofSeconds(3);
@@ -562,13 +564,11 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     private int maxResponseBytes = 16 * 1024;
     private int breakerThreshold = 5;
     private Duration breakerOpenFor = Duration.ofSeconds(30);
-    private final List<Consumer<EuVerificationResult>> listeners = new ArrayList<>();
     private ExecutorService executor;
     private int asyncThreads = 16;
     private int asyncQueue = 1_000;
     private Clock clock = Clock.systemUTC();
     private EdsEnvironment environment = EdsEnvironment.LIVE;
-    private final Set<String> characterAgreements = new java.util.HashSet<>();
 
     private Builder(HttpClient http, EpcDirectory directory, Bic ownBic) {
       if (http == null || directory == null || ownBic == null) {
