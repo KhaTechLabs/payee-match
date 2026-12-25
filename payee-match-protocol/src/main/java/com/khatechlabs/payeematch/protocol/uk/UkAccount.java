@@ -12,6 +12,7 @@ import java.util.Optional;
  * @param sortCode the sort code
  * @param accountNumber exactly eight digits
  * @param secondaryReference roll number or other reference, if the account needs one
+ *
  * @author Navjyot Joshi
  */
 public record UkAccount(

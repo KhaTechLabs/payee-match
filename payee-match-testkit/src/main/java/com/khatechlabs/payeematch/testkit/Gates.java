@@ -18,6 +18,7 @@ import java.util.Properties;
  * @param regressionTolerance how much a category's failure rate may exceed its baseline
  * @param maxFalseClose maximum share of different-entity pairs returned as CLOSE_MATCH; use {@link
  *     Double#POSITIVE_INFINITY} to report without enforcing
+ *
  * @author Navjyot Joshi
  */
 public record Gates(

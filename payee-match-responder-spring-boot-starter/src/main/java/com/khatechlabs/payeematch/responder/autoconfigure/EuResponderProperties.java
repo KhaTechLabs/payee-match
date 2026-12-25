@@ -35,6 +35,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     ignored if the application declares its own {@code EpcDirectory} bean
  * @param matching matching settings for EU names; unset ones follow {@code
  *     MatchConfig.epcRecommendations()} and the {@code eu} rule pack
+ *
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("payeematch.responder.eu")

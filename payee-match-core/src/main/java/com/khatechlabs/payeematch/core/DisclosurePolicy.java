@@ -6,6 +6,7 @@ package com.khatechlabs.payeematch.core;
  *
  * @param personalCloseMatch disclose the registered name on a close match for personal accounts
  * @param businessCloseMatch disclose the registered name on a close match for business accounts
+ *
  * @author Navjyot Joshi
  */
 public record DisclosurePolicy(boolean personalCloseMatch, boolean businessCloseMatch) {

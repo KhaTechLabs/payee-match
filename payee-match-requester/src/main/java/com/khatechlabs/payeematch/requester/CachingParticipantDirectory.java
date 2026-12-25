@@ -62,6 +62,8 @@ public final class CachingParticipantDirectory implements ParticipantDirectory {
         found = Optional.empty();
       }
     } catch (RuntimeException e) {
+      // The directory is your code and may throw anything; fall back to a stale entry if one is
+      // allowed.
       if (cached != null && now.isBefore(cached.expiresAt().plus(staleIfError))) {
         return cached.participant();
       }

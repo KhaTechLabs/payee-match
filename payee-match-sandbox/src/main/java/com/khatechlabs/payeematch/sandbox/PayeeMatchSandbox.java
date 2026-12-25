@@ -76,6 +76,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.net.ssl.SSLPeerUnverifiedException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -685,7 +686,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     try {
       JsonNode iban = JSON.readTree(body).at("/partyAccount/iban");
       return iban.isString() ? Optional.of(iban.asString()) : Optional.empty();
-    } catch (RuntimeException e) {
+    } catch (JacksonException e) {
       return Optional.empty();
     }
   }
@@ -767,6 +768,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       PayeeCheckRequest r = codec.decodeRequest(body);
       return r.account() instanceof UkAccount a ? Optional.of(key(a)) : Optional.empty();
     } catch (RuntimeException e) {
+      // The codec is your code; a body it cannot read has no key.
       return Optional.empty();
     }
   }

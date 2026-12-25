@@ -11,6 +11,7 @@ package com.khatechlabs.payeematch.demo.payments;
  * @param accountName the holder's name, only when the payee's institution returned it
  * @param failure why no answer came, if none did; for support staff, not for the customer
  * @param checkId id of the check, sent to the payee's institution; quote it in support cases
+ *
  * @author Navjyot Joshi
  */
 public record PayeeCheckView(

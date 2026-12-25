@@ -14,6 +14,7 @@ import java.util.Set;
  * @param matchedName registered name to show the payer, present only if the disclosure policy
  *     allows it
  * @param ruleSetVersion identifier and version of the rule pack used, for audit reproducibility
+ *
  * @author Navjyot Joshi
  */
 public record MatchResult(

@@ -16,6 +16,7 @@ import java.util.Set;
  * @param validUntil when it stops, if it does
  * @param accountHoldingBics the BICs of the banks whose accounts this address answers for; empty
  *     means the address serves every BIC of the participant
+ *
  * @author Navjyot Joshi
  */
 public record VopEndpoint(

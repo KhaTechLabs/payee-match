@@ -4,6 +4,7 @@ package com.khatechlabs.payeematch.protocol.uk;
  * A UK sort code: six digits, identifying the institution and branch.
  *
  * @param digits the six digits without separators, for example {@code 123456}
+ *
  * @author Navjyot Joshi
  */
 public record SortCode(String digits) {

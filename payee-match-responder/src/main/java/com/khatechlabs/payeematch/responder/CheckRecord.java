@@ -17,6 +17,7 @@ import java.util.Optional;
  * @param accountReference keyed hash of sort code and account number, if enabled
  * @param problem title of the problem sent, for failed requests
  * @param elapsed time spent answering
+ *
  * @author Navjyot Joshi
  */
 public record CheckRecord(

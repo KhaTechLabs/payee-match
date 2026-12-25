@@ -24,6 +24,7 @@ import java.util.UUID;
  * @param requestId the {@code X-Request-ID} sent with every attempt of this check
  * @param attempts HTTP requests sent; 0 if none was sent
  * @param elapsed time the check took
+ *
  * @author Navjyot Joshi
  */
 public record EuVerificationResult(

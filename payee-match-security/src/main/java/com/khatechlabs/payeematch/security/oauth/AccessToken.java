@@ -8,6 +8,7 @@ import java.time.Instant;
  *
  * @param value the bearer token
  * @param expiresAt when the authorisation server says it expires
+ *
  * @author Navjyot Joshi
  */
 public record AccessToken(String value, Instant expiresAt) {

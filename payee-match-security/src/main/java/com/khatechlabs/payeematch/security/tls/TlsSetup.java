@@ -10,6 +10,7 @@ import javax.net.ssl.SSLParameters;
  *
  * @param context keys and trust for mutual TLS
  * @param parameters allowed protocol versions; client certificate required on the server side
+ *
  * @author Navjyot Joshi
  */
 public record TlsSetup(SSLContext context, SSLParameters parameters) {}

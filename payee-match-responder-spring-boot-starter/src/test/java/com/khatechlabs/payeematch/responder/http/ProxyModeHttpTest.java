@@ -30,6 +30,11 @@ import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Tests the UK responder endpoint in proxy mode over HTTP.
+ *
+ * @author Navjyot Joshi
+ */
 /** Proxy mode over real HTTP, with signed requests and answers. */
 @SpringBootTest(
     classes = {TestApplication.class, ProxyModeHttpTest.Keys.class},

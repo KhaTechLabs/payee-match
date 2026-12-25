@@ -34,6 +34,7 @@ import java.util.TreeSet;
  *     addition to its own
  * @param readiness the first day of the participant's adherence, if known
  * @param leaving the last day of the participant's adherence, if it is leaving
+ *
  * @author Navjyot Joshi
  */
 public record VopParticipant(

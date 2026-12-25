@@ -11,6 +11,7 @@ import java.util.List;
  * @param country ISO 3166 alpha-2 code selecting the rule pack, for example GB
  * @param tradingNames additional registered trading names
  * @param jointHolders additional holders of a joint account, when held separately
+ *
  * @author Navjyot Joshi
  */
 public record MatchRequest(

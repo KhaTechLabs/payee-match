@@ -13,6 +13,7 @@ import java.util.Optional;
  * @param fileDate the date of the file; empty for a CSV file, which does not carry it
  * @param effectiveDateTime when the content takes effect; empty for a CSV file
  * @param participants the participants, in file order
+ *
  * @author Navjyot Joshi
  */
 public record EdsFile(

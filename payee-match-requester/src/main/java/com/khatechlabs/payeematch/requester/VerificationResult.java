@@ -23,6 +23,7 @@ import java.util.Optional;
  * @param attempts HTTP requests sent; 0 if none was sent
  * @param elapsed time the check took
  * @param fromCache whether the result came from the verified-pair cache
+ *
  * @author Navjyot Joshi
  */
 public record VerificationResult(

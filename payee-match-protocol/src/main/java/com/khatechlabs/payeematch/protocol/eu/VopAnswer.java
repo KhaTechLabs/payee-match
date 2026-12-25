@@ -11,6 +11,7 @@ import java.util.Optional;
  * @param idMatch result of an identification-code check (AT-R011); never {@link VopMatchCode#CMTC}
  * @param matchedName the payee's name as held (AT-R010), present if and only if {@code nameMatch}
  *     is {@link VopMatchCode#CMTC}
+ *
  * @author Navjyot Joshi
  */
 public record VopAnswer(

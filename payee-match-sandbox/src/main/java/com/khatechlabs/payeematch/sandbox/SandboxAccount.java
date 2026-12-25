@@ -10,6 +10,7 @@ import com.khatechlabs.payeematch.protocol.uk.UkAccount;
  *     reference a request must carry
  * @param holder what the sandbox holds for the account
  * @param note what the account is for, for example {@code opted out}; may be empty
+ *
  * @author Navjyot Joshi
  */
 public record SandboxAccount(UkAccount account, RegisteredAccount holder, String note) {

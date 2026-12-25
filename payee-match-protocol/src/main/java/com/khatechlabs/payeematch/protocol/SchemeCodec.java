@@ -12,6 +12,7 @@ package com.khatechlabs.payeematch.protocol;
  *
  * @param <Q> the scheme's request message
  * @param <S> the scheme's response message
+ *
  * @author Navjyot Joshi
  */
 public interface SchemeCodec<Q, S> {

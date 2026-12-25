@@ -176,6 +176,7 @@ public final class ResponderEngine {
     try {
       out = process(in, trace);
     } catch (RuntimeException e) {
+      // Top-level boundary: an unexpected failure becomes a 500 that leaks nothing.
       LOG.error("Payee check failed unexpectedly: {}", e.getClass().getName());
       trace.problem = ResponderProblems.internalError();
       out = problem(trace.problem, Map.of());
@@ -289,6 +290,7 @@ public final class ResponderEngine {
       try {
         return checked(directory.find(account));
       } catch (RuntimeException e) {
+        // The account directory is your code; any failure is an internal error.
         LOG.error("Account lookup failed: {}", e.getClass().getName());
         throw new LookupFailure(ResponderProblems.internalError());
       }
@@ -350,6 +352,7 @@ public final class ResponderEngine {
     try {
       body = codec.encodeProblem(problem);
     } catch (RuntimeException e) {
+      // The codec is your code; without a body the problem is sent with its status alone.
       LOG.error("Problem encoding failed: {}", e.getClass().getName());
       body = new byte[0];
     }
@@ -367,6 +370,7 @@ public final class ResponderEngine {
       try {
         listener.onCheck(record);
       } catch (RuntimeException e) {
+        // A listener must never break a check.
         LOG.warn("Responder listener {} failed: {}", listener.getClass().getName(), e.toString());
       }
     }

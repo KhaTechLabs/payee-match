@@ -12,6 +12,7 @@ import java.util.Optional;
  *     Service
  * @param value the code as sent
  * @param issuer who assigned the code, if given
+ *
  * @author Navjyot Joshi
  */
 public record PartyIdentifier(Kind kind, String scheme, String value, Optional<String> issuer) {

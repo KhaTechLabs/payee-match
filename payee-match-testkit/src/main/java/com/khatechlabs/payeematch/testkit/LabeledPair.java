@@ -14,6 +14,7 @@ import com.khatechlabs.payeematch.core.AccountType;
  * @param category short mutation or scenario name, used to group results
  * @param origin naming-tradition group, used for the fairness comparison; may be empty
  * @param source where the pair comes from, for example {@code synthetic} or a dataset name
+ *
  * @author Navjyot Joshi
  */
 public record LabeledPair(

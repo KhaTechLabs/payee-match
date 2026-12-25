@@ -15,6 +15,7 @@ import java.util.List;
  * @param tradingNames names a business trades under, if any
  * @param otherHolders further holders of a joint account
  * @param identifiers the holder's identification codes, such as an LEI, that payers may check
+ *
  * @author Navjyot Joshi
  */
 public record EuLedgerAccount(

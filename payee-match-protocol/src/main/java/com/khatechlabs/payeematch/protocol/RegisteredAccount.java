@@ -12,6 +12,7 @@ import java.util.List;
  * @param status whether the name may be checked
  * @param tradingNames additional trading names
  * @param jointHolders additional holders of a joint account, when held separately
+ *
  * @author Navjyot Joshi
  */
 public record RegisteredAccount(

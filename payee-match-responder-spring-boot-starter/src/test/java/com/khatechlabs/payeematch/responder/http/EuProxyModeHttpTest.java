@@ -33,6 +33,11 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 
+/**
+ * Tests the EU responder endpoint in proxy mode over HTTP.
+ *
+ * @author Navjyot Joshi
+ */
 /** The EU endpoint over real HTTP, behind a gateway that forwards the client certificate. */
 @SpringBootTest(
     classes = {TestApplication.class, EuProxyModeHttpTest.Eu.class},

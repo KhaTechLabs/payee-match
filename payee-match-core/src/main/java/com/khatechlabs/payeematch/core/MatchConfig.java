@@ -32,6 +32,7 @@ package com.khatechlabs.payeematch.core;
  *     by commonly used abbreviations (Intl for International, Tech for Technology) is a close match
  *     rather than a match, as the EPC recommendations list it. Default false, true in {@link
  *     #epcRecommendations()}
+ *
  * @author Navjyot Joshi
  */
 public record MatchConfig(

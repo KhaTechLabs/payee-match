@@ -207,6 +207,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         found = Optional.empty();
       }
     } catch (RuntimeException e) {
+      // The directory is your code; any failure means it is unavailable.
       LOG.log(
           System.Logger.Level.WARNING, "Participant directory failed: " + e.getClass().getName());
       return VerificationResult.failed(
@@ -265,6 +266,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         try {
           authorization.invalidate(participant);
         } catch (RuntimeException e) {
+          // Invalidating is best effort; the check goes on.
           LOG.log(System.Logger.Level.WARNING, "Invalidating the credential failed");
         }
         continue;
@@ -334,6 +336,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
     try {
       authorization.authorization(p).ifPresent(a -> rb.header("Authorization", a));
     } catch (RuntimeException e) {
+      // The credential provider is your code; any failure means there is no credential.
       LOG.log(
           System.Logger.Level.WARNING,
           "No credential for participant " + p.id() + ": " + e.getClass().getName());
@@ -389,6 +392,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       try {
         decoded = codec.decodeResponse(body);
       } catch (RuntimeException e) {
+        // The codec is your code; an answer it cannot read is a failed check.
         LOG.log(
             System.Logger.Level.WARNING,
             "Answer from participant " + p.id() + " could not be read: " + e.getClass().getName());
@@ -432,7 +436,9 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         return decoded;
       }
     } catch (RuntimeException e) {
-      // The codec should not throw here; fall back to the status alone.
+      // The codec is your code; fall back to the status alone.
+      LOG.log(
+          System.Logger.Level.DEBUG, "Problem body could not be read: " + e.getClass().getName());
     }
     return Optional.of(Problem.of(status, "HTTP " + status));
   }
@@ -480,6 +486,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       try {
         l.onResult(result);
       } catch (RuntimeException e) {
+        // A listener must never break a check.
         LOG.log(
             System.Logger.Level.WARNING, "Requester listener failed: " + e.getClass().getName());
       }

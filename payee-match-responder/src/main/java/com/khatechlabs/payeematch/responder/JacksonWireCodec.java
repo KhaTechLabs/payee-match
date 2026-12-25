@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * @param <Q> the scheme's request message
  * @param <S> the scheme's response message
+ *
  * @author Navjyot Joshi
  */
 public final class JacksonWireCodec<Q, S> implements WireCodec {

@@ -13,6 +13,7 @@ import java.util.Optional;
  * @param status HTTP status code
  * @param detail explanation of this occurrence, if any
  * @param instance URI identifying this occurrence, if any
+ *
  * @author Navjyot Joshi
  */
 public record Problem(
