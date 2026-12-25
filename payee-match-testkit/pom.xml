@@ -20,18 +20,6 @@
       <artifactId>payee-match-core</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <dependency>
-      <groupId>com.khatechlabs</groupId>
-      <artifactId>payee-match-rules-uk</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.khatechlabs</groupId>
-      <artifactId>payee-match-rules-eu</artifactId>
-      <version>${project.version}</version>
-      <scope>test</scope>
-    </dependency>
   </dependencies>
 
 </project>

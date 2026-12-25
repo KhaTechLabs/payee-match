@@ -50,8 +50,6 @@
   <modules>
     <module>payee-match-bom</module>
     <module>payee-match-core</module>
-    <module>payee-match-rules-uk</module>
-    <module>payee-match-rules-eu</module>
     <module>payee-match-protocol</module>
     <module>payee-match-security</module>
     <module>payee-match-requester</module>

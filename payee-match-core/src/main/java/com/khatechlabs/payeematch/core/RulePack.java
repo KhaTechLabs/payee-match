@@ -22,8 +22,9 @@ import java.util.regex.Pattern;
 
 /**
  * Country-specific naming data: honorifics, legal forms, nicknames, abbreviations and trading-name
- * markers. Packs are plain text resources under {@code payeematch/rules/<id>/} so they can be
- * versioned and released separately from the engine.
+ * markers. Packs are plain text resources under {@code payeematch/rules/<id>/}. The {@code uk} and
+ * {@code eu} packs ship inside this module; your own packs live in your application and can build
+ * on them.
  *
  * <p>Files (all optional except {@code pack.properties}): {@code honorifics.txt}, {@code
  * noise-words.txt}, {@code trading-markers.txt}, {@code joint-words.txt} (words joining the holders
@@ -33,9 +34,10 @@ import java.util.regex.Pattern;
  * female forms, such as {@code -,ova} for Novák and Nováková, where {@code -} is no ending). Lines
  * starting with {@code #} are comments.
  *
- * <p>A pack may set {@code extends=<id>} in {@code pack.properties} to build on another pack. It
- * then lists only its own entries, plus optional removal files named like {@code
- * nicknames.remove.csv} or {@code honorifics.remove.txt}.
+ * <p>A pack may set {@code extends=<id>} in {@code pack.properties} to build on another pack, or
+ * {@code extends=<id>,<id>} to build on several, which are read in the order given. It then lists
+ * only its own entries, plus optional removal files named like {@code nicknames.remove.csv} or
+ * {@code honorifics.remove.txt}.
  *
  * @author Navjyot Joshi
  */
@@ -122,8 +124,29 @@ public final class RulePack {
    *     removal names an entry that does not exist, or an entry is ambiguous after merging
    */
   public static RulePack classpath(String id, ClassLoader loader) {
+    return load(List.of(id), loader);
+  }
+
+  /**
+   * Combines several packs from the classpath, read in the order given, as if one pack extended all
+   * of them. A later pack adds to the earlier ones and its removal files apply to what was read
+   * before it. The countries of the result are those of all the packs.
+   *
+   * @throws IllegalArgumentException as for {@link #classpath(String)}
+   */
+  public static RulePack classpath(String first, String second, String... more) {
+    ClassLoader cl = Thread.currentThread().getContextClassLoader();
+    List<String> ids = new ArrayList<>(List.of(first, second));
+    ids.addAll(List.of(more));
+    return load(ids, cl != null ? cl : RulePack.class.getClassLoader());
+  }
+
+  private static RulePack load(List<String> ids, ClassLoader loader) {
     Data data = new Data();
-    read(id, loader, data, new LinkedHashSet<>());
+    Set<String> countries = new HashSet<>();
+    for (String id : ids) {
+      countries.addAll(read(id, loader, data, new LinkedHashSet<>(), ids.size() == 1));
+    }
 
     List<LegalForm> forms = new ArrayList<>();
     flatten(data.legalForms, "legal form")
@@ -147,9 +170,9 @@ public final class RulePack {
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     return new RulePack(
-        id,
+        String.join("+", ids),
         String.join("+", data.versions),
-        Collections.unmodifiableSet(data.countries),
+        Collections.unmodifiableSet(countries),
         Collections.unmodifiableSet(data.honorifics),
         Collections.unmodifiableSet(data.noiseWords),
         List.copyOf(forms),
@@ -164,7 +187,8 @@ public final class RulePack {
   private static final class Data {
     // The loaded pack's version first, then each parent as id@version.
     final List<String> versions = new ArrayList<>();
-    final Set<String> countries = new HashSet<>();
+    // The countries of each pack read so far, so a pack named twice (a shared parent) is read once.
+    final Map<String, Set<String>> packCountries = new HashMap<>();
     final Set<String> honorifics = new HashSet<>();
     final Set<String> noiseWords = new HashSet<>();
     final Set<String> tradingMarkers = new LinkedHashSet<>();
@@ -175,10 +199,25 @@ public final class RulePack {
     final Set<List<String>> surnameEndings = new LinkedHashSet<>();
   }
 
-  private static void read(String id, ClassLoader loader, Data data, Set<String> seen) {
+  /**
+   * Reads a pack and its parents into {@code data} and returns the countries of the pack. A pack
+   * that is already read (a parent shared by two packs) is not read again.
+   */
+  private static Set<String> read(
+      String id, ClassLoader loader, Data data, Set<String> seen, boolean root) {
     if (!seen.add(id)) {
       throw new IllegalArgumentException("Rule packs extend each other in a circle: " + seen);
     }
+    try {
+      Set<String> done = data.packCountries.get(id);
+      return done != null ? done : readPack(id, loader, data, seen, root);
+    } finally {
+      seen.remove(id);
+    }
+  }
+
+  private static Set<String> readPack(
+      String id, ClassLoader loader, Data data, Set<String> seen, boolean root) {
     String dir = BASE + id + "/";
     Properties props = new Properties();
     try (InputStream in = loader.getResourceAsStream(dir + "pack.properties")) {
@@ -190,20 +229,23 @@ public final class RulePack {
       throw new UncheckedIOException(e);
     }
 
-    // The parent is read first so that this pack's removals and additions apply on top of it.
-    String parent = props.getProperty("extends", "").strip();
-    if (!parent.isEmpty()) {
-      read(parent, loader, data, seen);
+    // Parents are read in the order given; a pack after another adds to it.
+    Set<String> inherited = new HashSet<>();
+    for (String parent : columns(props.getProperty("extends", ""))) {
+      inherited.addAll(read(parent, loader, data, seen, false));
     }
     String version = props.getProperty("version", "0").strip();
-    // The requested id is prefixed later, so that the result reads acme@1+uk@0.1.0.
-    data.versions.add(0, seen.iterator().next().equals(id) ? version : id + "@" + version);
-    // A pack that declares no countries keeps its parent's.
+    // A single requested pack shows its own version first, so that the result reads
+    // acme@1+uk@0.1.0.
+    data.versions.add(0, root ? version : id + "@" + version);
+    // A pack that declares no countries keeps those of its parents.
     List<String> declared = columns(props.getProperty("countries", ""));
+    Set<String> countries = new HashSet<>(inherited);
     if (!declared.isEmpty()) {
-      data.countries.clear();
-      declared.forEach(c -> data.countries.add(c.toUpperCase(Locale.ROOT)));
+      countries.clear();
+      declared.forEach(c -> countries.add(c.toUpperCase(Locale.ROOT)));
     }
+    data.packCountries.put(id, countries);
 
     mergeWords(data.honorifics, loader, dir + "honorifics");
     mergeWords(data.noiseWords, loader, dir + "noise-words");
@@ -213,6 +255,7 @@ public final class RulePack {
     mergeGroups(data.nicknames, loader, dir + "nicknames");
     mergeGroups(data.abbreviations, loader, dir + "abbreviations");
     mergeEndings(data.surnameEndings, loader, dir + "surname-endings");
+    return countries;
   }
 
   /** Applies a surname-endings file and its removals; a removal line repeats a whole line. */

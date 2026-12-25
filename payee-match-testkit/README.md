@@ -165,13 +165,13 @@ characters a VoP request can carry are left out. The reports never include names
 ### 2. The command line runner (any dataset)
 
 Build once, then run the CLI. The testkit and core have no third-party runtime dependencies, so
-the classpath is just the compiled output of three modules:
+the classpath is just the compiled output of two modules:
 
 ```bash
 mvn -DskipTests package
 
 # Classpath separator: ';' on Windows, ':' on Linux and macOS
-CP="payee-match-core/target/classes;payee-match-rules-uk/target/classes;payee-match-testkit/target/classes"
+CP="payee-match-core/target/classes;payee-match-testkit/target/classes"
 
 java -cp "$CP" com.khatechlabs.payeematch.testkit.AccuracyCli \
   --dataset my-pairs.csv --pack uk --out reports

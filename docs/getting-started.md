@@ -8,15 +8,12 @@ In every snippet, `VERSION` is the release you use: take the latest from
 [Maven Central](https://central.sonatype.com/namespace/com.khatechlabs) and pin it. See the
 [changelog](../CHANGELOG.md) before you upgrade.
 
+The UK and EU rule packs are inside `payee-match-core`, so one dependency is enough to start.
+
 ```xml
 <dependency>
   <groupId>com.khatechlabs</groupId>
   <artifactId>payee-match-core</artifactId>
-  <version>VERSION</version>
-</dependency>
-<dependency>
-  <groupId>com.khatechlabs</groupId>
-  <artifactId>payee-match-rules-uk</artifactId>
   <version>VERSION</version>
 </dependency>
 ```

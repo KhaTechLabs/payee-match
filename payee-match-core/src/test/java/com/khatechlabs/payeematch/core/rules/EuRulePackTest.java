@@ -1,4 +1,4 @@
-package com.khatechlabs.payeematch.rules.eu;
+package com.khatechlabs.payeematch.core.rules;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
