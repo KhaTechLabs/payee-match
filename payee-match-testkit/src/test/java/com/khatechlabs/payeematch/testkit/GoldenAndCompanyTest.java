@@ -32,8 +32,7 @@ import org.junit.jupiter.api.Test;
 class GoldenAndCompanyTest {
 
   private static final Path OUT = Path.of("target", "accuracy");
-  private static final PayeeMatcher MATCHER =
-      PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
+  private static final PayeeMatcher MATCHER = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
 
   @Test
   void everyGoldenCaseOutsideTheKnownGapsIsMet() throws IOException {
@@ -41,19 +40,9 @@ class GoldenAndCompanyTest {
     List<String> failures = new ArrayList<>();
     Map<String, String> gaps = new TreeMap<>();
     for (LabeledPair p : golden.pairs()) {
-      MatchResult r =
-          MATCHER.evaluate(MatchRequest.of(p.submitted(), p.registered(), p.type(), p.country()));
+      MatchResult r = MATCHER.evaluate(MatchRequest.of(p.submitted(), p.registered(), p.type(), p.country()));
       boolean ok = meets(p.expectation(), r.outcome());
-      String line =
-          p.id()
-              + " "
-              + p.category()
-              + ": "
-              + p.expectation()
-              + " got "
-              + r.outcome()
-              + " "
-              + r.reasonCodes();
+      String line = p.id() + " " + p.category() + ": " + p.expectation() + " got " + r.outcome() + " " + r.reasonCodes();
       if (GoldenDataset.isGap(p)) {
         gaps.put(p.id(), (ok ? "now met: " : "still open: ") + line);
       } else if (!ok) {
@@ -62,65 +51,34 @@ class GoldenAndCompanyTest {
     }
     Files.createDirectories(OUT);
     AccuracyReport report = AccuracyRunner.run(MATCHER, golden, null);
-    Files.writeString(
-        OUT.resolve("golden-uk.md"),
-        report.toMarkdown(true)
-            + "\n## Known gaps\n\n"
-            + (gaps.isEmpty() ? "None." : String.join("\n", gaps.values()))
-            + "\n",
-        StandardCharsets.UTF_8);
+    Files.writeString(OUT.resolve("golden-uk.md"), report.toMarkdown(true) + "\n## Known gaps\n\n" + (gaps.isEmpty() ? "None." : String.join("\n", gaps.values())) + "\n", StandardCharsets.UTF_8);
     assertTrue(failures.isEmpty(), "Golden cases not met:\n" + String.join("\n", failures));
   }
 
   @Test
   void companyPairsHaveTrueLabelsAndEveryKind() {
-    List<String> names =
-        List.of(
-            "ACME TRADING LIMITED",
-            "ACME LOGISTICS LIMITED",
-            "ACME TRADING (UK) LIMITED",
-            "THE KESTREL BAKERY LTD",
-            "NORTHGATE ENGINEERING SERVICES LIMITED",
-            "SMITH & JONES PROPERTIES LIMITED",
-            "A.B.C. CLEANING LTD",
-            "BLUEBELL NURSERY COMMUNITY INTEREST COMPANY",
-            "HARBOUR TECHNOLOGIES PLC",
-            "OAKWOOD DENTAL PRACTICE LIMITED");
+    List<String> names = List.of("ACME TRADING LIMITED", "ACME LOGISTICS LIMITED", "ACME TRADING (UK) LIMITED", "THE KESTREL BAKERY LTD", "NORTHGATE ENGINEERING SERVICES LIMITED",
+        "SMITH & JONES PROPERTIES LIMITED", "A.B.C. CLEANING LTD", "BLUEBELL NURSERY COMMUNITY INTEREST COMPANY", "HARBOUR TECHNOLOGIES PLC", "OAKWOOD DENTAL PRACTICE LIMITED");
     CompanyNameDataset d = CompanyNameDataset.of("test", "made-up names", names, 7);
     assertTrue(d.pairs().size() >= 15, "pairs " + d.pairs().size());
     for (LabeledPair p : d.pairs()) {
       if (p.expectation() == Expectation.NEVER_MATCH) {
-        assertFalse(
-            CompanyNameDataset.sameAs(p.submitted())
-                .equals(CompanyNameDataset.sameAs(p.registered())),
-            "a possibly related pair was labelled different: " + p);
+        assertFalse(CompanyNameDataset.sameAs(p.submitted()).equals(CompanyNameDataset.sameAs(p.registered())), "a possibly related pair was labelled different: " + p);
       }
       assertFalse(p.submitted().equals(p.registered()), p.toString());
     }
     // ACME TRADING LIMITED and ACME TRADING (UK) LIMITED may be one group: never paired.
-    assertEquals(
-        CompanyNameDataset.sameAs("ACME TRADING LIMITED"),
-        CompanyNameDataset.sameAs("Acme Trading (UK) Ltd"));
-    assertEquals(
-        "Acme Trading (Uk) Limited", CompanyNameDataset.titleCase("ACME TRADING (UK) LIMITED"));
+    assertEquals(CompanyNameDataset.sameAs("ACME TRADING LIMITED"), CompanyNameDataset.sameAs("Acme Trading (UK) Ltd"));
+    assertEquals("Acme Trading (Uk) Limited", CompanyNameDataset.titleCase("ACME TRADING (UK) LIMITED"));
   }
 
   @Test
   void samplerKeepsTheLowestRankedUsableNamesInAStableOrder() throws IOException {
-    String csv =
-        "CompanyName, CompanyNumber,RegAddress.CareOf\n"
-            + "\"ACME, TRADING LIMITED\",00000001,\n"
-            + "KESTREL BAKERY LTD,00000002,\"x, y\"\n"
-            + "ЖУК LIMITED,00000003,\n"
-            + "OAKWOOD DENTAL LIMITED,00000004,\n"
-            + "\"SAY \"\"HELLO\"\" LTD\",00000005,\n";
-    List<String> all =
-        CompanyNamesSampler.sample(
-            new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), 10);
+    String csv = "CompanyName, CompanyNumber,RegAddress.CareOf\n" + "\"ACME, TRADING LIMITED\",00000001,\n" + "KESTREL BAKERY LTD,00000002,\"x, y\"\n" + "ЖУК LIMITED,00000003,\n"
+        + "OAKWOOD DENTAL LIMITED,00000004,\n" + "\"SAY \"\"HELLO\"\" LTD\",00000005,\n";
+    List<String> all = CompanyNamesSampler.sample(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), 10);
     assertEquals(3, all.size(), all.toString()); // Cyrillic and quote-bearing names dropped
-    List<String> two =
-        CompanyNamesSampler.sample(
-            new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), 2);
+    List<String> two = CompanyNamesSampler.sample(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), 2);
     assertEquals(all.subList(0, 2), two);
     assertNull(CompanyNamesSampler.firstTwoFields("\"unterminated,1"));
     assertNotNull(CompanyNamesSampler.firstTwoFields("A,1"));
@@ -135,13 +93,7 @@ class GoldenAndCompanyTest {
     AccuracyReport report = AccuracyRunner.run(MATCHER, d, null);
     Files.createDirectories(OUT);
     // Aggregates only: the names stay out of the report.
-    Files.writeString(
-        OUT.resolve(d.name() + ".md"),
-        report.toMarkdown(false)
-            + "\nDifferent-entity candidates skipped as possibly related: "
-            + d.uncertainSkipped()
-            + "\n",
-        StandardCharsets.UTF_8);
+    Files.writeString(OUT.resolve(d.name() + ".md"), report.toMarkdown(false) + "\nDifferent-entity candidates skipped as possibly related: " + d.uncertainSkipped() + "\n", StandardCharsets.UTF_8);
     List<String> violations = Gates.defaults().check(report, null);
     assertTrue(violations.isEmpty(), "Companies House gates failed: " + violations);
   }

@@ -16,10 +16,7 @@ import java.util.Optional;
  *
  * @author Navjyot Joshi
  */
-public record EdsFile(
-    Optional<LocalDate> fileDate,
-    Optional<Instant> effectiveDateTime,
-    List<VopParticipant> participants) {
+public record EdsFile(Optional<LocalDate> fileDate, Optional<Instant> effectiveDateTime, List<VopParticipant> participants) {
 
   /** Copies. */
   public EdsFile {

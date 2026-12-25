@@ -37,12 +37,7 @@ import org.junit.jupiter.api.extension.ParameterResolver;
  *
  * @author Navjyot Joshi
  */
-public final class PayeeMatchSandboxExtension
-    implements BeforeAllCallback,
-        AfterAllCallback,
-        BeforeEachCallback,
-        AfterEachCallback,
-        ParameterResolver {
+public final class PayeeMatchSandboxExtension implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback, ParameterResolver {
 
   private final Supplier<PayeeMatchSandbox> factory;
   private PayeeMatchSandbox sandbox;
@@ -118,9 +113,7 @@ public final class PayeeMatchSandboxExtension
   @Override
   public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
     Class<?> type = parameter.getParameter().getType();
-    return type == PayeeMatchSandbox.class
-        || type == UkCopClient.class
-        || type == EpcVopClient.class;
+    return type == PayeeMatchSandbox.class || type == UkCopClient.class || type == EpcVopClient.class;
   }
 
   @Override

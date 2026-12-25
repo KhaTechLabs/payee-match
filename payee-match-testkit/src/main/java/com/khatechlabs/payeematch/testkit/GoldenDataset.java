@@ -26,11 +26,7 @@ public final class GoldenDataset {
 
   /** The UK golden cases. */
   public static CsvPairDataset uk() {
-    return load(
-        "uk-golden.csv",
-        "golden-uk",
-        "Hand-written UK cases, labelled pair by pair by the project from public naming"
-            + " conventions. Made-up names.");
+    return load("uk-golden.csv", "golden-uk", "Hand-written UK cases, labelled pair by pair by the project from public naming" + " conventions. Made-up names.");
   }
 
   /**
@@ -39,11 +35,7 @@ public final class GoldenDataset {
    * origin column holds the language group of a personal name, for per-group results.
    */
   public static CsvPairDataset eu() {
-    return load(
-        "eu-golden.csv",
-        "golden-eu",
-        "Hand-written EU cases, labelled pair by pair by the project from public naming"
-            + " conventions and the EPC matching recommendations. Made-up names.");
+    return load("eu-golden.csv", "golden-eu", "Hand-written EU cases, labelled pair by pair by the project from public naming" + " conventions and the EPC matching recommendations. Made-up names.");
   }
 
   /** Whether {@code pair} is a known weakness, reported but not gated. */
@@ -57,8 +49,7 @@ public final class GoldenDataset {
       if (in == null) {
         throw new IllegalStateException("Missing resource " + resource);
       }
-      return CsvPairDataset.fromReader(
-          name, description, new InputStreamReader(in, StandardCharsets.UTF_8));
+      return CsvPairDataset.fromReader(name, description, new InputStreamReader(in, StandardCharsets.UTF_8));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

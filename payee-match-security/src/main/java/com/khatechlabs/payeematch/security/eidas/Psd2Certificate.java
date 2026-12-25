@@ -25,13 +25,7 @@ import java.util.Set;
  *
  * @author Navjyot Joshi
  */
-public record Psd2Certificate(
-    Psd2Identifier identifier,
-    Set<Psd2Role> roles,
-    Optional<String> authorityName,
-    Optional<String> authorityId,
-    boolean qualified,
-    boolean websiteAuthentication) {
+public record Psd2Certificate(Psd2Identifier identifier, Set<Psd2Role> roles, Optional<String> authorityName, Optional<String> authorityId, boolean qualified, boolean websiteAuthentication) {
 
   /** Subject attribute holding the PSP identifier (X.520 organizationIdentifier). */
   static final String ORGANIZATION_IDENTIFIER = "2.5.4.97";
@@ -56,10 +50,7 @@ public record Psd2Certificate(
     if (identifier == null) {
       throw new IllegalArgumentException("identifier must not be null");
     }
-    roles =
-        roles == null || roles.isEmpty()
-            ? Set.of()
-            : Collections.unmodifiableSet(EnumSet.copyOf(roles));
+    roles = roles == null || roles.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(roles));
     authorityName = authorityName == null ? Optional.empty() : authorityName;
     authorityId = authorityId == null ? Optional.empty() : authorityId;
   }
@@ -109,14 +100,7 @@ public record Psd2Certificate(
       qualified = false;
       web = false;
     }
-    return Optional.of(
-        new Psd2Certificate(
-            id.get(),
-            roles,
-            Optional.ofNullable(authority[0]),
-            Optional.ofNullable(authority[1]),
-            qualified,
-            web));
+    return Optional.of(new Psd2Certificate(id.get(), roles, Optional.ofNullable(authority[0]), Optional.ofNullable(authority[1]), qualified, web));
   }
 
   /** Name ::= SEQUENCE OF SET OF SEQUENCE { type OID, value ANY }. */

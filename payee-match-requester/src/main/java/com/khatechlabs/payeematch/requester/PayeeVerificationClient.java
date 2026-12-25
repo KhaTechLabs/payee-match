@@ -31,8 +31,7 @@ public interface PayeeVerificationClient {
    * @throws java.util.concurrent.CompletionException if a check failed with an exception rather
    *     than a result
    */
-  default List<VerificationResult> verifyBatch(
-      List<PayeeCheckRequest> requests, int maxConcurrent) {
+  default List<VerificationResult> verifyBatch(List<PayeeCheckRequest> requests, int maxConcurrent) {
     if (requests == null) {
       throw new IllegalArgumentException("requests must not be null");
     }

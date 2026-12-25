@@ -14,10 +14,7 @@ import java.util.Optional;
  *
  * @author Navjyot Joshi
  */
-public record VopAnswer(
-    Optional<VopMatchCode> nameMatch,
-    Optional<VopMatchCode> idMatch,
-    Optional<String> matchedName) {
+public record VopAnswer(Optional<VopMatchCode> nameMatch, Optional<VopMatchCode> idMatch, Optional<String> matchedName) {
 
   /** Validates the rules of the specification. */
   public VopAnswer {
@@ -46,8 +43,7 @@ public record VopAnswer(
 
   /** A close match of a name, with the name held. */
   public static VopAnswer closeMatch(String matchedName) {
-    return new VopAnswer(
-        Optional.of(VopMatchCode.CMTC), Optional.empty(), Optional.of(matchedName));
+    return new VopAnswer(Optional.of(VopMatchCode.CMTC), Optional.empty(), Optional.of(matchedName));
   }
 
   /** The result of an identification-code check. */

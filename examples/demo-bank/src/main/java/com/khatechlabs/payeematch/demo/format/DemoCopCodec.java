@@ -28,8 +28,7 @@ import org.springframework.stereotype.Component;
  * @author Navjyot Joshi
  */
 @Component
-public class DemoCopCodec
-    implements SchemeCodec<DemoCopCodec.CopRequest, DemoCopCodec.CopResponse> {
+public class DemoCopCodec implements SchemeCodec<DemoCopCodec.CopRequest, DemoCopCodec.CopResponse> {
 
   /**
    * A check request on the wire.
@@ -40,12 +39,8 @@ public class DemoCopCodec
    * @param name the name the payer typed
    * @param accountType PERSONAL or BUSINESS, or null if the payer did not say
    */
-  public record CopRequest(
-      String sortCode,
-      String accountNumber,
-      String secondaryReference,
-      String name,
-      String accountType) {}
+  public record CopRequest(String sortCode, String accountNumber, String secondaryReference, String name, String accountType) {
+  }
 
   /**
    * A check answer on the wire.
@@ -54,32 +49,24 @@ public class DemoCopCodec
    * @param reasonCode the UK reason code, or null for a match
    * @param accountName the holder's name, only when the rules allow returning it
    */
-  public record CopResponse(String outcome, String reasonCode, String accountName) {}
+  public record CopResponse(String outcome, String reasonCode, String accountName) {
+  }
 
   @Override
   public PayeeCheckRequest decodeRequest(CopRequest m) {
     try {
-      UkAccount account =
-          new UkAccount(
-              SortCode.parse(m.sortCode()),
-              m.accountNumber(),
-              Optional.ofNullable(m.secondaryReference()));
-      AccountType type =
-          m.accountType() == null
-              ? AccountType.UNKNOWN
-              : AccountType.valueOf(m.accountType().toUpperCase(Locale.ROOT));
+      UkAccount account = new UkAccount(SortCode.parse(m.sortCode()), m.accountNumber(), Optional.ofNullable(m.secondaryReference()));
+      AccountType type = m.accountType() == null ? AccountType.UNKNOWN : AccountType.valueOf(m.accountType().toUpperCase(Locale.ROOT));
       return new PayeeCheckRequest(account, m.name(), type);
     } catch (IllegalArgumentException | NullPointerException e) {
       // Never echo the input: it holds a name and account details.
-      throw new SchemeException(
-          Problem.of(400, "Bad request", "Invalid sort code, account number, name or type"));
+      throw new SchemeException(Problem.of(400, "Bad request", "Invalid sort code, account number, name or type"));
     }
   }
 
   @Override
   public CopResponse encodeResponse(PayeeCheckResponse r) {
-    return new CopResponse(
-        r.outcome().name(), r.reasonCode().orElse(null), r.accountName().orElse(null));
+    return new CopResponse(r.outcome().name(), r.reasonCode().orElse(null), r.accountName().orElse(null));
   }
 
   @Override
@@ -87,21 +74,13 @@ public class DemoCopCodec
     if (!(r.account() instanceof UkAccount a)) {
       throw new IllegalArgumentException("only UK accounts are checked");
     }
-    return new CopRequest(
-        a.sortCode().digits(),
-        a.accountNumber(),
-        a.secondaryReference().orElse(null),
-        r.name(),
-        r.accountType() == AccountType.UNKNOWN ? null : r.accountType().name());
+    return new CopRequest(a.sortCode().digits(), a.accountNumber(), a.secondaryReference().orElse(null), r.name(), r.accountType() == AccountType.UNKNOWN ? null : r.accountType().name());
   }
 
   @Override
   public PayeeCheckResponse decodeResponse(CopResponse m) {
     try {
-      return new PayeeCheckResponse(
-          CheckOutcome.valueOf(m.outcome()),
-          Optional.ofNullable(m.reasonCode()),
-          Optional.ofNullable(m.accountName()));
+      return new PayeeCheckResponse(CheckOutcome.valueOf(m.outcome()), Optional.ofNullable(m.reasonCode()), Optional.ofNullable(m.accountName()));
     } catch (IllegalArgumentException | NullPointerException e) {
       throw new SchemeException(Problem.of(502, "Invalid response", "Unknown outcome"));
     }

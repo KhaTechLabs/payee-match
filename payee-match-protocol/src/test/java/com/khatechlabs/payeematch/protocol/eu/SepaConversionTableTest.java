@@ -22,9 +22,7 @@ class SepaConversionTableTest {
   void everyRowOfTheTableIsConvertedAsTheTableSays() throws Exception {
     List<String> wrong = new ArrayList<>();
     int rows = 0;
-    try (var in =
-            com.khatechlabs.payeematch.core.SepaConversionTable.class.getResourceAsStream(
-                "sepa-conversion-table.tsv");
+    try (var in = com.khatechlabs.payeematch.core.SepaConversionTable.class.getResourceAsStream("sepa-conversion-table.tsv");
         var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
       String line;
       while ((line = reader.readLine()) != null) {

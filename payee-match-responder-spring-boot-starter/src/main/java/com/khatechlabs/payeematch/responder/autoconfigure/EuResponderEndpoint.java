@@ -62,19 +62,12 @@ final class EuResponderEndpoint {
       // One byte more than allowed, so the engine can tell an oversized body.
       body = in.readNBytes(engine.maxBodyBytes() + 1);
     }
-    ResponderEngine.Outbound out =
-        engine.handle(
-            new EuResponderEngine.Inbound(
-                body,
-                Optional.ofNullable(servlet.getHeader(VopWire.REQUEST_ID)),
-                Optional.ofNullable(servlet.getHeader(VopWire.REQUEST_TIMESTAMP)),
-                certificate(servlet)));
-    return ServerResponse.status(out.status())
-        .build(
-            (req, res) -> {
-              write(res, out);
-              return null;
-            });
+    ResponderEngine.Outbound out = engine.handle(
+        new EuResponderEngine.Inbound(body, Optional.ofNullable(servlet.getHeader(VopWire.REQUEST_ID)), Optional.ofNullable(servlet.getHeader(VopWire.REQUEST_TIMESTAMP)), certificate(servlet)));
+    return ServerResponse.status(out.status()).build((req, res) -> {
+      write(res, out);
+      return null;
+    });
   }
 
   /** Reads a certificate forwarded as URL-encoded PEM or as Base64 DER. */
@@ -83,23 +76,17 @@ final class EuResponderEndpoint {
     try {
       // URL-encoded PEM has escapes such as %0A for its line breaks; neither raw PEM nor Base64
       // contains a %.
-      String text =
-          value.indexOf('%') >= 0 ? URLDecoder.decode(value, StandardCharsets.UTF_8) : value;
-      bytes =
-          text.startsWith("-----")
-              ? text.getBytes(StandardCharsets.US_ASCII)
-              : Base64.getMimeDecoder().decode(text);
+      String text = value.indexOf('%') >= 0 ? URLDecoder.decode(value, StandardCharsets.UTF_8) : value;
+      bytes = text.startsWith("-----") ? text.getBytes(StandardCharsets.US_ASCII) : Base64.getMimeDecoder().decode(text);
       CertificateFactory factory = CertificateFactory.getInstance("X.509");
-      return Optional.of(
-          (X509Certificate) factory.generateCertificate(new ByteArrayInputStream(bytes)));
+      return Optional.of((X509Certificate) factory.generateCertificate(new ByteArrayInputStream(bytes)));
     } catch (IllegalArgumentException | CertificateException | ClassCastException e) {
       LOG.warn("Forwarded client certificate could not be read: {}", e.getClass().getSimpleName());
       return Optional.empty();
     }
   }
 
-  private static void write(HttpServletResponse res, ResponderEngine.Outbound out)
-      throws IOException {
+  private static void write(HttpServletResponse res, ResponderEngine.Outbound out) throws IOException {
     res.setContentType(out.contentType());
     res.setHeader("Cache-Control", "no-store");
     out.headers().forEach(res::setHeader);

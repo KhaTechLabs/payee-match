@@ -68,7 +68,7 @@ mvn verify
 ```
 
 This compiles with Error Prone (warnings fail the build), runs the tests, and checks formatting
-(google-java-format through Spotless) and Checkstyle. To fix formatting:
+(the Eclipse formatter through Spotless, set up in `config/eclipse-formatter.xml`, with lines up to 200 characters) and Checkstyle. To fix formatting:
 
 ```
 mvn spotless:apply

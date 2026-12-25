@@ -26,7 +26,8 @@ public final class UkAccountNumbers {
   }
 
   /** A sort code and account number after conversion. */
-  public record Standardised(SortCode sortCode, String accountNumber) {}
+  public record Standardised(SortCode sortCode, String accountNumber) {
+  }
 
   private UkAccountNumbers() {}
 
@@ -41,8 +42,7 @@ public final class UkAccountNumbers {
    */
   public static String standardise(String accountNumber, LongNumberRule rule) {
     if (rule == LongNumberRule.MOVE_FIRST_DIGIT_TO_SORT_CODE) {
-      throw new IllegalArgumentException(
-          "this rule changes the sort code; use standardiseWithSortCode");
+      throw new IllegalArgumentException("this rule changes the sort code; use standardiseWithSortCode");
     }
     String d = digitsOnly(accountNumber);
     return switch (d.length()) {
@@ -51,8 +51,7 @@ public final class UkAccountNumbers {
       case 8 -> d;
       case 9, 10 -> {
         if (rule == null) {
-          throw new IllegalArgumentException(
-              "a nine or ten digit account number needs the institution's rule");
+          throw new IllegalArgumentException("a nine or ten digit account number needs the institution's rule");
         }
         yield rule == LongNumberRule.FIRST_EIGHT ? d.substring(0, 8) : d.substring(d.length() - 8);
       }
@@ -64,8 +63,7 @@ public final class UkAccountNumbers {
    * Converts a sort code and account number together, which only {@link
    * LongNumberRule#MOVE_FIRST_DIGIT_TO_SORT_CODE} needs; other rules leave the sort code unchanged.
    */
-  public static Standardised standardiseWithSortCode(
-      SortCode sortCode, String accountNumber, LongNumberRule rule) {
+  public static Standardised standardiseWithSortCode(SortCode sortCode, String accountNumber, LongNumberRule rule) {
     if (rule != LongNumberRule.MOVE_FIRST_DIGIT_TO_SORT_CODE) {
       return new Standardised(sortCode, standardise(accountNumber, rule));
     }

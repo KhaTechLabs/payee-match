@@ -22,14 +22,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("demo.requester")
-public record RequesterProperties(
-    String clientId,
-    Transport transport,
-    Signing signing,
-    List<ParticipantSettings> participants,
-    @DefaultValue("3s") Duration attemptTimeout,
-    @DefaultValue("5s") Duration deadline,
-    @DefaultValue("2") int maxAttempts) {
+public record RequesterProperties(String clientId, Transport transport, Signing signing, List<ParticipantSettings> participants, @DefaultValue("3s") Duration attemptTimeout,
+    @DefaultValue("5s") Duration deadline, @DefaultValue("2") int maxAttempts) {
 
   /** Copies the list. */
   public RequesterProperties {
@@ -43,7 +37,8 @@ public record RequesterProperties(
    * @param privateKey its key, unencrypted PKCS#8 PEM; readable only by the application
    * @param trust the scheme's certificate authorities, PEM; nothing else is trusted
    */
-  public record Transport(Path certificate, Path privateKey, Path trust) {}
+  public record Transport(Path certificate, Path privateKey, Path trust) {
+  }
 
   /**
    * Signing key for messages and client assertions.
@@ -52,8 +47,8 @@ public record RequesterProperties(
    * @param kid the key's id, as registered in the scheme directory
    * @param privateKey the key, unencrypted PKCS#8 PEM
    */
-  public record Signing(
-      @DefaultValue("ES256") JwsAlgorithm algorithm, String kid, Path privateKey) {}
+  public record Signing(@DefaultValue("ES256") JwsAlgorithm algorithm, String kid, Path privateKey) {
+  }
 
   /**
    * One institution Demo Bank sends checks to.
@@ -64,6 +59,6 @@ public record RequesterProperties(
    * @param firstSortCode first sort code of the range it serves
    * @param lastSortCode last sort code of the range, the same as the first for one sort code
    */
-  public record ParticipantSettings(
-      String id, URI endpoint, URI tokenUri, String firstSortCode, String lastSortCode) {}
+  public record ParticipantSettings(String id, URI endpoint, URI tokenUri, String firstSortCode, String lastSortCode) {
+  }
 }

@@ -49,14 +49,8 @@ public final class OutcomeSnapshot {
    * @param answer the recorded answer with the labelled account type
    * @param unknownAnswer the recorded answer with an unknown account type
    */
-  public record Entry(
-      String id,
-      AccountType type,
-      String country,
-      String submitted,
-      String registered,
-      String answer,
-      String unknownAnswer) {}
+  public record Entry(String id, AccountType type, String country, String submitted, String registered, String answer, String unknownAnswer) {
+  }
 
   private final String ruleSetVersion;
   private final List<Entry> entries;
@@ -77,20 +71,11 @@ public final class OutcomeSnapshot {
         }
       }
       MatchResult labelled = answer(matcher, p.submitted(), p.registered(), p.type(), p.country());
-      MatchResult unknown =
-          answer(matcher, p.submitted(), p.registered(), AccountType.UNKNOWN, p.country());
+      MatchResult unknown = answer(matcher, p.submitted(), p.registered(), AccountType.UNKNOWN, p.country());
       version = labelled.ruleSetVersion();
       String a = describe(labelled);
       String u = describe(unknown);
-      out.add(
-          new Entry(
-              p.id(),
-              p.type(),
-              p.country(),
-              p.submitted(),
-              p.registered(),
-              a,
-              u.equals(a) ? SAME : u));
+      out.add(new Entry(p.id(), p.type(), p.country(), p.submitted(), p.registered(), a, u.equals(a) ? SAME : u));
     }
     return new OutcomeSnapshot(version == null ? "" : version, out);
   }
@@ -145,8 +130,7 @@ public final class OutcomeSnapshot {
     String versionNow = null;
     for (Entry e : entries) {
       MatchResult labelled = answer(matcher, e.submitted(), e.registered(), e.type(), e.country());
-      MatchResult unknown =
-          answer(matcher, e.submitted(), e.registered(), AccountType.UNKNOWN, e.country());
+      MatchResult unknown = answer(matcher, e.submitted(), e.registered(), AccountType.UNKNOWN, e.country());
       versionNow = labelled.ruleSetVersion();
       String a = describe(labelled);
       String u = describe(unknown);
@@ -177,17 +161,7 @@ public final class OutcomeSnapshot {
       w.write(RULE_SET + ruleSetVersion + "\n");
       w.write("# id\ttype\tcountry\tsubmitted\tregistered\tanswer\tanswer if type unknown\n");
       for (Entry e : entries) {
-        w.write(
-            String.join(
-                    "\t",
-                    e.id(),
-                    e.type().name(),
-                    e.country(),
-                    e.submitted(),
-                    e.registered(),
-                    e.answer(),
-                    e.unknownAnswer())
-                + "\n");
+        w.write(String.join("\t", e.id(), e.type().name(), e.country(), e.submitted(), e.registered(), e.answer(), e.unknownAnswer()) + "\n");
       }
     }
   }
@@ -195,27 +169,15 @@ public final class OutcomeSnapshot {
   /** The answer as written in the file: {@code OUTCOME score REASONS[ -> name]}. */
   static String describe(MatchResult r) {
     String reasons = r.reasonCodes().stream().map(Enum::name).collect(Collectors.joining(","));
-    String text =
-        r.outcome().name() + " " + String.format(Locale.ROOT, "%.4f", r.score()) + " " + reasons;
+    String text = r.outcome().name() + " " + String.format(Locale.ROOT, "%.4f", r.score()) + " " + reasons;
     return r.matchedName().map(n -> text + " -> " + n).orElse(text);
   }
 
-  private static MatchResult answer(
-      PayeeMatcher matcher, String submitted, String registered, AccountType type, String country) {
+  private static MatchResult answer(PayeeMatcher matcher, String submitted, String registered, AccountType type, String country) {
     return matcher.evaluate(MatchRequest.of(submitted, registered, type, country));
   }
 
   private static String line(Entry e, String type, String was, String now) {
-    return e.id()
-        + " ["
-        + type
-        + "] "
-        + e.submitted()
-        + " | "
-        + e.registered()
-        + "\n    was: "
-        + was
-        + "\n    now: "
-        + now;
+    return e.id() + " [" + type + "] " + e.submitted() + " | " + e.registered() + "\n    was: " + was + "\n    now: " + now;
   }
 }

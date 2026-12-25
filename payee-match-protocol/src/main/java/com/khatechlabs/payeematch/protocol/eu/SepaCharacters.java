@@ -37,7 +37,7 @@ public final class SepaCharacters {
   public static String toBasic(String name, int max) {
     String text = compose(name);
     StringBuilder sb = new StringBuilder(text.length());
-    for (int i = 0; i < text.length(); ) {
+    for (int i = 0; i < text.length();) {
       int cp = text.codePointAt(i);
       i += Character.charCount(cp);
       String out = convert(cp);
@@ -67,11 +67,11 @@ public final class SepaCharacters {
       return String.valueOf((char) cp);
     }
     switch (cp) {
-      case '&':
+      case '&' :
         return "+";
-      case '"':
+      case '"' :
         return ".";
-      default:
+      default :
         break;
     }
     String mapped = SepaConversionTable.replacement(cp);
@@ -89,10 +89,7 @@ public final class SepaCharacters {
   }
 
   private static boolean isBasic(char ch) {
-    return (ch >= 'a' && ch <= 'z')
-        || (ch >= 'A' && ch <= 'Z')
-        || (ch >= '0' && ch <= '9')
-        || " /-?:().,'+".indexOf(ch) >= 0;
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || " /-?:().,'+".indexOf(ch) >= 0;
   }
 
   /**
@@ -102,7 +99,7 @@ public final class SepaCharacters {
    */
   private static String compose(String name) {
     StringBuilder sb = new StringBuilder(name.length());
-    for (int i = 0; i < name.length(); ) {
+    for (int i = 0; i < name.length();) {
       int cp = name.codePointAt(i);
       i += Character.charCount(cp);
       String one = new String(Character.toChars(cp));

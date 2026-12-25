@@ -13,4 +13,5 @@ import javax.net.ssl.SSLParameters;
  *
  * @author Navjyot Joshi
  */
-public record TlsSetup(SSLContext context, SSLParameters parameters) {}
+public record TlsSetup(SSLContext context, SSLParameters parameters) {
+}

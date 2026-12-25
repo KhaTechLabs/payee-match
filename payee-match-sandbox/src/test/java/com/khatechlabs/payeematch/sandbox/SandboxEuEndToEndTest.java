@@ -44,15 +44,7 @@ class SandboxEuEndToEndTest {
 
   @BeforeAll
   static void client() {
-    fast =
-        SANDBOX
-            .sandbox()
-            .euClientBuilder()
-            .attemptTimeout(Duration.ofSeconds(2))
-            .deadline(Duration.ofSeconds(4))
-            .backoff(Duration.ZERO)
-            .circuitBreaker(1_000, Duration.ofSeconds(1))
-            .build();
+    fast = SANDBOX.sandbox().euClientBuilder().attemptTimeout(Duration.ofSeconds(2)).deadline(Duration.ofSeconds(4)).backoff(Duration.ZERO).circuitBreaker(1_000, Duration.ofSeconds(1)).build();
   }
 
   @AfterAll
@@ -74,8 +66,7 @@ class SandboxEuEndToEndTest {
 
   @Test
   void personalAccount(EpcVopClient client) {
-    EuVerificationResult r =
-        client.verify(EuPayeeCheck.name(SandboxEuScenarios.PERSONAL, "Juergen Mueller"));
+    EuVerificationResult r = client.verify(EuPayeeCheck.name(SandboxEuScenarios.PERSONAL, "Juergen Mueller"));
     assertEquals(Optional.of(VopMatchCode.MTCH), r.code());
     assertEquals(Optional.of(SandboxEuScenarios.BIC), r.payeeBic());
   }
@@ -89,8 +80,7 @@ class SandboxEuEndToEndTest {
 
   @Test
   void otherNameDoesNotMatch() {
-    assertEquals(
-        Optional.of(VopMatchCode.NMTC), code(SandboxEuScenarios.PERSONAL, "Hans Zimmermann"));
+    assertEquals(Optional.of(VopMatchCode.NMTC), code(SandboxEuScenarios.PERSONAL, "Hans Zimmermann"));
   }
 
   @Test
@@ -106,8 +96,7 @@ class SandboxEuEndToEndTest {
 
   @Test
   void tradingNameMatches() {
-    assertEquals(
-        Optional.of(VopMatchCode.MTCH), code(SandboxEuScenarios.TRADING_AS, "Pasticceria Rossi"));
+    assertEquals(Optional.of(VopMatchCode.MTCH), code(SandboxEuScenarios.TRADING_AS, "Pasticceria Rossi"));
   }
 
   @Test
@@ -124,28 +113,10 @@ class SandboxEuEndToEndTest {
 
   @Test
   void identificationCodesAreChecked() {
-    assertEquals(
-        Optional.of(VopMatchCode.MTCH),
-        fast.verify(EuPayeeCheck.identifier(SandboxEuScenarios.BUSINESS, SandboxEuScenarios.LEI))
-            .code());
-    assertEquals(
-        Optional.of(VopMatchCode.MTCH),
-        fast.verify(
-                EuPayeeCheck.identifier(
-                    SandboxEuScenarios.BUSINESS, PartyIdentifier.code("TXID", "de 123 456 789")))
-            .code());
-    assertEquals(
-        Optional.of(VopMatchCode.NMTC),
-        fast.verify(
-                EuPayeeCheck.identifier(
-                    SandboxEuScenarios.BUSINESS, PartyIdentifier.code("TXID", "DE999999999")))
-            .code());
-    assertEquals(
-        Optional.of(VerificationFailure.NOT_SUPPORTED),
-        fast.verify(
-                EuPayeeCheck.identifier(
-                    SandboxEuScenarios.BUSINESS, PartyIdentifier.code("CUST", "42")))
-            .failure());
+    assertEquals(Optional.of(VopMatchCode.MTCH), fast.verify(EuPayeeCheck.identifier(SandboxEuScenarios.BUSINESS, SandboxEuScenarios.LEI)).code());
+    assertEquals(Optional.of(VopMatchCode.MTCH), fast.verify(EuPayeeCheck.identifier(SandboxEuScenarios.BUSINESS, PartyIdentifier.code("TXID", "de 123 456 789"))).code());
+    assertEquals(Optional.of(VopMatchCode.NMTC), fast.verify(EuPayeeCheck.identifier(SandboxEuScenarios.BUSINESS, PartyIdentifier.code("TXID", "DE999999999"))).code());
+    assertEquals(Optional.of(VerificationFailure.NOT_SUPPORTED), fast.verify(EuPayeeCheck.identifier(SandboxEuScenarios.BUSINESS, PartyIdentifier.code("CUST", "42"))).failure());
   }
 
   @Test
@@ -161,21 +132,11 @@ class SandboxEuEndToEndTest {
   @Test
   void standardFaults() {
     assertEquals(Optional.of(VerificationFailure.TIMEOUT), fault(SandboxEuScenarios.FAULT_TIMEOUT));
-    assertEquals(
-        Optional.of(VerificationFailure.RESPONDER_ERROR),
-        fault(SandboxEuScenarios.FAULT_SERVER_ERROR));
-    assertEquals(
-        Optional.of(VerificationFailure.RESPONDER_ERROR),
-        fault(SandboxEuScenarios.FAULT_UNAVAILABLE));
-    assertEquals(
-        Optional.of(VerificationFailure.RATE_LIMITED),
-        fault(SandboxEuScenarios.FAULT_RATE_LIMITED));
-    assertEquals(
-        Optional.of(VerificationFailure.INVALID_RESPONSE),
-        fault(SandboxEuScenarios.FAULT_MALFORMED));
-    assertEquals(
-        Optional.of(VerificationFailure.CONNECTION_FAILED),
-        fault(SandboxEuScenarios.FAULT_CONNECTION_CLOSED));
+    assertEquals(Optional.of(VerificationFailure.RESPONDER_ERROR), fault(SandboxEuScenarios.FAULT_SERVER_ERROR));
+    assertEquals(Optional.of(VerificationFailure.RESPONDER_ERROR), fault(SandboxEuScenarios.FAULT_UNAVAILABLE));
+    assertEquals(Optional.of(VerificationFailure.RATE_LIMITED), fault(SandboxEuScenarios.FAULT_RATE_LIMITED));
+    assertEquals(Optional.of(VerificationFailure.INVALID_RESPONSE), fault(SandboxEuScenarios.FAULT_MALFORMED));
+    assertEquals(Optional.of(VerificationFailure.CONNECTION_FAILED), fault(SandboxEuScenarios.FAULT_CONNECTION_CLOSED));
   }
 
   private static Optional<VerificationFailure> fault(Iban iban) {
@@ -184,8 +145,7 @@ class SandboxEuEndToEndTest {
 
   @Test
   void slowAccountAnswersAfterASecond(EpcVopClient client) {
-    EuVerificationResult r =
-        client.verify(EuPayeeCheck.name(SandboxEuScenarios.FAULT_SLOW, "Anna Becker"));
+    EuVerificationResult r = client.verify(EuPayeeCheck.name(SandboxEuScenarios.FAULT_SLOW, "Anna Becker"));
     assertEquals(CheckOutcome.MATCH, r.outcome());
     assertTrue(r.elapsed().compareTo(Duration.ofMillis(900)) >= 0, r.elapsed().toString());
   }
@@ -193,9 +153,7 @@ class SandboxEuEndToEndTest {
   @Test
   void faultSetDuringATestIsClearedAfterIt(PayeeMatchSandbox sandbox) {
     sandbox.fault(SandboxEuScenarios.PERSONAL, Fault.status(503));
-    assertEquals(
-        Optional.of(VerificationFailure.RESPONDER_ERROR),
-        name(SandboxEuScenarios.PERSONAL, "Jürgen Müller").failure());
+    assertEquals(Optional.of(VerificationFailure.RESPONDER_ERROR), name(SandboxEuScenarios.PERSONAL, "Jürgen Müller").failure());
   }
 
   @Test
@@ -214,20 +172,9 @@ class SandboxEuEndToEndTest {
   @Test
   void requesterNotInTheDirectoryIsRefused(PayeeMatchSandbox sandbox) {
     Bic stranger = Bic.parse("SBXXDEF0XXX");
-    EpcDirectory withStranger =
-        StaticEpcDirectory.of(
-            List.of(
-                new VopParticipant(
-                    SandboxEuScenarios.BIC,
-                    Set.of(),
-                    Optional.of(sandbox.euCheckUri()),
-                    Set.of("LEI"))));
-    try (EpcVopClient client =
-        EpcVopClient.builder(sandbox.httpClient(), withStranger, stranger)
-            .bicResolver(sandbox.euBicResolver())
-            .build()) {
-      EuVerificationResult r =
-          client.verify(EuPayeeCheck.name(SandboxEuScenarios.PERSONAL, "Jürgen Müller"));
+    EpcDirectory withStranger = StaticEpcDirectory.of(List.of(new VopParticipant(SandboxEuScenarios.BIC, Set.of(), Optional.of(sandbox.euCheckUri()), Set.of("LEI"))));
+    try (EpcVopClient client = EpcVopClient.builder(sandbox.httpClient(), withStranger, stranger).bicResolver(sandbox.euBicResolver()).build()) {
+      EuVerificationResult r = client.verify(EuPayeeCheck.name(SandboxEuScenarios.PERSONAL, "Jürgen Müller"));
       assertEquals(Optional.of(VerificationFailure.UNAUTHORIZED), r.failure());
       assertEquals(Optional.of(VopErrorCode.CLIENT_INCONSISTENT), r.errorCode());
     }
@@ -243,9 +190,7 @@ class SandboxEuEndToEndTest {
     SandboxEuAccounts read = SandboxEuAccounts.fromCsv(new StringReader(w.toString()));
     assertEquals(standard.all(), read.all());
     assertTrue(standard.size() > 120, "size " + standard.size());
-    assertEquals(
-        List.of(SandboxEuScenarios.LEI, SandboxEuScenarios.TAX_ID),
-        read.find(SandboxEuScenarios.BUSINESS).orElseThrow().identifiers());
+    assertEquals(List.of(SandboxEuScenarios.LEI, SandboxEuScenarios.TAX_ID), read.find(SandboxEuScenarios.BUSINESS).orElseThrow().identifiers());
   }
 
   @Test

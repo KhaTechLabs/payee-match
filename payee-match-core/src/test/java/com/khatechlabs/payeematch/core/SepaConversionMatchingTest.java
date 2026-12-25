@@ -18,11 +18,7 @@ import org.junit.jupiter.api.Test;
  */
 class SepaConversionMatchingTest {
 
-  private static final PayeeMatcher MATCHER =
-      PayeeMatcher.builder()
-          .rulePack(RulePack.classpath("uk"))
-          .config(MatchConfig.epcRecommendations())
-          .build();
+  private static final PayeeMatcher MATCHER = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).config(MatchConfig.epcRecommendations()).build();
 
   private static MatchOutcome outcome(String submitted, String held) {
     return MATCHER.evaluate(MatchRequest.of(submitted, held, AccountType.PERSONAL, "DE")).outcome();
@@ -44,32 +40,16 @@ class SepaConversionMatchingTest {
 
   @Test
   void theTableIsNotUsedUnlessTheConfigurationAsksForIt() {
-    PayeeMatcher plain =
-        PayeeMatcher.builder()
-            .rulePack(RulePack.classpath("uk"))
-            .config(MatchConfig.defaults())
-            .build();
-    assertEquals(
-        MatchOutcome.CLOSE_MATCH,
-        plain
-            .evaluate(MatchRequest.of("Hans Weis", "Hans Weiß", AccountType.PERSONAL, "GB"))
-            .outcome());
+    PayeeMatcher plain = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).config(MatchConfig.defaults()).build();
+    assertEquals(MatchOutcome.CLOSE_MATCH, plain.evaluate(MatchRequest.of("Hans Weis", "Hans Weiß", AccountType.PERSONAL, "GB")).outcome());
     assertEquals(false, MatchConfig.defaults().sepaConversionEquivalent());
     assertEquals(true, MatchConfig.epcRecommendations().sepaConversionEquivalent());
   }
 
   @Test
   void soundAlikeMatchingIsOffUnlessTheConfigurationAsksForIt() {
-    PayeeMatcher plain =
-        PayeeMatcher.builder()
-            .rulePack(RulePack.classpath("uk"))
-            .config(MatchConfig.defaults())
-            .build();
-    assertEquals(
-        MatchOutcome.NO_MATCH,
-        plain
-            .evaluate(MatchRequest.of("Stefan Meier", "Stephan Meier", AccountType.PERSONAL, "GB"))
-            .outcome());
+    PayeeMatcher plain = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).config(MatchConfig.defaults()).build();
+    assertEquals(MatchOutcome.NO_MATCH, plain.evaluate(MatchRequest.of("Stefan Meier", "Stephan Meier", AccountType.PERSONAL, "GB")).outcome());
     assertEquals(false, MatchConfig.defaults().phoneticMatch());
     assertEquals(true, MatchConfig.epcRecommendations().phoneticMatch());
   }
@@ -98,8 +78,7 @@ class SepaConversionMatchingTest {
   void everyLetterOfTheTableMatchesItsConversion() throws Exception {
     List<String> wrong = new ArrayList<>();
     int checked = 0;
-    try (var in = SepaConversionTable.class.getResourceAsStream("sepa-conversion-table.tsv");
-        var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+    try (var in = SepaConversionTable.class.getResourceAsStream("sepa-conversion-table.tsv"); var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
       String line;
       while ((line = reader.readLine()) != null) {
         if (line.isEmpty() || line.startsWith("#")) {
@@ -110,17 +89,14 @@ class SepaConversionMatchingTest {
         String letter = new String(Character.toChars(cp));
         String converted = SepaConversionTable.replacement(cp);
         // A Greek or Cyrillic letter inside a Latin word is a lookalike, never a match.
-        if (Character.UnicodeScript.of(cp) != Character.UnicodeScript.LATIN
-            || !Character.isLetter(cp)
-            || !converted.chars().allMatch(Character::isLetter)) {
+        if (Character.UnicodeScript.of(cp) != Character.UnicodeScript.LATIN || !Character.isLetter(cp) || !converted.chars().allMatch(Character::isLetter)) {
           continue;
         }
         checked++;
         String held = "Anna Mar" + letter + "ten";
         String sent = "Anna Mar" + converted + "ten";
         if (outcome(sent, held) != MatchOutcome.MATCH) {
-          wrong.add(
-              String.format("U+%04X %s -> %s: %s", cp, letter, converted, outcome(sent, held)));
+          wrong.add(String.format("U+%04X %s -> %s: %s", cp, letter, converted, outcome(sent, held)));
         }
       }
     }

@@ -38,15 +38,13 @@ public interface IbanBicResolver {
       throw new IllegalArgumentException("table must not be null");
     }
     TreeMap<String, Bic> copy = new TreeMap<>();
-    table.forEach(
-        (k, v) -> {
-          String key = k == null ? "" : k.replace(" ", "").toUpperCase(Locale.ROOT);
-          if (key.length() < 3 || v == null) {
-            throw new IllegalArgumentException(
-                "Each key needs a country code and a bank code, and a BIC");
-          }
-          copy.put(key, v);
-        });
+    table.forEach((k, v) -> {
+      String key = k == null ? "" : k.replace(" ", "").toUpperCase(Locale.ROOT);
+      if (key.length() < 3 || v == null) {
+        throw new IllegalArgumentException("Each key needs a country code and a bank code, and a BIC");
+      }
+      copy.put(key, v);
+    });
     return iban -> {
       String domestic = iban.country() + iban.bban();
       for (int n = domestic.length(); n >= 3; n--) {

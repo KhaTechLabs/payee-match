@@ -97,12 +97,11 @@ public final class EdsFileLoader {
    */
   public static EdsFile read(InputStream in, Format format) {
     InputStream limited = new Limited(in, MAX_BYTES);
-    EdsRaw.File raw =
-        switch (format) {
-          case XML -> EdsXmlReader.read(limited);
-          case JSON -> EdsJsonReader.read(limited);
-          case CSV -> EdsCsvReader.read(limited);
-        };
+    EdsRaw.File raw = switch (format) {
+      case XML -> EdsXmlReader.read(limited);
+      case JSON -> EdsJsonReader.read(limited);
+      case CSV -> EdsCsvReader.read(limited);
+    };
     return EdsMapper.map(raw);
   }
 
@@ -145,9 +144,7 @@ public final class EdsFileLoader {
         }
       }
       String actual = HexFormat.of().formatHex(sha.digest());
-      if (!MessageDigest.isEqual(
-          actual.getBytes(StandardCharsets.US_ASCII),
-          expected.getBytes(StandardCharsets.US_ASCII))) {
+      if (!MessageDigest.isEqual(actual.getBytes(StandardCharsets.US_ASCII), expected.getBytes(StandardCharsets.US_ASCII))) {
         throw new EdsFormatException("The file does not match its checksum");
       }
     } catch (IOException e) {

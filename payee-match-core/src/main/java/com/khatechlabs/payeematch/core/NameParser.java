@@ -24,8 +24,7 @@ final class NameParser {
    * conversion table; without it the table form is the lower-case word, which adds nothing to the
    * comparison, so matching is as if the table did not exist.
    */
-  static ParsedName parse(
-      String text, boolean personal, RulePack pack, boolean sepa, boolean phonetic) {
+  static ParsedName parse(String text, boolean personal, RulePack pack, boolean sepa, boolean phonetic) {
     if (sepa) {
       // Compatibility normalisation turns L-with-middle-dot into two words, but the table reads
       // it as the letter L, so Coŀlegi is the same name as Collegi.
@@ -46,12 +45,7 @@ final class NameParser {
     for (int i = 0; i < parsed.tokens().size(); i++) {
       tokens.add(parsed.tokens().get(i).withTable(table.tokens().get(i).table()));
     }
-    return new ParsedName(
-        List.copyOf(tokens),
-        parsed.honorificStripped(),
-        parsed.legalForm(),
-        parsed.legalFormText(),
-        parsed.lookalikeWords());
+    return new ParsedName(List.copyOf(tokens), parsed.honorificStripped(), parsed.legalForm(), parsed.legalFormText(), parsed.lookalikeWords());
   }
 
   /**
@@ -63,8 +57,7 @@ final class NameParser {
    * split before the legal form, so that a one-character word in front of it ("Hall 3 s.r.o.", "C
    * &amp; K, a.s.") does not hide the legal form.
    */
-  static List<TextNormalizer.Piece> joinSingleCharacters(
-      List<TextNormalizer.Piece> pieces, RulePack pack) {
+  static List<TextNormalizer.Piece> joinSingleCharacters(List<TextNormalizer.Piece> pieces, RulePack pack) {
     List<TextNormalizer.Piece> out = new ArrayList<>(pieces.size());
     int i = 0;
     while (i < pieces.size()) {
@@ -95,8 +88,7 @@ final class NameParser {
     return text.replace('Ĳ', 'I').replace('ĳ', 'i');
   }
 
-  private static ParsedName parseWords(
-      String text, boolean personal, RulePack pack, boolean sepa, boolean phonetic) {
+  private static ParsedName parseWords(String text, boolean personal, RulePack pack, boolean sepa, boolean phonetic) {
     List<TextNormalizer.Piece> pieces = TextNormalizer.pieces(TextNormalizer.nfkc(text));
     if (!personal) {
       pieces = joinSingleCharacters(pieces, pack);
@@ -112,19 +104,8 @@ final class NameParser {
       String canon = personal ? norm : pack.abbreviationCanonical(norm);
       String skel = TextNormalizer.skeleton(raw, lower, false);
       String pattern = raw.indexOf('I') < 0 ? skel : TextNormalizer.skeleton(raw, lower, true);
-      tokens.add(
-          new Token(
-              lower,
-              norm,
-              canon,
-              alt,
-              latin != null,
-              skel,
-              pattern,
-              piece.joinedToPrevious(),
-              sepa ? TextNormalizer.tableForm(raw) : lower,
-              phonetic && latin == null ? PhoneticKey.of(norm) : "",
-              latin == null && TextNormalizer.hasTwoSpellings(lower)));
+      tokens.add(new Token(lower, norm, canon, alt, latin != null, skel, pattern, piece.joinedToPrevious(), sepa ? TextNormalizer.tableForm(raw) : lower,
+          phonetic && latin == null ? PhoneticKey.of(norm) : "", latin == null && TextNormalizer.hasTwoSpellings(lower)));
     }
 
     boolean honorificStripped = false;
@@ -193,16 +174,14 @@ final class NameParser {
         tokens.remove(0);
       }
     }
-    return new ParsedName(
-        List.copyOf(tokens), honorificStripped, legalForm, legalFormText, lookalikes);
+    return new ParsedName(List.copyOf(tokens), honorificStripped, legalForm, legalFormText, lookalikes);
   }
 
   /**
    * Where a legal form written as single letters starts within the run of one-character words from
    * {@code from} to {@code end}, leaving at least one word before it; {@code from} if none does.
    */
-  private static int legalFormStart(
-      List<TextNormalizer.Piece> pieces, int from, int end, RulePack pack) {
+  private static int legalFormStart(List<TextNormalizer.Piece> pieces, int from, int end, RulePack pack) {
     if (isLegalFormWord(pieces, from, end, pack)) {
       return from; // the whole run is the legal form: "L.L.P."
     }
@@ -214,8 +193,7 @@ final class NameParser {
     return from;
   }
 
-  private static boolean isLegalFormWord(
-      List<TextNormalizer.Piece> pieces, int from, int end, RulePack pack) {
+  private static boolean isLegalFormWord(List<TextNormalizer.Piece> pieces, int from, int end, RulePack pack) {
     StringBuilder joined = new StringBuilder();
     for (int m = from; m < end; m++) {
       joined.append(pieces.get(m).text());
@@ -259,9 +237,7 @@ final class NameParser {
       if (have.equals(want)) {
         continue;
       }
-      if (want.length() < TYPO_MIN_LENGTH
-          || !isAsciiLetters(have)
-          || EditDistance.distance(have, want, 1) != 1) {
+      if (want.length() < TYPO_MIN_LENGTH || !isAsciiLetters(have) || EditDistance.distance(have, want, 1) != 1) {
         return false;
       }
       typos++;
@@ -293,11 +269,7 @@ final class NameParser {
       Token t = tokens.get(offset + i);
       String have = bySkeleton ? t.skel() : t.norm();
       String want = tail.get(i);
-      if (!have.equals(want)
-          && (bySkeleton
-              || t.transliterated()
-              || want.length() < TYPO_MIN_LENGTH
-              || !TextNormalizer.writtenOut(have, want))) {
+      if (!have.equals(want) && (bySkeleton || t.transliterated() || want.length() < TYPO_MIN_LENGTH || !TextNormalizer.writtenOut(have, want))) {
         return false;
       }
     }

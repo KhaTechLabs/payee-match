@@ -25,33 +25,11 @@ package com.khatechlabs.payeematch.core;
  *
  * @author Navjyot Joshi
  */
-record Token(
-    String lower,
-    String norm,
-    String canon,
-    String alt,
-    boolean transliterated,
-    String skel,
-    String pattern,
-    boolean joinedToPrevious,
-    String table,
-    String phonetic,
-    boolean twoSpellings) {
+record Token(String lower, String norm, String canon, String alt, boolean transliterated, String skel, String pattern, boolean joinedToPrevious, String table, String phonetic, boolean twoSpellings) {
 
   /** This word with a different table form. */
   Token withTable(String newTable) {
-    return new Token(
-        lower,
-        norm,
-        canon,
-        alt,
-        transliterated,
-        skel,
-        pattern,
-        joinedToPrevious,
-        newTable,
-        phonetic,
-        twoSpellings);
+    return new Token(lower, norm, canon, alt, transliterated, skel, pattern, joinedToPrevious, newTable, phonetic, twoSpellings);
   }
 
   /**
@@ -60,14 +38,8 @@ record Token(
    * (Frøvænget and Froevaenget).
    */
   boolean sameFolded(Token other) {
-    return norm.equals(other.norm)
-        || alt.equals(other.norm)
-        || norm.equals(other.alt)
-        || table.equals(other.table)
-        || ((twoSpellings || other.twoSpellings)
-            && !transliterated
-            && !other.transliterated
-            && TextNormalizer.umlautEquivalent(lower, other.lower));
+    return norm.equals(other.norm) || alt.equals(other.norm) || norm.equals(other.alt) || table.equals(other.table)
+        || ((twoSpellings || other.twoSpellings) && !transliterated && !other.transliterated && TextNormalizer.umlautEquivalent(lower, other.lower));
   }
 
   /**

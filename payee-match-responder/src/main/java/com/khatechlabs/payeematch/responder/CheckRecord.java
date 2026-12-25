@@ -20,15 +20,8 @@ import java.util.Optional;
  *
  * @author Navjyot Joshi
  */
-public record CheckRecord(
-    Instant receivedAt,
-    Optional<String> clientId,
-    int status,
-    Optional<CheckOutcome> outcome,
-    Optional<String> reasonCode,
-    Optional<String> accountReference,
-    Optional<String> problem,
-    Duration elapsed) {
+public record CheckRecord(Instant receivedAt, Optional<String> clientId, int status, Optional<CheckOutcome> outcome, Optional<String> reasonCode, Optional<String> accountReference,
+    Optional<String> problem, Duration elapsed) {
 
   /** Validates. */
   public CheckRecord {

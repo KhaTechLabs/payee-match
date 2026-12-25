@@ -15,9 +15,7 @@ import java.util.Optional;
  *
  * @author Navjyot Joshi
  */
-public record UkAccount(
-    SortCode sortCode, String accountNumber, Optional<String> secondaryReference)
-    implements AccountIdentifier {
+public record UkAccount(SortCode sortCode, String accountNumber, Optional<String> secondaryReference) implements AccountIdentifier {
 
   /** Longest secondary reference accepted, in characters. */
   public static final int MAX_SECONDARY_REFERENCE = 18;
@@ -27,15 +25,10 @@ public record UkAccount(
     if (sortCode == null) {
       throw new IllegalArgumentException("sortCode must not be null");
     }
-    if (accountNumber == null
-        || accountNumber.length() != 8
-        || !SortCode.allDigits(accountNumber)) {
+    if (accountNumber == null || accountNumber.length() != 8 || !SortCode.allDigits(accountNumber)) {
       throw new IllegalArgumentException("account number must be eight digits");
     }
-    secondaryReference =
-        secondaryReference == null
-            ? Optional.empty()
-            : secondaryReference.map(String::strip).filter(s -> !s.isEmpty());
+    secondaryReference = secondaryReference == null ? Optional.empty() : secondaryReference.map(String::strip).filter(s -> !s.isEmpty());
     secondaryReference.ifPresent(UkAccount::checkReference);
   }
 
@@ -51,8 +44,7 @@ public record UkAccount(
 
   private static void checkReference(String reference) {
     if (reference.length() > MAX_SECONDARY_REFERENCE) {
-      throw new IllegalArgumentException(
-          "secondary reference is longer than " + MAX_SECONDARY_REFERENCE + " characters");
+      throw new IllegalArgumentException("secondary reference is longer than " + MAX_SECONDARY_REFERENCE + " characters");
     }
     for (int i = 0; i < reference.length(); i++) {
       char ch = reference.charAt(i);

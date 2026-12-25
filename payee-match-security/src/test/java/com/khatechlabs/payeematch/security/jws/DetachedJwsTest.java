@@ -39,8 +39,7 @@ class DetachedJwsTest {
 
   private static final String ISS = "http://openbanking.org.uk/iss";
   private static final String IAT = "http://openbanking.org.uk/iat";
-  private static final byte[] BODY =
-      "{\"name\":\"Jane Doe\",\"accountType\":\"Personal\"}".getBytes(StandardCharsets.UTF_8);
+  private static final byte[] BODY = "{\"name\":\"Jane Doe\",\"accountType\":\"Personal\"}".getBytes(StandardCharsets.UTF_8);
   private static final Instant NOW = Instant.parse("2026-12-14T10:00:00Z");
 
   private static KeyPair rsa;
@@ -60,35 +59,26 @@ class DetachedJwsTest {
   }
 
   private static DetachedJwsSigner.Builder signer(KeyPair keys, JwsAlgorithm alg, String kid) {
-    return DetachedJwsSigner.builder(keys.getPrivate(), alg, kid)
-        .issuedAtHeader(IAT)
-        .criticalHeader(ISS, "org-1/software-1")
-        .clock(new MutableClock(NOW));
+    return DetachedJwsSigner.builder(keys.getPrivate(), alg, kid).issuedAtHeader(IAT).criticalHeader(ISS, "org-1/software-1").clock(new MutableClock(NOW));
   }
 
   private static DetachedJwsVerifier.Builder verifier() {
-    return DetachedJwsVerifier.builder(resolver())
-        .issuedAtHeader(IAT)
-        .requiredHeaders(ISS)
-        .clock(new MutableClock(NOW.plusSeconds(10)));
+    return DetachedJwsVerifier.builder(resolver()).issuedAtHeader(IAT).requiredHeaders(ISS).clock(new MutableClock(NOW.plusSeconds(10)));
   }
 
   private static void rejected(String jws, String reason) {
     rejected(verifier().build(), jws, BODY, reason);
   }
 
-  private static void rejected(
-      DetachedJwsVerifier v, String jws, byte[] body, String reasonFragment) {
-    JwsVerificationException e =
-        assertThrows(JwsVerificationException.class, () -> v.verify(jws, body));
+  private static void rejected(DetachedJwsVerifier v, String jws, byte[] body, String reasonFragment) {
+    JwsVerificationException e = assertThrows(JwsVerificationException.class, () -> v.verify(jws, body));
     assertTrue(e.getMessage().contains(reasonFragment), "expected '" + reasonFragment + "': " + e);
     assertFalse(e.getMessage().contains("Jane"), "message must not contain the body");
   }
 
   @Test
   void ps256AndEs256SignaturesVerify() throws Exception {
-    for (Object[] c :
-        new Object[][] {{rsa, JwsAlgorithm.PS256, "rsa"}, {ec, JwsAlgorithm.ES256, "ec"}}) {
+    for (Object[] c : new Object[][]{{rsa, JwsAlgorithm.PS256, "rsa"}, {ec, JwsAlgorithm.ES256, "ec"}}) {
       String jws = signer((KeyPair) c[0], (JwsAlgorithm) c[1], (String) c[2]).build().sign(BODY);
       assertTrue(jws.contains(".."), jws);
       DetachedJwsVerifier.VerifiedSignature v = verifier().build().verify(jws, BODY);
@@ -126,60 +116,36 @@ class DetachedJwsTest {
     // RS256, HS256 and "none" are never accepted.
     JWSHeader rs256 = unencoded(JWSAlgorithm.RS256).build();
     String encoded = rs256.toBase64URL().toString();
-    Base64URL sig =
-        new RSASSASigner(rsa.getPrivate()).sign(rs256, DetachedJws.signingInput(encoded, BODY));
+    Base64URL sig = new RSASSASigner(rsa.getPrivate()).sign(rs256, DetachedJws.signingInput(encoded, BODY));
     rejected(encoded + ".." + sig, "not allowed");
 
     JWSHeader hs256 = unencoded(JWSAlgorithm.HS256).build();
     String hsEncoded = hs256.toBase64URL().toString();
-    Base64URL mac =
-        new MACSigner(new byte[32]).sign(hs256, DetachedJws.signingInput(hsEncoded, BODY));
+    Base64URL mac = new MACSigner(new byte[32]).sign(hs256, DetachedJws.signingInput(hsEncoded, BODY));
     rejected(hsEncoded + ".." + mac, "not allowed");
 
-    String none =
-        Base64URL.encode("{\"alg\":\"none\",\"kid\":\"rsa\",\"b64\":false,\"crit\":[\"b64\"]}")
-            .toString();
+    String none = Base64URL.encode("{\"alg\":\"none\",\"kid\":\"rsa\",\"b64\":false,\"crit\":[\"b64\"]}").toString();
     rejected(none + "..AAAA", "malformed");
   }
 
   private static JWSHeader.Builder unencoded(JWSAlgorithm alg) {
-    return new JWSHeader.Builder(alg)
-        .keyID("rsa")
-        .base64URLEncodePayload(false)
-        .customParam(IAT, NOW.getEpochSecond())
-        .customParam(ISS, "org-1/software-1")
-        .criticalParams(Set.of("b64", IAT, ISS));
+    return new JWSHeader.Builder(alg).keyID("rsa").base64URLEncodePayload(false).customParam(IAT, NOW.getEpochSecond()).customParam(ISS, "org-1/software-1").criticalParams(Set.of("b64", IAT, ISS));
   }
 
   @Test
   void encodedPayloadIsRejected() throws Exception {
-    JWSObject normal =
-        new JWSObject(
-            new JWSHeader.Builder(JWSAlgorithm.PS256)
-                .keyID("rsa")
-                .customParam(IAT, NOW.getEpochSecond())
-                .customParam(ISS, "x")
-                .criticalParams(Set.of(IAT, ISS))
-                .build(),
-            new Payload(BODY));
+    JWSObject normal = new JWSObject(new JWSHeader.Builder(JWSAlgorithm.PS256).keyID("rsa").customParam(IAT, NOW.getEpochSecond()).customParam(ISS, "x").criticalParams(Set.of(IAT, ISS)).build(),
+        new Payload(BODY));
     normal.sign(new RSASSASigner(rsa.getPrivate()));
     rejected(normal.serialize(true), "b64=false");
   }
 
   @Test
   void unknownOrMissingCriticalHeadersAreRejected() throws Exception {
-    rejected(
-        signer(rsa, JwsAlgorithm.PS256, "rsa").criticalHeader("x-unknown", 1).build().sign(BODY),
-        "unsupported critical header");
-    String withoutIss =
-        DetachedJwsSigner.builder(rsa.getPrivate(), JwsAlgorithm.PS256, "rsa")
-            .issuedAtHeader(IAT)
-            .clock(new MutableClock(NOW))
-            .build()
-            .sign(BODY);
+    rejected(signer(rsa, JwsAlgorithm.PS256, "rsa").criticalHeader("x-unknown", 1).build().sign(BODY), "unsupported critical header");
+    String withoutIss = DetachedJwsSigner.builder(rsa.getPrivate(), JwsAlgorithm.PS256, "rsa").issuedAtHeader(IAT).clock(new MutableClock(NOW)).build().sign(BODY);
     rejected(withoutIss, "required header");
-    String withoutIat =
-        signer(rsa, JwsAlgorithm.PS256, "rsa").issuedAtHeader(null).build().sign(BODY);
+    String withoutIat = signer(rsa, JwsAlgorithm.PS256, "rsa").issuedAtHeader(null).build().sign(BODY);
     rejected(withoutIat, "signing time");
   }
 
@@ -187,22 +153,13 @@ class DetachedJwsTest {
   void staleOrFutureSignaturesAreRejected() throws Exception {
     DetachedJwsSigner signer = signer(rsa, JwsAlgorithm.PS256, "rsa").build();
     String jws = signer.sign(BODY);
-    rejected(
-        verifier().clock(new MutableClock(NOW.plus(Duration.ofMinutes(6)))).build(),
-        jws,
-        BODY,
-        "too old");
-    rejected(
-        verifier().clock(new MutableClock(NOW.minus(Duration.ofMinutes(1)))).build(),
-        jws,
-        BODY,
-        "future");
+    rejected(verifier().clock(new MutableClock(NOW.plus(Duration.ofMinutes(6)))).build(), jws, BODY, "too old");
+    rejected(verifier().clock(new MutableClock(NOW.minus(Duration.ofMinutes(1)))).build(), jws, BODY, "future");
   }
 
   @Test
   void replayIsRejected() throws Exception {
-    DetachedJwsVerifier v =
-        verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
+    DetachedJwsVerifier v = verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
     String jws = signer(rsa, JwsAlgorithm.PS256, "rsa").build().sign(BODY);
     v.verify(jws, BODY);
     rejected(v, jws, BODY, "already used");
@@ -210,8 +167,7 @@ class DetachedJwsTest {
 
   @Test
   void alteredEcdsaSignatureOfTheSameMessageIsStillAReplay() throws Exception {
-    DetachedJwsVerifier v =
-        verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
+    DetachedJwsVerifier v = verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
     String first = signer(ec, JwsAlgorithm.ES256, "ec").build().sign(BODY);
     String altered = malleate(first);
     assertNotEquals(first, altered);
@@ -223,8 +179,7 @@ class DetachedJwsTest {
 
   /** ECDSA malleability: (r, s) and (r, n - s) are both valid signatures of the same input. */
   private static String malleate(String jws) {
-    BigInteger n =
-        new BigInteger("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16);
+    BigInteger n = new BigInteger("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16);
     int dot = jws.lastIndexOf('.');
     byte[] sig = Base64.getUrlDecoder().decode(jws.substring(dot + 1));
     BigInteger s = new BigInteger(1, Arrays.copyOfRange(sig, 32, 64));
@@ -238,8 +193,7 @@ class DetachedJwsTest {
 
   @Test
   void sameMessageSignedTwiceInOneSecondIsNotAReplay() throws Exception {
-    DetachedJwsVerifier v =
-        verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
+    DetachedJwsVerifier v = verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
     DetachedJwsSigner signer = signer(ec, JwsAlgorithm.ES256, "ec").build();
     v.verify(signer.sign(BODY), BODY);
     v.verify(signer.sign(BODY), BODY);
@@ -247,8 +201,7 @@ class DetachedJwsTest {
 
   @Test
   void withoutTheUniqueIdTheSameMessageInOneSecondIsAReplay() throws Exception {
-    DetachedJwsVerifier v =
-        verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
+    DetachedJwsVerifier v = verifier().replayCache(new InMemoryReplayCache(10, new MutableClock(NOW))).build();
     DetachedJwsSigner signer = signer(ec, JwsAlgorithm.ES256, "ec").uniqueIdHeader(null).build();
     v.verify(signer.sign(BODY), BODY);
     rejected(v, signer.sign(BODY), BODY, "already used");
@@ -260,11 +213,7 @@ class DetachedJwsTest {
     JWSHeader header = JWSHeader.parse(new Base64URL(jws.substring(0, jws.indexOf('.'))));
     assertTrue(header.getCustomParam("jti") instanceof String);
     assertFalse(header.getCriticalParams().contains("jti"));
-    assertThrows(
-        IllegalArgumentException.class,
-        () ->
-            DetachedJwsSigner.builder(ec.getPrivate(), JwsAlgorithm.ES256, "ec")
-                .uniqueIdHeader("kid"));
+    assertThrows(IllegalArgumentException.class, () -> DetachedJwsSigner.builder(ec.getPrivate(), JwsAlgorithm.ES256, "ec").uniqueIdHeader("kid"));
   }
 
   @Test
@@ -324,36 +273,23 @@ class DetachedJwsTest {
     java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("RSA");
     g.initialize(1024);
     KeyPair weak = g.generateKeyPair();
-    JWSHeader header =
-        new JWSHeader.Builder(JWSAlgorithm.PS256)
-            .keyID("weak")
-            .base64URLEncodePayload(false)
-            .criticalParams(Set.of("b64", IAT, ISS))
-            .customParam(IAT, NOW.getEpochSecond())
-            .customParam(ISS, "org-1/software-1")
-            .build();
+    JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.PS256).keyID("weak").base64URLEncodePayload(false).criticalParams(Set.of("b64", IAT, ISS)).customParam(IAT, NOW.getEpochSecond())
+        .customParam(ISS, "org-1/software-1").build();
     String encoded = header.toBase64URL().toString();
     // Signed with the JDK directly: the JOSE library refuses keys this short.
     java.security.Signature pss = java.security.Signature.getInstance("RSASSA-PSS");
-    pss.setParameter(
-        new java.security.spec.PSSParameterSpec(
-            "SHA-256", "MGF1", java.security.spec.MGF1ParameterSpec.SHA256, 32, 1));
+    pss.setParameter(new java.security.spec.PSSParameterSpec("SHA-256", "MGF1", java.security.spec.MGF1ParameterSpec.SHA256, 32, 1));
     pss.initSign(weak.getPrivate());
     pss.update(DetachedJws.signingInput(encoded, BODY));
     Base64URL sig = Base64URL.encode(pss.sign());
     String detached = encoded + ".." + sig;
-    DetachedJwsVerifier v =
-        DetachedJwsVerifier.builder(kid -> Optional.of(weak.getPublic()))
-            .issuedAtHeader(IAT)
-            .requiredHeaders(ISS)
-            .clock(new MutableClock(NOW.plusSeconds(10)))
-            .build();
+    DetachedJwsVerifier v = DetachedJwsVerifier.builder(kid -> Optional.of(weak.getPublic())).issuedAtHeader(IAT).requiredHeaders(ISS).clock(new MutableClock(NOW.plusSeconds(10))).build();
     rejected(v, detached, BODY, "Signing key is too weak");
   }
 
   @Test
   void malformedSignaturesAreRejected() {
-    for (String bad : new String[] {"", "abc", "a.b.c", "a..", "..b", "a...b"}) {
+    for (String bad : new String[]{"", "abc", "a.b.c", "a..", "..b", "a...b"}) {
       rejected(bad, "");
     }
     assertThrows(JwsVerificationException.class, () -> verifier().build().verify(null, BODY));
@@ -361,12 +297,8 @@ class DetachedJwsTest {
 
   @Test
   void signerRejectsReservedHeadersAndUnsuitableKeys() {
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> signer(rsa, JwsAlgorithm.PS256, "rsa").criticalHeader("alg", "none"));
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> DetachedJwsSigner.builder(ec.getPrivate(), JwsAlgorithm.PS256, "ec").build());
+    assertThrows(IllegalArgumentException.class, () -> signer(rsa, JwsAlgorithm.PS256, "rsa").criticalHeader("alg", "none"));
+    assertThrows(IllegalArgumentException.class, () -> DetachedJwsSigner.builder(ec.getPrivate(), JwsAlgorithm.PS256, "ec").build());
   }
 
   @Test
@@ -375,9 +307,7 @@ class DetachedJwsTest {
     assertEquals(Optional.empty(), none.sign(BODY));
     none.verify(BODY, Optional.empty());
 
-    MessageSigning jws =
-        MessageSigning.detachedJws(
-            signer(rsa, JwsAlgorithm.PS256, "rsa").build(), verifier().build());
+    MessageSigning jws = MessageSigning.detachedJws(signer(rsa, JwsAlgorithm.PS256, "rsa").build(), verifier().build());
     Optional<String> signature = jws.sign(BODY);
     jws.verify(BODY, signature);
     assertThrows(JwsVerificationException.class, () -> jws.verify(BODY, Optional.empty()));

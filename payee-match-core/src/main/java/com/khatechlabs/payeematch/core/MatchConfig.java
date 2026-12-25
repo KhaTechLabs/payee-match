@@ -35,26 +35,14 @@ package com.khatechlabs.payeematch.core;
  *
  * @author Navjyot Joshi
  */
-public record MatchConfig(
-    double matchThreshold,
-    double closeMatchThreshold,
-    boolean singleJointHolderCanMatch,
-    boolean tradingNameCanMatch,
-    DisclosurePolicy disclosurePolicy,
-    MatchLimits limits,
-    MatchOutcome legalFormMismatch,
-    MatchOutcome unmatchedBusinessWords,
-    boolean surnameAloneIsCloseMatch,
-    boolean secondSurnameOmittedIsCloseMatch,
-    boolean sepaConversionEquivalent,
-    boolean phoneticMatch,
-    boolean abbreviationIsCloseMatch) {
+public record MatchConfig(double matchThreshold, double closeMatchThreshold, boolean singleJointHolderCanMatch, boolean tradingNameCanMatch, DisclosurePolicy disclosurePolicy, MatchLimits limits,
+    MatchOutcome legalFormMismatch, MatchOutcome unmatchedBusinessWords, boolean surnameAloneIsCloseMatch, boolean secondSurnameOmittedIsCloseMatch, boolean sepaConversionEquivalent,
+    boolean phoneticMatch, boolean abbreviationIsCloseMatch) {
 
   /** Validates the configuration. */
   public MatchConfig {
     if (!(closeMatchThreshold > 0 && closeMatchThreshold < matchThreshold && matchThreshold <= 1)) {
-      throw new IllegalArgumentException(
-          "Thresholds must satisfy 0 < closeMatchThreshold < matchThreshold <= 1");
+      throw new IllegalArgumentException("Thresholds must satisfy 0 < closeMatchThreshold < matchThreshold <= 1");
     }
     if (disclosurePolicy == null) {
       throw new IllegalArgumentException("disclosurePolicy must not be null");
@@ -68,42 +56,13 @@ public record MatchConfig(
   }
 
   /** Configuration with the default {@link MatchLimits} and business-name policies. */
-  public MatchConfig(
-      double matchThreshold,
-      double closeMatchThreshold,
-      boolean singleJointHolderCanMatch,
-      boolean tradingNameCanMatch,
-      DisclosurePolicy disclosurePolicy) {
-    this(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        MatchLimits.DEFAULT);
+  public MatchConfig(double matchThreshold, double closeMatchThreshold, boolean singleJointHolderCanMatch, boolean tradingNameCanMatch, DisclosurePolicy disclosurePolicy) {
+    this(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, MatchLimits.DEFAULT);
   }
 
   /** Configuration with the default business-name policies. */
-  public MatchConfig(
-      double matchThreshold,
-      double closeMatchThreshold,
-      boolean singleJointHolderCanMatch,
-      boolean tradingNameCanMatch,
-      DisclosurePolicy disclosurePolicy,
-      MatchLimits limits) {
-    this(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        MatchOutcome.CLOSE_MATCH,
-        MatchOutcome.MATCH,
-        false,
-        false,
-        false,
-        false,
+  public MatchConfig(double matchThreshold, double closeMatchThreshold, boolean singleJointHolderCanMatch, boolean tradingNameCanMatch, DisclosurePolicy disclosurePolicy, MatchLimits limits) {
+    this(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, MatchOutcome.CLOSE_MATCH, MatchOutcome.MATCH, false, false, false, false,
         false);
   }
 
@@ -125,158 +84,56 @@ public record MatchConfig(
    * reliable, for example taken from the bank's own records or the LEI register.
    */
   public static MatchConfig epcRecommendations() {
-    return defaults()
-        .withTradingNameCanMatch(true)
-        .withSurnameAloneIsCloseMatch(true)
-        .withSecondSurnameOmittedIsCloseMatch(true)
-        .withSepaConversionEquivalent(true)
-        .withPhoneticMatch(true)
-        .withAbbreviationIsCloseMatch(true)
-        .withUnmatchedBusinessWords(MatchOutcome.CLOSE_MATCH);
+    return defaults().withTradingNameCanMatch(true).withSurnameAloneIsCloseMatch(true).withSecondSurnameOmittedIsCloseMatch(true).withSepaConversionEquivalent(true).withPhoneticMatch(true)
+        .withAbbreviationIsCloseMatch(true).withUnmatchedBusinessWords(MatchOutcome.CLOSE_MATCH);
   }
 
   /** Returns a copy with different thresholds. */
   public MatchConfig withThresholds(double match, double closeMatch) {
-    return new MatchConfig(
-        match,
-        closeMatch,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(match, closeMatch, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, legalFormMismatch, unmatchedBusinessWords, surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different disclosure policy. */
   public MatchConfig withDisclosurePolicy(DisclosurePolicy policy) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        policy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, policy, limits, legalFormMismatch, unmatchedBusinessWords, surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different joint-holder rule. */
   public MatchConfig withSingleJointHolderCanMatch(boolean value) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        value,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, value, tradingNameCanMatch, disclosurePolicy, limits, legalFormMismatch, unmatchedBusinessWords, surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different trading-name rule. */
   public MatchConfig withTradingNameCanMatch(boolean value) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        value,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, value, disclosurePolicy, limits, legalFormMismatch, unmatchedBusinessWords, surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with different request-size limits. */
   public MatchConfig withLimits(MatchLimits value) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        value,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, value, legalFormMismatch, unmatchedBusinessWords,
+        surnameAloneIsCloseMatch, secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different cap for differing legal forms (Ltd against PLC). */
   public MatchConfig withLegalFormMismatch(MatchOutcome ceiling) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        ceiling,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, ceiling, unmatchedBusinessWords, surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different cap for extra or missing words in business names. */
   public MatchConfig withUnmatchedBusinessWords(MatchOutcome ceiling) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        ceiling,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, legalFormMismatch, ceiling, surnameAloneIsCloseMatch,
+        secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different rule for a personal name given as the surname alone. */
   public MatchConfig withSurnameAloneIsCloseMatch(boolean value) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        value,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, legalFormMismatch, unmatchedBusinessWords, value,
+        secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /**
@@ -284,73 +141,25 @@ public record MatchConfig(
    * registered name, such as a Spanish second surname.
    */
   public MatchConfig withSecondSurnameOmittedIsCloseMatch(boolean value) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        value,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, legalFormMismatch, unmatchedBusinessWords,
+        surnameAloneIsCloseMatch, value, sepaConversionEquivalent, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different rule for names written with the SEPA conversion table. */
   public MatchConfig withSepaConversionEquivalent(boolean value) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        value,
-        phoneticMatch,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, legalFormMismatch, unmatchedBusinessWords,
+        surnameAloneIsCloseMatch, secondSurnameOmittedIsCloseMatch, value, phoneticMatch, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different rule for words that sound alike. */
   public MatchConfig withPhoneticMatch(boolean value) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        value,
-        abbreviationIsCloseMatch);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, legalFormMismatch, unmatchedBusinessWords,
+        surnameAloneIsCloseMatch, secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, value, abbreviationIsCloseMatch);
   }
 
   /** Returns a copy with a different rule for business names that differ by an abbreviation. */
   public MatchConfig withAbbreviationIsCloseMatch(boolean value) {
-    return new MatchConfig(
-        matchThreshold,
-        closeMatchThreshold,
-        singleJointHolderCanMatch,
-        tradingNameCanMatch,
-        disclosurePolicy,
-        limits,
-        legalFormMismatch,
-        unmatchedBusinessWords,
-        surnameAloneIsCloseMatch,
-        secondSurnameOmittedIsCloseMatch,
-        sepaConversionEquivalent,
-        phoneticMatch,
-        value);
+    return new MatchConfig(matchThreshold, closeMatchThreshold, singleJointHolderCanMatch, tradingNameCanMatch, disclosurePolicy, limits, legalFormMismatch, unmatchedBusinessWords,
+        surnameAloneIsCloseMatch, secondSurnameOmittedIsCloseMatch, sepaConversionEquivalent, phoneticMatch, value);
   }
 }

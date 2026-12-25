@@ -55,10 +55,7 @@ public final class DetachedJwsSigner {
 
   private DetachedJwsSigner(Builder b) throws JOSEException {
     this.algorithm = b.algorithm;
-    this.signer =
-        b.algorithm == JwsAlgorithm.ES256
-            ? new ECDSASigner(b.key, Curve.P_256)
-            : new RSASSASigner(b.key);
+    this.signer = b.algorithm == JwsAlgorithm.ES256 ? new ECDSASigner(b.key, Curve.P_256) : new RSASSASigner(b.key);
     this.kid = b.kid;
     this.issuedAtHeader = b.issuedAtHeader;
     this.uniqueIdHeader = b.uniqueIdHeader;
@@ -76,8 +73,7 @@ public final class DetachedJwsSigner {
   public String sign(byte[] payload) {
     Set<String> crit = new LinkedHashSet<>();
     crit.add("b64");
-    JWSHeader.Builder h =
-        new JWSHeader.Builder(algorithm.nimbus()).keyID(kid).base64URLEncodePayload(false);
+    JWSHeader.Builder h = new JWSHeader.Builder(algorithm.nimbus()).keyID(kid).base64URLEncodePayload(false);
     if (type != null) {
       h.type(new JOSEObjectType(type));
     }

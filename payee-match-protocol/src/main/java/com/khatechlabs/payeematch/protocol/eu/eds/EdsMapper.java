@@ -41,11 +41,9 @@ final class EdsMapper {
   private static final Pattern ROLE = Pattern.compile("[A-Z]{6}");
   private static final Pattern OPTION = Pattern.compile("[A-Z0-9]{6}");
   private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
-  private static final Pattern DATE_TIME =
-      Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z");
+  private static final Pattern DATE_TIME = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z");
   private static final Pattern NUMBER = Pattern.compile("[0-9]{1,2}");
-  private static final Pattern EMAIL =
-      Pattern.compile("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}");
+  private static final Pattern EMAIL = Pattern.compile("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}");
 
   private static final int MAX_NANS = 5;
   private static final int MAX_CONTACTS = 5;
@@ -123,20 +121,14 @@ final class EdsMapper {
     for (EdsRaw.Option o : p.options) {
       pattern(OPTION, o.code(), "option code", where);
       LocalDate from = date(o.readinessDate(), "option readinessDate", where);
-      Optional<LocalDate> until =
-          blank(o.leavingDate())
-              ? Optional.empty()
-              : Optional.of(date(o.leavingDate(), "option leavingDate", where));
+      Optional<LocalDate> until = blank(o.leavingDate()) ? Optional.empty() : Optional.of(date(o.leavingDate(), "option leavingDate", where));
       if (until.isPresent() && until.get().isBefore(from)) {
         throw new EdsFormatException(where + ": an option leaves before it starts");
       }
       options.put(o.code(), new OptionPeriod(from, until));
     }
     LocalDate readiness = date(p.readinessDate, "readinessDate", where);
-    Optional<LocalDate> leaving =
-        blank(p.leavingDate)
-            ? Optional.empty()
-            : Optional.of(date(p.leavingDate, "leavingDate", where));
+    Optional<LocalDate> leaving = blank(p.leavingDate) ? Optional.empty() : Optional.of(date(p.leavingDate, "leavingDate", where));
     if (leaving.isPresent() && leaving.get().isBefore(readiness)) {
       throw new EdsFormatException(where + ": leavingDate is before readinessDate");
     }
@@ -150,18 +142,16 @@ final class EdsMapper {
       endpoints.add(e);
       held.addAll(e.accountHoldingBics());
     }
-    return new VopParticipant(
-        bic, authorisations, endpoints, options, roles, held, Optional.of(readiness), leaving);
+    return new VopParticipant(bic, authorisations, endpoints, options, roles, held, Optional.of(readiness), leaving);
   }
 
   private static VopEndpoint endpoint(EdsRaw.Uri u, String where) {
     String env = required(u.environment(), "environment", where);
-    EdsEnvironment environment =
-        switch (env) {
-          case "L" -> EdsEnvironment.LIVE;
-          case "T" -> EdsEnvironment.TEST;
-          default -> throw new EdsFormatException(where + ": environment must be L or T");
-        };
+    EdsEnvironment environment = switch (env) {
+      case "L" -> EdsEnvironment.LIVE;
+      case "T" -> EdsEnvironment.TEST;
+      default -> throw new EdsFormatException(where + ": environment must be L or T");
+    };
     String text = required(u.apiUri(), "apiUri", where);
     if (text.length() > MAX_URI) {
       throw new EdsFormatException(where + ": apiUri is longer than " + MAX_URI);
@@ -189,10 +179,7 @@ final class EdsMapper {
       bics.add(Bic.parse(b));
     }
     Instant from = dateTime(u.startDateTime(), "startDateTime", where);
-    Optional<Instant> until =
-        blank(u.endDateTime())
-            ? Optional.empty()
-            : Optional.of(dateTime(u.endDateTime(), "endDateTime", where));
+    Optional<Instant> until = blank(u.endDateTime()) ? Optional.empty() : Optional.of(dateTime(u.endDateTime(), "endDateTime", where));
     if (until.isPresent() && !until.get().isAfter(from)) {
       throw new EdsFormatException(where + ": endDateTime is not after startDateTime");
     }

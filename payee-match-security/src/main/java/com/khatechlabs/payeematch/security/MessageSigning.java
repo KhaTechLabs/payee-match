@@ -25,8 +25,7 @@ public interface MessageSigning {
    *     key belongs to the party it expects; empty when the scheme does not sign
    * @throws JwsVerificationException if the signature is required and missing, or invalid
    */
-  Optional<VerifiedSignature> verify(byte[] body, Optional<String> signature)
-      throws JwsVerificationException;
+  Optional<VerifiedSignature> verify(byte[] body, Optional<String> signature) throws JwsVerificationException;
 
   /** Whether incoming signatures are checked; false only for {@link #none()}. */
   default boolean verifiesSignatures() {
@@ -65,12 +64,8 @@ public interface MessageSigning {
       }
 
       @Override
-      public Optional<VerifiedSignature> verify(byte[] body, Optional<String> signature)
-          throws JwsVerificationException {
-        return Optional.of(
-            verifier.verify(
-                signature.orElseThrow(() -> new JwsVerificationException("Signature is missing")),
-                body));
+      public Optional<VerifiedSignature> verify(byte[] body, Optional<String> signature) throws JwsVerificationException {
+        return Optional.of(verifier.verify(signature.orElseThrow(() -> new JwsVerificationException("Signature is missing")), body));
       }
     };
   }

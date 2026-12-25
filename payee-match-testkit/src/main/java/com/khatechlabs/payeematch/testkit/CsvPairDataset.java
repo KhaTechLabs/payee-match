@@ -23,17 +23,7 @@ import java.util.Locale;
  */
 public final class CsvPairDataset implements PairDataset {
 
-  static final List<String> HEADER =
-      List.of(
-          "id",
-          "submitted",
-          "registered",
-          "type",
-          "country",
-          "expectation",
-          "category",
-          "origin",
-          "source");
+  static final List<String> HEADER = List.of("id", "submitted", "registered", "type", "country", "expectation", "category", "origin", "source");
 
   private final String name;
   private final String provenance;
@@ -56,8 +46,7 @@ public final class CsvPairDataset implements PairDataset {
   }
 
   /** Reads a dataset from any reader. */
-  public static CsvPairDataset fromReader(String name, String provenance, Reader reader)
-      throws IOException {
+  public static CsvPairDataset fromReader(String name, String provenance, Reader reader) throws IOException {
     List<List<String>> rows = Csv.read(reader);
     if (rows.isEmpty()) {
       throw new IllegalArgumentException("Empty dataset");
@@ -75,17 +64,9 @@ public final class CsvPairDataset implements PairDataset {
       String type = cell(row, header.indexOf("type"));
       String country = cell(row, header.indexOf("country"));
       String id = cell(row, header.indexOf("id"));
-      pairs.add(
-          new LabeledPair(
-              id.isEmpty() ? String.valueOf(i) : id,
-              cell(row, submittedCol),
-              cell(row, registeredCol),
-              type.isBlank() ? AccountType.UNKNOWN : AccountType.valueOf(type.strip()),
-              country.isBlank() ? "GB" : country.strip(),
-              Expectation.valueOf(cell(row, expectationCol).strip()),
-              cell(row, header.indexOf("category")),
-              cell(row, header.indexOf("origin")),
-              cell(row, header.indexOf("source"))));
+      pairs.add(new LabeledPair(id.isEmpty() ? String.valueOf(i) : id, cell(row, submittedCol), cell(row, registeredCol), type.isBlank() ? AccountType.UNKNOWN : AccountType.valueOf(type.strip()),
+          country.isBlank() ? "GB" : country.strip(), Expectation.valueOf(cell(row, expectationCol).strip()), cell(row, header.indexOf("category")), cell(row, header.indexOf("origin")),
+          cell(row, header.indexOf("source"))));
     }
     return new CsvPairDataset(name, provenance, pairs);
   }
@@ -100,18 +81,7 @@ public final class CsvPairDataset implements PairDataset {
       try (Writer out = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
         Csv.write(out, HEADER);
         for (LabeledPair p : dataset.pairs()) {
-          Csv.write(
-              out,
-              List.of(
-                  p.id(),
-                  p.submitted(),
-                  p.registered(),
-                  p.type().name(),
-                  p.country(),
-                  p.expectation().name(),
-                  p.category(),
-                  p.origin(),
-                  p.source()));
+          Csv.write(out, List.of(p.id(), p.submitted(), p.registered(), p.type().name(), p.country(), p.expectation().name(), p.category(), p.origin(), p.source()));
         }
       }
     } catch (IOException e) {

@@ -15,12 +15,7 @@ import java.util.List;
  *
  * @author Navjyot Joshi
  */
-public record RegisteredAccount(
-    String name,
-    AccountType type,
-    AccountStatus status,
-    List<String> tradingNames,
-    List<String> jointHolders) {
+public record RegisteredAccount(String name, AccountType type, AccountStatus status, List<String> tradingNames, List<String> jointHolders) {
 
   /** Validates and copies. */
   public RegisteredAccount {

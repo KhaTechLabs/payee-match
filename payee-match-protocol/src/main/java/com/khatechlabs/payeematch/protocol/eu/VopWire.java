@@ -43,12 +43,8 @@ public final class VopWire {
    * @param unstructuredRemittanceInformation at most one entry: additional information about the
    *     account, such as a sub-account held by the payee at an e-money institution (AT-C007)
    */
-  public record Request(
-      Party party,
-      PartyAccount partyAccount,
-      Agent partyAgent,
-      Agent requestingAgent,
-      List<String> unstructuredRemittanceInformation) {}
+  public record Request(Party party, PartyAccount partyAccount, Agent partyAgent, Agent requestingAgent, List<String> unstructuredRemittanceInformation) {
+  }
 
   /**
    * The payee.
@@ -56,14 +52,16 @@ public final class VopWire {
    * @param name the payee's name (AT-E001), at most 140 characters
    * @param identification an identification code instead of the name (AT-E005), legal persons only
    */
-  public record Party(String name, Identification identification) {}
+  public record Party(String name, Identification identification) {
+  }
 
   /**
    * Identification of a legal person.
    *
    * @param organisationId the organisation's identifier
    */
-  public record Identification(OrganisationId organisationId) {}
+  public record Identification(OrganisationId organisationId) {
+  }
 
   /**
    * One of an LEI, a BIC or one other identifier.
@@ -72,7 +70,8 @@ public final class VopWire {
    * @param anyBIC business identifier code of the organisation
    * @param others exactly one other identifier, such as a VAT number
    */
-  public record OrganisationId(String lei, String anyBIC, List<GenericOrganisationId> others) {}
+  public record OrganisationId(String lei, String anyBIC, List<GenericOrganisationId> others) {
+  }
 
   /**
    * An identifier in a named scheme.
@@ -83,29 +82,32 @@ public final class VopWire {
    * @param schemeNameProprietary the scheme as free text, at most 35 characters
    * @param issuer who assigned the code, at most 35 characters
    */
-  public record GenericOrganisationId(
-      String identification, String schemeNameCode, String schemeNameProprietary, String issuer) {}
+  public record GenericOrganisationId(String identification, String schemeNameCode, String schemeNameProprietary, String issuer) {
+  }
 
   /**
    * The payee's account.
    *
    * @param iban the IBAN (AT-C001)
    */
-  public record PartyAccount(String iban) {}
+  public record PartyAccount(String iban) {
+  }
 
   /**
    * A PSP.
    *
    * @param financialInstitutionId its identification
    */
-  public record Agent(FinancialInstitutionId financialInstitutionId) {}
+  public record Agent(FinancialInstitutionId financialInstitutionId) {
+  }
 
   /**
    * A PSP's identification.
    *
    * @param bicfi its BIC
    */
-  public record FinancialInstitutionId(String bicfi) {}
+  public record FinancialInstitutionId(String bicfi) {
+  }
 
   /**
    * A successful VOP response (HTTP 200).
@@ -115,7 +117,8 @@ public final class VopWire {
    * @param matchedName the payee's name as held by the responding PSP (AT-R010), if and only if the
    *     name result is a close match; at most 140 characters
    */
-  public record Response(String partyNameMatch, String partyIdMatch, String matchedName) {}
+  public record Response(String partyNameMatch, String partyIdMatch, String matchedName) {
+  }
 
   /**
    * An error response body, RFC 7807 problem details with the EPC message code.
@@ -127,6 +130,6 @@ public final class VopWire {
    * @param detail explanation of this occurrence, at most 500 characters; never contains a name
    * @param instance JSON pointer to the part of the request at fault, at most 256 characters
    */
-  public record ProblemBody(
-      String type, String code, String title, Integer status, String detail, String instance) {}
+  public record ProblemBody(String type, String code, String title, Integer status, String detail, String instance) {
+  }
 }

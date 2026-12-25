@@ -64,51 +64,31 @@ class EuResponderEngineTest {
   static void setUp() throws Exception {
     requesterCert = Psd2TestCertificates.create("PSDFR-ACPR-30004", true);
     strangerCert = Psd2TestCertificates.create("PSDIT-BDI-99999", true);
-    PayeeMatcher matcher =
-        PayeeMatcher.builder()
-            .rulePack(RulePack.classpath("eu"))
-            .config(MatchConfig.epcRecommendations())
-            .build();
-    StaticEpcDirectory directory =
-        StaticEpcDirectory.of(
-            List.of(
-                new VopParticipant(
-                    REQUESTER, Set.of("PSDFR-ACPR-30004"), Optional.empty(), Set.of()),
-                new VopParticipant(
-                    US, Set.of("PSDDE-BAFIN-100005"), Optional.empty(), Set.of("LEI"))));
-    EuAccountDirectory accounts =
-        (iban, info) -> {
-          switch (iban.value()) {
-            case HELD -> {
-              return VopAccountLookup.found(
-                  RegisteredAccount.of("Jürgen Müller", AccountType.PERSONAL));
-            }
-            case SLOW -> {
-              try {
-                Thread.sleep(4_000);
-              } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-              }
-              return VopAccountLookup.notFound();
-            }
-            case BROKEN -> throw new IllegalStateException("ledger down");
-            default -> {
-              return VopAccountLookup.notFound();
-            }
+    PayeeMatcher matcher = PayeeMatcher.builder().rulePack(RulePack.classpath("eu")).config(MatchConfig.epcRecommendations()).build();
+    StaticEpcDirectory directory = StaticEpcDirectory
+        .of(List.of(new VopParticipant(REQUESTER, Set.of("PSDFR-ACPR-30004"), Optional.empty(), Set.of()), new VopParticipant(US, Set.of("PSDDE-BAFIN-100005"), Optional.empty(), Set.of("LEI"))));
+    EuAccountDirectory accounts = (iban, info) -> {
+      switch (iban.value()) {
+        case HELD -> {
+          return VopAccountLookup.found(RegisteredAccount.of("Jürgen Müller", AccountType.PERSONAL));
+        }
+        case SLOW -> {
+          try {
+            Thread.sleep(4_000);
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
           }
-        };
+          return VopAccountLookup.notFound();
+        }
+        case BROKEN -> throw new IllegalStateException("ledger down");
+        default -> {
+          return VopAccountLookup.notFound();
+        }
+      }
+    };
     executor = Executors.newFixedThreadPool(4);
-    engine =
-        EuResponderEngine.builder(
-                new EpcVopResponder(matcher, Set.of("LEI"), Set.of()),
-                accounts,
-                new EpcClientCheck(directory, true))
-            .ownBics(Set.of(US))
-            .lookupExecutor(executor, Duration.ofSeconds(1))
-            .pseudonymiser(new AccountPseudonymiser(new byte[32]))
-            .listeners(List.of(RECORDS::add))
-            .clock(Clock.fixed(NOW, ZoneOffset.UTC))
-            .build();
+    engine = EuResponderEngine.builder(new EpcVopResponder(matcher, Set.of("LEI"), Set.of()), accounts, new EpcClientCheck(directory, true)).ownBics(Set.of(US))
+        .lookupExecutor(executor, Duration.ofSeconds(1)).pseudonymiser(new AccountPseudonymiser(new byte[32])).listeners(List.of(RECORDS::add)).clock(Clock.fixed(NOW, ZoneOffset.UTC)).build();
   }
 
   @AfterAll
@@ -117,11 +97,7 @@ class EuResponderEngineTest {
   }
 
   private static String nameBody(String name, String iban) {
-    return "{\"party\":{\"name\":\""
-        + name
-        + "\"},\"partyAccount\":{\"iban\":\""
-        + iban
-        + "\"},\"partyAgent\":{\"financialInstitutionId\":{\"bicfi\":\"COBADEFFXXX\"}},"
+    return "{\"party\":{\"name\":\"" + name + "\"},\"partyAccount\":{\"iban\":\"" + iban + "\"},\"partyAgent\":{\"financialInstitutionId\":{\"bicfi\":\"COBADEFFXXX\"}},"
         + "\"requestingAgent\":{\"financialInstitutionId\":{\"bicfi\":\"BNPAFRPPXXX\"}}}";
   }
 
@@ -129,10 +105,8 @@ class EuResponderEngineTest {
     return send(body, ID, TIME, cert);
   }
 
-  private static ResponderEngine.Outbound send(
-      String body, String id, String time, X509Certificate cert) {
-    return engine.handle(
-        EuResponderEngine.Inbound.of(body.getBytes(StandardCharsets.UTF_8), id, time, cert));
+  private static ResponderEngine.Outbound send(String body, String id, String time, X509Certificate cert) {
+    return engine.handle(EuResponderEngine.Inbound.of(body.getBytes(StandardCharsets.UTF_8), id, time, cert));
   }
 
   private static String text(ResponderEngine.Outbound out) {
@@ -159,8 +133,7 @@ class EuResponderEngineTest {
     String head = base.substring(0, base.length() - 1) + ",\"unstructuredRemittanceInformation\":";
     assertEquals(200, send(head + "[\"Invoice 42\"]}", requesterCert).status());
     assertProblem(send(head + "[\"a\",\"b\"]}", requesterCert), 400, "FORMAT_ERROR");
-    assertProblem(
-        send(head + "[\"" + "x".repeat(141) + "\"]}", requesterCert), 400, "FORMAT_ERROR");
+    assertProblem(send(head + "[\"" + "x".repeat(141) + "\"]}", requesterCert), 400, "FORMAT_ERROR");
     assertEquals(200, send(head + "[\"" + "x".repeat(140) + "\"]}", requesterCert).status());
   }
 
@@ -170,10 +143,7 @@ class EuResponderEngineTest {
     assertEquals("application/json", out.contentType());
     assertEquals(ID, out.headers().get(VopWire.REQUEST_ID));
     // ISO 8601 UTC, milliseconds without trailing zeros (API specification 4.2.9)
-    assertTrue(
-        out.headers()
-            .get(VopWire.RESPONSE_TIMESTAMP)
-            .matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d*[1-9])?Z"));
+    assertTrue(out.headers().get(VopWire.RESPONSE_TIMESTAMP).matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d*[1-9])?Z"));
     // every error body is problem+json with the response headers too
     ResponderEngine.Outbound err = send("{\"party\":", requesterCert);
     assertEquals(VopWire.PROBLEM_JSON, err.contentType());
@@ -197,45 +167,29 @@ class EuResponderEngineTest {
     assertEquals(200, match.status(), text(match));
     assertEquals(EuResponderEngine.JSON, match.contentType());
     assertEquals("{\"partyNameMatch\":\"MTCH\"}", text(match));
-    assertEquals(
-        Map.of(VopWire.REQUEST_ID, ID, VopWire.RESPONSE_TIMESTAMP, "2026-12-16T10:00:00.5Z"),
-        match.headers());
+    assertEquals(Map.of(VopWire.REQUEST_ID, ID, VopWire.RESPONSE_TIMESTAMP, "2026-12-16T10:00:00.5Z"), match.headers());
 
     ResponderEngine.Outbound close = send(nameBody("J. Muller", HELD), requesterCert);
     assertEquals("{\"partyNameMatch\":\"CMTC\",\"matchedName\":\"Jurgen Muller\"}", text(close));
 
-    ResponderEngine.Outbound unknown =
-        send(nameBody("Jurgen Muller", "NL91ABNA0417164300"), requesterCert);
+    ResponderEngine.Outbound unknown = send(nameBody("Jurgen Muller", "NL91ABNA0417164300"), requesterCert);
     assertEquals("{\"partyNameMatch\":\"NOAP\"}", text(unknown));
   }
 
   @Test
   void answersAnIdentificationCheck() {
-    String body =
-        "{\"party\":{\"identification\":{\"organisationId\":{\"lei\":\"5299009N8OZ9BFHT6V31\"}}},"
-            + "\"partyAccount\":{\"iban\":\""
-            + HELD
-            + "\"},\"partyAgent\":{\"financialInstitutionId\":{\"bicfi\":\"COBADEFFXXX\"}},"
-            + "\"requestingAgent\":{\"financialInstitutionId\":{\"bicfi\":\"BNPAFRPPXXX\"}}}";
+    String body = "{\"party\":{\"identification\":{\"organisationId\":{\"lei\":\"5299009N8OZ9BFHT6V31\"}}}," + "\"partyAccount\":{\"iban\":\"" + HELD
+        + "\"},\"partyAgent\":{\"financialInstitutionId\":{\"bicfi\":\"COBADEFFXXX\"}}," + "\"requestingAgent\":{\"financialInstitutionId\":{\"bicfi\":\"BNPAFRPPXXX\"}}}";
     assertEquals("{\"partyIdMatch\":\"NOAP\"}", text(send(body, requesterCert)));
-    assertProblem(
-        send(
-            body.replace("\"lei\":\"5299009N8OZ9BFHT6V31\"", "\"anyBIC\":\"ACMEDEFFXXX\""),
-            requesterCert),
-        400,
-        "FORMAT_ERROR");
+    assertProblem(send(body.replace("\"lei\":\"5299009N8OZ9BFHT6V31\"", "\"anyBIC\":\"ACMEDEFFXXX\""), requesterCert), 400, "FORMAT_ERROR");
   }
 
   @Test
   void aSlowOrFailingLedgerIsVerificationNotPossible() {
     long start = System.nanoTime();
-    assertEquals(
-        "{\"partyNameMatch\":\"NOAP\"}",
-        text(send(nameBody("Jurgen Muller", SLOW), requesterCert)));
+    assertEquals("{\"partyNameMatch\":\"NOAP\"}", text(send(nameBody("Jurgen Muller", SLOW), requesterCert)));
     assertTrue(Duration.ofNanos(System.nanoTime() - start).toMillis() < 3_000);
-    assertEquals(
-        "{\"partyNameMatch\":\"NOAP\"}",
-        text(send(nameBody("Jurgen Muller", BROKEN), requesterCert)));
+    assertEquals("{\"partyNameMatch\":\"NOAP\"}", text(send(nameBody("Jurgen Muller", BROKEN), requesterCert)));
   }
 
   /**
@@ -246,49 +200,29 @@ class EuResponderEngineTest {
    */
   @Test
   void anUnexpectedFailureIsAnInternalServerErrorThatLeaksNothing() throws Exception {
-    EpcDirectory broken =
-        new EpcDirectory() {
-          @Override
-          public Optional<VopParticipant> participant(Bic bic) {
-            throw new IllegalStateException("secret detail about Jurgen Muller " + HELD);
-          }
+    EpcDirectory broken = new EpcDirectory() {
+      @Override
+      public Optional<VopParticipant> participant(Bic bic) {
+        throw new IllegalStateException("secret detail about Jurgen Muller " + HELD);
+      }
 
-          @Override
-          public boolean hasAuthorisation(String authorisation) {
-            return false;
-          }
-        };
+      @Override
+      public boolean hasAuthorisation(String authorisation) {
+        return false;
+      }
+    };
     List<CheckRecord> records = new CopyOnWriteArrayList<>();
-    EuResponderEngine failing =
-        EuResponderEngine.builder(
-                new EpcVopResponder(
-                    PayeeMatcher.builder()
-                        .rulePack(RulePack.classpath("eu"))
-                        .config(MatchConfig.epcRecommendations())
-                        .build(),
-                    Set.of("LEI"),
-                    Set.of()),
-                (iban, info) -> VopAccountLookup.notFound(),
-                new EpcClientCheck(broken, true))
-            .ownBics(Set.of(US))
-            .listeners(List.of(records::add))
-            .clock(Clock.fixed(NOW, ZoneOffset.UTC))
-            .build();
-    ch.qos.logback.classic.Logger log =
-        (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(EuResponderEngine.class);
-    ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> capture =
-        new ch.qos.logback.core.read.ListAppender<>();
+    EuResponderEngine failing = EuResponderEngine
+        .builder(new EpcVopResponder(PayeeMatcher.builder().rulePack(RulePack.classpath("eu")).config(MatchConfig.epcRecommendations()).build(), Set.of("LEI"), Set.of()),
+            (iban, info) -> VopAccountLookup.notFound(), new EpcClientCheck(broken, true))
+        .ownBics(Set.of(US)).listeners(List.of(records::add)).clock(Clock.fixed(NOW, ZoneOffset.UTC)).build();
+    ch.qos.logback.classic.Logger log = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(EuResponderEngine.class);
+    ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> capture = new ch.qos.logback.core.read.ListAppender<>();
     capture.start();
     log.addAppender(capture);
     ResponderEngine.Outbound out;
     try {
-      out =
-          failing.handle(
-              EuResponderEngine.Inbound.of(
-                  nameBody("Jurgen Muller", HELD).getBytes(StandardCharsets.UTF_8),
-                  ID,
-                  TIME,
-                  requesterCert));
+      out = failing.handle(EuResponderEngine.Inbound.of(nameBody("Jurgen Muller", HELD).getBytes(StandardCharsets.UTF_8), ID, TIME, requesterCert));
     } finally {
       log.detachAppender(capture);
     }
@@ -313,15 +247,10 @@ class EuResponderEngineTest {
     assertEquals(500, records.get(0).status());
     assertEquals(Optional.of("Internal server error"), records.get(0).problem());
     assertFalse(records.get(0).toString().contains("Muller"));
-    List<String> logged =
-        capture.list.stream()
-            .map(e -> e.getFormattedMessage() + (e.getThrowableProxy() != null ? " [thrown]" : ""))
-            .toList();
-    assertTrue(
-        logged.stream().anyMatch(m -> m.contains("IllegalStateException")), logged.toString());
+    List<String> logged = capture.list.stream().map(e -> e.getFormattedMessage() + (e.getThrowableProxy() != null ? " [thrown]" : "")).toList();
+    assertTrue(logged.stream().anyMatch(m -> m.contains("IllegalStateException")), logged.toString());
     assertTrue(logged.stream().noneMatch(m -> m.contains("secret") || m.contains(HELD)));
-    assertTrue(
-        capture.list.stream().allMatch(e -> e.getThrowableProxy() == null), "no stack trace");
+    assertTrue(capture.list.stream().allMatch(e -> e.getThrowableProxy() == null), "no stack trace");
   }
 
   @Test
@@ -333,18 +262,11 @@ class EuResponderEngineTest {
   @Test
   void rejectsMalformedRequests() {
     assertProblem(send("{\"party\":", requesterCert), 400, "FORMAT_ERROR");
-    ResponderEngine.Outbound unknownField =
-        send(
-            nameBody("Jurgen Muller", HELD).replace("\"party\":{", "\"party\":{\"x\":1,"),
-            requesterCert);
+    ResponderEngine.Outbound unknownField = send(nameBody("Jurgen Muller", HELD).replace("\"party\":{", "\"party\":{\"x\":1,"), requesterCert);
     assertProblem(unknownField, 400, "FORMAT_ERROR");
     assertFalse(text(unknownField).contains("Müller"), "the body is not echoed");
-    assertProblem(
-        send(nameBody("Jurgen Muller", HELD), "nope", TIME, requesterCert), 400, "FORMAT_ERROR");
-    assertProblem(
-        send(nameBody("Jurgen Muller", HELD).replace("COBADEFFXXX", "DEUTDEFFXXX"), requesterCert),
-        400,
-        "FORMAT_ERROR");
+    assertProblem(send(nameBody("Jurgen Muller", HELD), "nope", TIME, requesterCert), 400, "FORMAT_ERROR");
+    assertProblem(send(nameBody("Jurgen Muller", HELD).replace("COBADEFFXXX", "DEUTDEFFXXX"), requesterCert), 400, "FORMAT_ERROR");
     assertProblem(send("x".repeat(20_000), requesterCert), 400, "FORMAT_ERROR");
   }
 
@@ -352,14 +274,9 @@ class EuResponderEngineTest {
   void rejectsStaleOrFutureTimestamps() {
     String old = VopTimestamp.format(NOW.minusSeconds(120));
     String future = VopTimestamp.format(NOW.plusSeconds(60));
-    assertProblem(
-        send(nameBody("Jurgen Muller", HELD), ID, old, requesterCert), 400, "TIMESTAMP_INVALID");
-    assertProblem(
-        send(nameBody("Jurgen Muller", HELD), ID, future, requesterCert), 400, "TIMESTAMP_INVALID");
-    assertProblem(
-        send(nameBody("Jurgen Muller", HELD), ID, "2026-12-16T09:59:59.900Z", requesterCert),
-        400,
-        "TIMESTAMP_INVALID");
+    assertProblem(send(nameBody("Jurgen Muller", HELD), ID, old, requesterCert), 400, "TIMESTAMP_INVALID");
+    assertProblem(send(nameBody("Jurgen Muller", HELD), ID, future, requesterCert), 400, "TIMESTAMP_INVALID");
+    assertProblem(send(nameBody("Jurgen Muller", HELD), ID, "2026-12-16T09:59:59.900Z", requesterCert), 400, "TIMESTAMP_INVALID");
   }
 
   @Test

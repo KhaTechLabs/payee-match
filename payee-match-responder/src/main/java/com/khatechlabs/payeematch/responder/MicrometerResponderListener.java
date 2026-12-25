@@ -28,12 +28,7 @@ public final class MicrometerResponderListener implements ResponderListener {
 
   @Override
   public void onCheck(CheckRecord r) {
-    Timer.builder(METRIC)
-        .description("Payee checks answered by the responder")
-        .tag("status", Integer.toString(r.status()))
-        .tag("outcome", r.outcome().map(CheckOutcome::name).orElse("none"))
-        .tag("reason", r.reasonCode().orElse("none"))
-        .register(registry)
-        .record(r.elapsed());
+    Timer.builder(METRIC).description("Payee checks answered by the responder").tag("status", Integer.toString(r.status())).tag("outcome", r.outcome().map(CheckOutcome::name).orElse("none"))
+        .tag("reason", r.reasonCode().orElse("none")).register(registry).record(r.elapsed());
   }
 }

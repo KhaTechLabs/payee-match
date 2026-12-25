@@ -32,9 +32,7 @@ final class Pem {
   static List<X509Certificate> certificates(Path file) throws IOException, CertificateException {
     byte[] bytes = Files.readAllBytes(file);
     List<X509Certificate> out = new ArrayList<>();
-    for (var c :
-        CertificateFactory.getInstance("X.509")
-            .generateCertificates(new ByteArrayInputStream(bytes))) {
+    for (var c : CertificateFactory.getInstance("X.509").generateCertificates(new ByteArrayInputStream(bytes))) {
       out.add((X509Certificate) c);
     }
     if (out.isEmpty()) {
@@ -53,15 +51,11 @@ final class Pem {
     int begin = text.indexOf(KEY_BEGIN);
     int end = text.indexOf(KEY_END);
     if (begin < 0 || end < begin) {
-      throw new InvalidKeySpecException(
-          file.getFileName()
-              + " is not an unencrypted PKCS#8 key (BEGIN PRIVATE KEY); convert it with"
-              + " 'openssl pkcs8 -topk8 -nocrypt' or use PKCS#12");
+      throw new InvalidKeySpecException(file.getFileName() + " is not an unencrypted PKCS#8 key (BEGIN PRIVATE KEY); convert it with" + " 'openssl pkcs8 -topk8 -nocrypt' or use PKCS#12");
     }
-    byte[] der =
-        Base64.getMimeDecoder().decode(text.substring(begin + KEY_BEGIN.length(), end).strip());
+    byte[] der = Base64.getMimeDecoder().decode(text.substring(begin + KEY_BEGIN.length(), end).strip());
     PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(der);
-    for (String algorithm : new String[] {"RSA", "EC"}) {
+    for (String algorithm : new String[]{"RSA", "EC"}) {
       try {
         return KeyFactory.getInstance(algorithm).generatePrivate(spec);
       } catch (InvalidKeySpecException e) {

@@ -58,21 +58,17 @@ class ClientCredentialsTokenProviderTest {
     keys = TestPki.rsa();
     clock = new MutableClock(Instant.now());
     server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    server.createContext(
-        "/token",
-        exchange -> {
-          int n = calls.incrementAndGet();
-          String body =
-              new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-          check(body);
-          byte[] out =
-              reply.get().replace("{n}", String.valueOf(n)).getBytes(StandardCharsets.UTF_8);
-          exchange.getResponseHeaders().add("Content-Type", "application/json");
-          exchange.sendResponseHeaders(status.get(), out.length);
-          try (OutputStream os = exchange.getResponseBody()) {
-            os.write(out);
-          }
-        });
+    server.createContext("/token", exchange -> {
+      int n = calls.incrementAndGet();
+      String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      check(body);
+      byte[] out = reply.get().replace("{n}", String.valueOf(n)).getBytes(StandardCharsets.UTF_8);
+      exchange.getResponseHeaders().add("Content-Type", "application/json");
+      exchange.sendResponseHeaders(status.get(), out.length);
+      try (OutputStream os = exchange.getResponseBody()) {
+        os.write(out);
+      }
+    });
     server.start();
     endpoint = URI.create("http://localhost:" + server.getAddress().getPort() + "/token");
     reply.set("{\"access_token\":\"token-{n}\",\"token_type\":\"Bearer\",\"expires_in\":300}");
@@ -91,9 +87,7 @@ class ClientCredentialsTokenProviderTest {
       p.put(kv[0], URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
     }
     try {
-      if (!"client_credentials".equals(p.get("grant_type"))
-          || !"urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
-              .equals(p.get("client_assertion_type"))
+      if (!"client_credentials".equals(p.get("grant_type")) || !"urn:ietf:params:oauth:client-assertion-type:jwt-bearer".equals(p.get("client_assertion_type"))
           || !"payee-check".equals(p.get("scope"))) {
         problems.add("form " + p.keySet());
       }
@@ -102,11 +96,7 @@ class ClientCredentialsTokenProviderTest {
         problems.add("signature");
       }
       JWTClaimsSet c = jwt.getJWTClaimsSet();
-      if (!CLIENT.equals(c.getIssuer())
-          || !CLIENT.equals(c.getSubject())
-          || !c.getAudience().equals(List.of(endpoint.toString()))
-          || c.getExpirationTime() == null
-          || !jtis.add(c.getJWTID())) {
+      if (!CLIENT.equals(c.getIssuer()) || !CLIENT.equals(c.getSubject()) || !c.getAudience().equals(List.of(endpoint.toString())) || c.getExpirationTime() == null || !jtis.add(c.getJWTID())) {
         problems.add("claims");
       }
     } catch (Exception e) {
@@ -115,19 +105,8 @@ class ClientCredentialsTokenProviderTest {
   }
 
   private ClientCredentialsTokenProvider provider() {
-    ClientAssertion assertion =
-        new ClientAssertion(
-            keys.getPrivate(),
-            JwsAlgorithm.PS256,
-            "kid-1",
-            CLIENT,
-            endpoint.toString(),
-            Duration.ofMinutes(1),
-            clock);
-    return ClientCredentialsTokenProvider.builder(endpoint, assertion, HttpClient.newHttpClient())
-        .scope("payee-check")
-        .clock(clock)
-        .build();
+    ClientAssertion assertion = new ClientAssertion(keys.getPrivate(), JwsAlgorithm.PS256, "kid-1", CLIENT, endpoint.toString(), Duration.ofMinutes(1), clock);
+    return ClientCredentialsTokenProvider.builder(endpoint, assertion, HttpClient.newHttpClient()).scope("payee-check").clock(clock).build();
   }
 
   @Test
@@ -187,14 +166,8 @@ class ClientCredentialsTokenProviderTest {
 
   @Test
   void malformedResponsesAreRejected() {
-    for (String bad :
-        new String[] {
-          "not json",
-          "{\"token_type\":\"Bearer\",\"expires_in\":300}",
-          "{\"access_token\":\"t\",\"token_type\":\"mac\",\"expires_in\":300}",
-          "{\"access_token\":\"t\",\"token_type\":\"Bearer\"}",
-          "{\"access_token\":\"t\",\"token_type\":\"Bearer\",\"expires_in\":0}"
-        }) {
+    for (String bad : new String[]{"not json", "{\"token_type\":\"Bearer\",\"expires_in\":300}", "{\"access_token\":\"t\",\"token_type\":\"mac\",\"expires_in\":300}",
+        "{\"access_token\":\"t\",\"token_type\":\"Bearer\"}", "{\"access_token\":\"t\",\"token_type\":\"Bearer\",\"expires_in\":0}"}) {
       reply.set(bad);
       assertThrows(TokenException.class, () -> provider().token(), bad);
     }
@@ -203,30 +176,15 @@ class ClientCredentialsTokenProviderTest {
   @Test
   void oversizedResponseIsRejectedWithoutReadingItAll() {
     String padding = "x".repeat(ClientCredentialsTokenProvider.MAX_RESPONSE_BYTES);
-    reply.set(
-        "{\"access_token\":\"t\",\"token_type\":\"Bearer\",\"expires_in\":300,\"pad\":\""
-            + padding
-            + "\"}");
+    reply.set("{\"access_token\":\"t\",\"token_type\":\"Bearer\",\"expires_in\":300,\"pad\":\"" + padding + "\"}");
     TokenException e = assertThrows(TokenException.class, () -> provider().token());
     assertEquals("Token response is too large (HTTP 200)", e.getMessage());
   }
 
   @Test
   void plainHttpIsRefusedExceptLocally() {
-    ClientAssertion a =
-        new ClientAssertion(
-            keys.getPrivate(),
-            JwsAlgorithm.PS256,
-            "kid-1",
-            CLIENT,
-            "aud",
-            Duration.ofMinutes(1),
-            clock);
-    assertThrows(
-        IllegalArgumentException.class,
-        () ->
-            ClientCredentialsTokenProvider.builder(
-                URI.create("http://as.example/token"), a, HttpClient.newHttpClient()));
+    ClientAssertion a = new ClientAssertion(keys.getPrivate(), JwsAlgorithm.PS256, "kid-1", CLIENT, "aud", Duration.ofMinutes(1), clock);
+    assertThrows(IllegalArgumentException.class, () -> ClientCredentialsTokenProvider.builder(URI.create("http://as.example/token"), a, HttpClient.newHttpClient()));
   }
 
   @Test
@@ -237,15 +195,7 @@ class ClientCredentialsTokenProviderTest {
 
   @Test
   void eachAssertionIsUnique() {
-    ClientAssertion a =
-        new ClientAssertion(
-            keys.getPrivate(),
-            JwsAlgorithm.PS256,
-            "kid-1",
-            CLIENT,
-            "aud",
-            Duration.ofMinutes(1),
-            clock);
+    ClientAssertion a = new ClientAssertion(keys.getPrivate(), JwsAlgorithm.PS256, "kid-1", CLIENT, "aud", Duration.ofMinutes(1), clock);
     assertNotEquals(a.create(), a.create());
     assertEquals(3, a.create().split("\\.", -1).length);
   }

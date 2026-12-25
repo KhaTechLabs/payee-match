@@ -37,15 +37,17 @@ import java.util.concurrent.ConcurrentHashMap;
 final class TokenService implements AccessTokenVerifier {
 
   static final Duration LIFETIME = Duration.ofMinutes(5);
-  private static final String ASSERTION_TYPE =
-      "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+  private static final String ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
 
   /** The answer to a token request. */
-  record Answer(int status, String json) {}
+  record Answer(int status, String json) {
+  }
 
-  private record Issued(String clientId, Optional<X509Certificate> certificate, Instant expires) {}
+  private record Issued(String clientId, Optional<X509Certificate> certificate, Instant expires) {
+  }
 
-  private record Client(String id, PublicKey key) {}
+  private record Client(String id, PublicKey key) {
+  }
 
   private final Map<String, Client> clientsByKid = new ConcurrentHashMap<>();
   private final Map<String, Issued> tokens = new ConcurrentHashMap<>();
@@ -79,8 +81,7 @@ final class TokenService implements AccessTokenVerifier {
     if (!"client_credentials".equals(params.get("grant_type"))) {
       return error(400, "unsupported_grant_type");
     }
-    if (!ASSERTION_TYPE.equals(params.get("client_assertion_type"))
-        || params.get("client_assertion") == null) {
+    if (!ASSERTION_TYPE.equals(params.get("client_assertion_type")) || params.get("client_assertion") == null) {
       return error(401, "invalid_client");
     }
     Optional<String> clientId = authenticate(params.get("client_assertion"));
@@ -93,13 +94,7 @@ final class TokenService implements AccessTokenVerifier {
     Instant now = clock.instant();
     tokens.put(token, new Issued(clientId.get(), certificate, now.plus(LIFETIME)));
     tokens.values().removeIf(t -> !now.isBefore(t.expires()));
-    return new Answer(
-        200,
-        "{\"access_token\":\""
-            + token
-            + "\",\"token_type\":\"Bearer\",\"expires_in\":"
-            + LIFETIME.toSeconds()
-            + "}");
+    return new Answer(200, "{\"access_token\":\"" + token + "\",\"token_type\":\"Bearer\",\"expires_in\":" + LIFETIME.toSeconds() + "}");
   }
 
   private Optional<String> authenticate(String assertion) {
@@ -124,20 +119,13 @@ final class TokenService implements AccessTokenVerifier {
       }
       JWTClaimsSet claims = jwt.getJWTClaimsSet();
       Instant now = clock.instant();
-      boolean valid =
-          client.id().equals(claims.getIssuer())
-              && client.id().equals(claims.getSubject())
-              && claims.getExpirationTime() != null
-              && now.isBefore(claims.getExpirationTime().toInstant())
-              && claims.getJWTID() != null
-              && audienceIsTokenEndpoint(claims.getAudience());
+      boolean valid = client.id().equals(claims.getIssuer()) && client.id().equals(claims.getSubject()) && claims.getExpirationTime() != null && now.isBefore(claims.getExpirationTime().toInstant())
+          && claims.getJWTID() != null && audienceIsTokenEndpoint(claims.getAudience());
       if (!valid) {
         return Optional.empty();
       }
       usedAssertions.values().removeIf(exp -> !now.isBefore(exp));
-      if (usedAssertions.putIfAbsent(
-              client.id() + ":" + claims.getJWTID(), claims.getExpirationTime().toInstant())
-          != null) {
+      if (usedAssertions.putIfAbsent(client.id() + ":" + claims.getJWTID(), claims.getExpirationTime().toInstant()) != null) {
         return Optional.empty();
       }
       return Optional.of(client.id());
@@ -169,9 +157,7 @@ final class TokenService implements AccessTokenVerifier {
     for (String pair : form.split("&", -1)) {
       int eq = pair.indexOf('=');
       if (eq > 0) {
-        out.put(
-            URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8),
-            URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
+        out.put(URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8), URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
       }
     }
     return out;

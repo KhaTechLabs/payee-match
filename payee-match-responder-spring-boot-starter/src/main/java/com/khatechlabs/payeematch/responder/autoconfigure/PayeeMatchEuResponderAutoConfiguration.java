@@ -60,8 +60,7 @@ import org.springframework.web.servlet.function.ServerResponse;
 @EnableConfigurationProperties({ResponderProperties.class, EuResponderProperties.class})
 public class PayeeMatchEuResponderAutoConfiguration {
 
-  private static final Logger LOG =
-      LoggerFactory.getLogger(PayeeMatchEuResponderAutoConfiguration.class);
+  private static final Logger LOG = LoggerFactory.getLogger(PayeeMatchEuResponderAutoConfiguration.class);
 
   /** Turns matches into VOP answers, with the EU rule pack and the EPC recommendations. */
   @Bean
@@ -69,16 +68,9 @@ public class PayeeMatchEuResponderAutoConfiguration {
   public EpcVopResponder payeeMatchEpcVopResponder(EuResponderProperties eu) {
     MatchingProperties m = eu.matching();
     RulePack pack = RulePack.classpath(m.rulePackOr("eu"));
-    PayeeMatcher matcher =
-        PayeeMatcher.builder()
-            .config(m.toConfig(MatchConfig.epcRecommendations()))
-            .rulePack(pack)
-            .build();
+    PayeeMatcher matcher = PayeeMatcher.builder().config(m.toConfig(MatchConfig.epcRecommendations())).rulePack(pack).build();
     LOG.info("EU payee verification with rule pack {}", pack);
-    return new EpcVopResponder(
-        matcher,
-        new LinkedHashSet<>(eu.identificationSchemes()),
-        eu.characterAgreements().stream().map(Bic::parse).collect(Collectors.toSet()));
+    return new EpcVopResponder(matcher, new LinkedHashSet<>(eu.identificationSchemes()), eu.characterAgreements().stream().map(Bic::parse).collect(Collectors.toSet()));
   }
 
   /**
@@ -91,10 +83,7 @@ public class PayeeMatchEuResponderAutoConfiguration {
   @ConditionalOnProperty(prefix = "payeematch.responder.eu.directory", name = "file")
   public FileEpcDirectory payeeMatchEpcDirectory(EuResponderProperties eu) {
     EuResponderProperties.Directory d = eu.directory();
-    EdsFileLoader.Format format =
-        d.format() != null
-            ? d.format()
-            : EdsFileLoader.Format.of(d.file().getFileName().toString());
+    EdsFileLoader.Format format = d.format() != null ? d.format() : EdsFileLoader.Format.of(d.file().getFileName().toString());
     FileEpcDirectory directory = new FileEpcDirectory(d.file(), format, d.checksumFile());
     LOG.info("EPC directory read from the EDS file: {} BICs", directory.size());
     if (!d.reload().isZero()) {
@@ -106,13 +95,10 @@ public class PayeeMatchEuResponderAutoConfiguration {
   /** Checks requesters' certificates and BICs against the EPC Directory Service. */
   @Bean
   @ConditionalOnMissingBean
-  public EpcClientCheck payeeMatchEpcClientCheck(
-      EuResponderProperties eu, ObjectProvider<EpcDirectory> directories) {
+  public EpcClientCheck payeeMatchEpcClientCheck(EuResponderProperties eu, ObjectProvider<EpcDirectory> directories) {
     EpcDirectory directory = directories.getIfUnique();
     if (directory == null) {
-      throw new IllegalStateException(
-          "The EU responder needs one EpcDirectory bean over the local copy of the EPC Directory"
-              + " Service, for example a StaticEpcDirectory");
+      throw new IllegalStateException("The EU responder needs one EpcDirectory bean over the local copy of the EPC Directory" + " Service, for example a StaticEpcDirectory");
     }
     if (!eu.requireQwac()) {
       LOG.warn("EU responder accepts PSD2 certificates without the qualified (QWAC) statements");
@@ -130,83 +116,55 @@ public class PayeeMatchEuResponderAutoConfiguration {
 
   /** The request pipeline and the threads its account lookups run on. */
   @Bean
-  public EuResponder payeeMatchEuResponder(
-      ResponderProperties properties,
-      EuResponderProperties eu,
-      EpcVopResponder responder,
-      EpcClientCheck clientCheck,
-      ObjectProvider<EuAccountDirectory> accounts,
-      ObjectProvider<ResponderListener> listeners,
-      Environment environment) {
+  public EuResponder payeeMatchEuResponder(ResponderProperties properties, EuResponderProperties eu, EpcVopResponder responder, EpcClientCheck clientCheck, ObjectProvider<EuAccountDirectory> accounts,
+      ObjectProvider<ResponderListener> listeners, Environment environment) {
     ResponderMode mode = properties.mode();
     if (mode == null) {
-      throw new IllegalStateException(
-          "Set payeematch.responder.mode to direct (the responder terminates mutual TLS) or proxy"
-              + " (a gateway in front does and forwards the client certificate)");
+      throw new IllegalStateException("Set payeematch.responder.mode to direct (the responder terminates mutual TLS) or proxy" + " (a gateway in front does and forwards the client certificate)");
     }
     if (mode == ResponderMode.DIRECT) {
       String clientAuth = environment.getProperty("server.ssl.client-auth", "");
       if (!clientAuth.toLowerCase(Locale.ROOT).equals("need")) {
         throw new IllegalStateException(
-            "Direct mode needs mutual TLS: set server.ssl.client-auth=need with server SSL that"
-                + " trusts the qualified trust service providers issuing PSD2 certificates");
+            "Direct mode needs mutual TLS: set server.ssl.client-auth=need with server SSL that" + " trusts the qualified trust service providers issuing PSD2 certificates");
       }
     } else if (eu.clientCertificateHeader() == null || eu.clientCertificateHeader().isBlank()) {
-      throw new IllegalStateException(
-          "Proxy mode needs payeematch.responder.eu.client-certificate-header: the header in which"
-              + " the gateway forwards the requester's certificate");
+      throw new IllegalStateException("Proxy mode needs payeematch.responder.eu.client-certificate-header: the header in which" + " the gateway forwards the requester's certificate");
     }
     EuAccountDirectory directory = accounts.getIfUnique();
     if (directory == null) {
-      throw new IllegalStateException(
-          "The EU responder needs one EuAccountDirectory bean that looks accounts up by IBAN");
+      throw new IllegalStateException("The EU responder needs one EuAccountDirectory bean that looks accounts up by IBAN");
     }
     if (properties.maxBodySize().toBytes() > Integer.MAX_VALUE - 1) {
       throw new IllegalStateException("payeematch.responder.max-body-size is too large");
     }
     Set<Bic> bics = new LinkedHashSet<>();
     for (String bic : eu.bics()) {
-      bics.add(
-          Bic.tryParse(bic)
-              .orElseThrow(
-                  () -> new IllegalStateException("payeematch.responder.eu.bics: invalid " + bic)));
+      bics.add(Bic.tryParse(bic).orElseThrow(() -> new IllegalStateException("payeematch.responder.eu.bics: invalid " + bic)));
     }
     if (bics.isEmpty()) {
-      LOG.warn(
-          "payeematch.responder.eu.bics is not set: requests addressed to any PSP are answered");
+      LOG.warn("payeematch.responder.eu.bics is not set: requests addressed to any PSP are answered");
     }
     LookupPool pool = new LookupPool(properties.lookupThreads(), properties.lookupQueue());
     List<ResponderListener> all = listeners.orderedStream().toList();
-    EuResponderEngine.Builder b =
-        EuResponderEngine.builder(responder, directory, clientCheck)
-            .ownBics(bics)
-            .timestampWindow(eu.timestampMaxAge(), eu.timestampMaxAhead())
-            .listeners(all)
-            .lookupExecutor(pool.executor(), properties.lookupTimeout())
-            .maxBodyBytes((int) properties.maxBodySize().toBytes());
+    EuResponderEngine.Builder b = EuResponderEngine.builder(responder, directory, clientCheck).ownBics(bics).timestampWindow(eu.timestampMaxAge(), eu.timestampMaxAhead()).listeners(all)
+        .lookupExecutor(pool.executor(), properties.lookupTimeout()).maxBodyBytes((int) properties.maxBodySize().toBytes());
     String key = properties.audit().identifierKey();
     if (key != null && !key.isBlank()) {
       try {
         b.pseudonymiser(new AccountPseudonymiser(Base64.getDecoder().decode(key.strip())));
       } catch (IllegalArgumentException e) {
-        throw new IllegalStateException(
-            "payeematch.responder.audit.identifier-key is not Base64 of at least 32 bytes");
+        throw new IllegalStateException("payeematch.responder.audit.identifier-key is not Base64 of at least 32 bytes");
       }
     }
-    LOG.info(
-        "EU payee verification responder on {} in {} mode",
-        eu.path(),
-        mode.name().toLowerCase(Locale.ROOT));
-    return new EuResponder(
-        b.build(), pool, mode == ResponderMode.PROXY ? eu.clientCertificateHeader().strip() : null);
+    LOG.info("EU payee verification responder on {} in {} mode", eu.path(), mode.name().toLowerCase(Locale.ROOT));
+    return new EuResponder(b.build(), pool, mode == ResponderMode.PROXY ? eu.clientCertificateHeader().strip() : null);
   }
 
   /** The HTTP endpoint. */
   @Bean
-  public RouterFunction<ServerResponse> payeeMatchEuResponderRoute(
-      EuResponder responder, EuResponderProperties eu) {
-    return new EuResponderEndpoint(responder.engine(), responder.certificateHeader())
-        .route(eu.path());
+  public RouterFunction<ServerResponse> payeeMatchEuResponderRoute(EuResponder responder, EuResponderProperties eu) {
+    return new EuResponderEndpoint(responder.engine(), responder.certificateHeader()).route(eu.path());
   }
 
   /**
@@ -279,16 +237,11 @@ public class PayeeMatchEuResponderAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(name = "payeeMatchEuResponderHealthIndicator")
-    HealthIndicator payeeMatchEuResponderHealthIndicator(
-        EuResponder responder, EuResponderProperties eu) {
+    HealthIndicator payeeMatchEuResponderHealthIndicator(EuResponder responder, EuResponderProperties eu) {
       return () -> {
         LookupPool pool = responder.pool();
         Health.Builder h = pool.saturated() ? Health.outOfService() : Health.up();
-        return h.withDetail("scheme", "EPC VOP")
-            .withDetail("rulePack", eu.matching().rulePackOr("eu"))
-            .withDetail("lookupsActive", pool.active())
-            .withDetail("lookupsQueued", pool.queued())
-            .build();
+        return h.withDetail("scheme", "EPC VOP").withDetail("rulePack", eu.matching().rulePackOr("eu")).withDetail("lookupsActive", pool.active()).withDetail("lookupsQueued", pool.queued()).build();
       };
     }
   }

@@ -25,44 +25,12 @@ public final class SyntheticDataset implements PairDataset {
   private static final String[] HONORIFICS = {"Mr", "Mrs", "Ms", "Miss", "Dr", "Prof"};
   private static final String[] LEGAL_FORMS = {"Ltd", "Limited", "PLC", "LLP"};
   private static final String[] STUFFING = {"Security Team", "Support", "Verification", "Refunds"};
-  private static final String[][] ABBREVIATIONS = {
-    {"Technologies", "Tech"},
-    {"International", "Intl"},
-    {"Services", "Svcs"},
-    {"Management", "Mgmt"},
-    {"Systems", "Sys"},
-    {"Holdings", "Hldgs"},
-    {"Associates", "Assoc"},
-    {"Group", "Grp"}
-  };
-  private static final Map<Character, String> KEYBOARD_NEIGHBOURS =
-      Map.ofEntries(
-          Map.entry('a', "qwsz"),
-          Map.entry('b', "vghn"),
-          Map.entry('c', "xdfv"),
-          Map.entry('d', "serfcx"),
-          Map.entry('e', "wsdr"),
-          Map.entry('f', "drtgvc"),
-          Map.entry('g', "ftyhbv"),
-          Map.entry('h', "gyujnb"),
-          Map.entry('i', "ujko"),
-          Map.entry('j', "huikmn"),
-          Map.entry('k', "jiolm"),
-          Map.entry('l', "kop"),
-          Map.entry('m', "njk"),
-          Map.entry('n', "bhjm"),
-          Map.entry('o', "iklp"),
-          Map.entry('p', "ol"),
-          Map.entry('q', "wa"),
-          Map.entry('r', "edft"),
-          Map.entry('s', "awedxz"),
-          Map.entry('t', "rfgy"),
-          Map.entry('u', "yhji"),
-          Map.entry('v', "cfgb"),
-          Map.entry('w', "qase"),
-          Map.entry('x', "zsdc"),
-          Map.entry('y', "tghu"),
-          Map.entry('z', "asx"));
+  private static final String[][] ABBREVIATIONS = {{"Technologies", "Tech"}, {"International", "Intl"}, {"Services", "Svcs"}, {"Management", "Mgmt"}, {"Systems", "Sys"}, {"Holdings", "Hldgs"},
+      {"Associates", "Assoc"}, {"Group", "Grp"}};
+  private static final Map<Character, String> KEYBOARD_NEIGHBOURS = Map.ofEntries(Map.entry('a', "qwsz"), Map.entry('b', "vghn"), Map.entry('c', "xdfv"), Map.entry('d', "serfcx"),
+      Map.entry('e', "wsdr"), Map.entry('f', "drtgvc"), Map.entry('g', "ftyhbv"), Map.entry('h', "gyujnb"), Map.entry('i', "ujko"), Map.entry('j', "huikmn"), Map.entry('k', "jiolm"),
+      Map.entry('l', "kop"), Map.entry('m', "njk"), Map.entry('n', "bhjm"), Map.entry('o', "iklp"), Map.entry('p', "ol"), Map.entry('q', "wa"), Map.entry('r', "edft"), Map.entry('s', "awedxz"),
+      Map.entry('t', "rfgy"), Map.entry('u', "yhji"), Map.entry('v', "cfgb"), Map.entry('w', "qase"), Map.entry('x', "zsdc"), Map.entry('y', "tghu"), Map.entry('z', "asx"));
 
   private final long seed;
   private final int count;
@@ -89,9 +57,7 @@ public final class SyntheticDataset implements PairDataset {
 
   @Override
   public String provenance() {
-    return "Synthetic: self-authored name lists and rule-based mutations (seed "
-        + seed
-        + "). Labels come from the mutation rules, not human review.";
+    return "Synthetic: self-authored name lists and rule-based mutations (seed " + seed + "). Labels come from the mutation rules, not human review.";
   }
 
   @Override
@@ -121,10 +87,7 @@ public final class SyntheticDataset implements PairDataset {
             continue;
           }
           char replacement = neighbours.charAt(r.nextInt(neighbours.length()));
-          result =
-              s.substring(0, i)
-                  + (Character.isUpperCase(c) ? Character.toUpperCase(replacement) : replacement)
-                  + s.substring(i + 1);
+          result = s.substring(0, i) + (Character.isUpperCase(c) ? Character.toUpperCase(replacement) : replacement) + s.substring(i + 1);
         }
       }
       if (!result.equals(s) && !result.contains(" ") && !s.contains(" ")) {
@@ -146,7 +109,7 @@ public final class SyntheticDataset implements PairDataset {
     for (int i = 1; i < name.length(); i++) {
       char c = name.charAt(i);
       if (c == 'l' || c == 'o' || c == 'a' || c == 'e') {
-        options.add(new int[] {i});
+        options.add(new int[]{i});
       }
     }
     if (options.isEmpty()) {
@@ -154,13 +117,12 @@ public final class SyntheticDataset implements PairDataset {
     }
     int i = pick(options, r)[0];
     char c = name.charAt(i);
-    String replacement =
-        switch (c) {
-          case 'l' -> "I";
-          case 'o' -> "0";
-          case 'a' -> CYRILLIC_A;
-          default -> CYRILLIC_E;
-        };
+    String replacement = switch (c) {
+      case 'l' -> "I";
+      case 'o' -> "0";
+      case 'a' -> CYRILLIC_A;
+      default -> CYRILLIC_E;
+    };
     return name.substring(0, i) + replacement + name.substring(i + 1);
   }
 
@@ -279,8 +241,7 @@ public final class SyntheticDataset implements PairDataset {
             return null;
           }
           int dash = p.surname().indexOf('-');
-          String half =
-              r.nextBoolean() ? p.surname().substring(0, dash) : p.surname().substring(dash + 1);
+          String half = r.nextBoolean() ? p.surname().substring(0, dash) : p.surname().substring(dash + 1);
           submitted = p.given() + " " + half;
           category = "compound-partial";
         }
@@ -322,8 +283,7 @@ public final class SyntheticDataset implements PairDataset {
         }
         default -> {
           Person other = randomPerson(r);
-          if (other.given().charAt(0) == p.given().charAt(0)
-              || other.surname().charAt(0) == p.surname().charAt(0)) {
+          if (other.given().charAt(0) == p.given().charAt(0) || other.surname().charAt(0) == p.surname().charAt(0)) {
             return null;
           }
           submitted = other.full();
@@ -338,16 +298,7 @@ public final class SyntheticDataset implements PairDataset {
       }
       category = "spoof";
     }
-    return new LabeledPair(
-        id,
-        submitted,
-        registered,
-        AccountType.PERSONAL,
-        "GB",
-        expectation,
-        category,
-        p.origin(),
-        SOURCE);
+    return new LabeledPair(id, submitted, registered, AccountType.PERSONAL, "GB", expectation, category, p.origin(), SOURCE);
   }
 
   private LabeledPair business(String id, SplittableRandom r, double roll) {
@@ -451,8 +402,7 @@ public final class SyntheticDataset implements PairDataset {
           category = "different-descriptor";
         }
         case 2 -> {
-          submitted =
-              core + " " + pick(List.of(STUFFING), r) + (legal.isEmpty() ? "" : " " + legal);
+          submitted = core + " " + pick(List.of(STUFFING), r) + (legal.isEmpty() ? "" : " " + legal);
           category = "suffix-stuffing";
         }
         default -> {
@@ -471,16 +421,7 @@ public final class SyntheticDataset implements PairDataset {
       }
       category = "spoof";
     }
-    return new LabeledPair(
-        id,
-        submitted,
-        registered,
-        AccountType.BUSINESS,
-        "GB",
-        expectation,
-        category,
-        BUSINESS_ORIGIN,
-        SOURCE);
+    return new LabeledPair(id, submitted, registered, AccountType.BUSINESS, "GB", expectation, category, BUSINESS_ORIGIN, SOURCE);
   }
 
   // --- mutation helpers ------------------------------------------------------------------------
@@ -491,13 +432,7 @@ public final class SyntheticDataset implements PairDataset {
 
   private static String stripAccents(String s) {
     String decomposed = Normalizer.normalize(s, Normalizer.Form.NFD);
-    String stripped =
-        decomposed
-            .replaceAll("\\p{M}", "")
-            .replace((char) 0x142, 'l')
-            .replace((char) 0x141, 'L')
-            .replace((char) 0xf8, 'o')
-            .replace((char) 0xd8, 'O');
+    String stripped = decomposed.replaceAll("\\p{M}", "").replace((char) 0x142, 'l').replace((char) 0x141, 'L').replace((char) 0xf8, 'o').replace((char) 0xd8, 'O');
     return stripped.equals(s) ? null : stripped;
   }
 

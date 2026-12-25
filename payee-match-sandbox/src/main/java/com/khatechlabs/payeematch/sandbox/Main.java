@@ -52,14 +52,12 @@ public final class Main {
         case "--transport" -> b.transport(transport(value(rest, opt)));
         case "--no-signing" -> b.signing(false);
         case "--accounts" -> {
-          try (Reader r =
-              Files.newBufferedReader(Path.of(value(rest, opt)), StandardCharsets.UTF_8)) {
+          try (Reader r = Files.newBufferedReader(Path.of(value(rest, opt)), StandardCharsets.UTF_8)) {
             b.accounts(SandboxAccounts.fromCsv(r));
           }
         }
         case "--eu-accounts" -> {
-          try (Reader r =
-              Files.newBufferedReader(Path.of(value(rest, opt)), StandardCharsets.UTF_8)) {
+          try (Reader r = Files.newBufferedReader(Path.of(value(rest, opt)), StandardCharsets.UTF_8)) {
             b.euAccounts(SandboxEuAccounts.fromCsv(r));
           }
         }
@@ -82,18 +80,13 @@ public final class Main {
     PayeeMatchSandbox sandbox = b.start();
     write(sandbox, out);
     CountDownLatch stopped = new CountDownLatch(1);
-    Runtime.getRuntime()
-        .addShutdownHook(
-            new Thread(
-                () -> {
-                  sandbox.close();
-                  stopped.countDown();
-                },
-                "payeematch-sandbox-stop"));
+    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+      sandbox.close();
+      stopped.countDown();
+    }, "payeematch-sandbox-stop"));
 
     PrintStream o = System.out;
-    o.println(
-        "Payee Match sandbox is running. Test use only: all keys and accounts are throwaway.");
+    o.println("Payee Match sandbox is running. Test use only: all keys and accounts are throwaway.");
     o.println("  check endpoint : " + sandbox.checkUri());
     o.println("  token endpoint : " + sandbox.tokenUri());
     o.println("  EU endpoint    : " + sandbox.euCheckUri());
@@ -127,9 +120,7 @@ public final class Main {
   }
 
   private static void usage(PrintStream s) {
-    s.println(
-        "Usage: com.khatechlabs.payeematch.sandbox.Main [--port N] [--bind HOST] [--public-host HOST]\n"
-            + "       [--server-name NAME]... [--transport mutual-tls|tls|http] [--no-signing]\n"
-            + "       [--accounts FILE] [--eu-accounts FILE] [--eu-character-agreement] [--out DIR]");
+    s.println("Usage: com.khatechlabs.payeematch.sandbox.Main [--port N] [--bind HOST] [--public-host HOST]\n" + "       [--server-name NAME]... [--transport mutual-tls|tls|http] [--no-signing]\n"
+        + "       [--accounts FILE] [--eu-accounts FILE] [--eu-character-agreement] [--out DIR]");
   }
 }

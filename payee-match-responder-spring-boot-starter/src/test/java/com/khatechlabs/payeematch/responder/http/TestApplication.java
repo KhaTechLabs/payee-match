@@ -43,9 +43,6 @@ class TestApplication {
   /** Accepts the token {@code t-1} when it comes over the connection of client {@code bank-a}. */
   @Bean
   AccessTokenVerifier tokens() {
-    return (token, certificate) ->
-        token.equals("t-1") && certificate.getSubjectX500Principal().getName().equals("CN=bank-a")
-            ? Optional.of("bank-a")
-            : Optional.empty();
+    return (token, certificate) -> token.equals("t-1") && certificate.getSubjectX500Principal().getName().equals("CN=bank-a") ? Optional.of("bank-a") : Optional.empty();
   }
 }

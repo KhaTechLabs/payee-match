@@ -92,12 +92,8 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
 
   private static final System.Logger LOG = System.getLogger(EpcVopClient.class.getName());
 
-  private static final JsonMapper MAPPER =
-      JsonMapper.builder()
-          .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-          .changeDefaultPropertyInclusion(
-              incl -> JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, null))
-          .build();
+  private static final JsonMapper MAPPER = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+      .changeDefaultPropertyInclusion(incl -> JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, null)).build();
 
   private final HttpClient http;
   private final EpcDirectory directory;
@@ -178,14 +174,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     try {
       return CompletableFuture.supplyAsync(() -> verify(check), executor);
     } catch (RejectedExecutionException e) {
-      EuVerificationResult busy =
-          EuVerificationResult.failed(
-              VerificationFailure.BUSY,
-              Optional.empty(),
-              Optional.empty(),
-              UUID.randomUUID(),
-              0,
-              Duration.ZERO);
+      EuVerificationResult busy = EuVerificationResult.failed(VerificationFailure.BUSY, Optional.empty(), Optional.empty(), UUID.randomUUID(), 0, Duration.ZERO);
       notifyListeners(busy);
       return CompletableFuture.completedFuture(busy);
     }
@@ -228,34 +217,19 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     if (!participant.canRespond() || !participant.isActiveOn(today)) {
       return fail(VerificationFailure.NOT_IN_DIRECTORY, bic, requestId, 0, start);
     }
-    List<URI> targets =
-        gateway.isPresent()
-            ? List.of(gateway.get())
-            : participant.addresses(environment, VopEndpoint.CURRENT_VERSION, now, bic.get());
+    List<URI> targets = gateway.isPresent() ? List.of(gateway.get()) : participant.addresses(environment, VopEndpoint.CURRENT_VERSION, now, bic.get());
     if (targets.isEmpty()) {
       return fail(VerificationFailure.NOT_IN_DIRECTORY, bic, requestId, 0, start);
     }
-    if (check.identifier().isPresent()
-        && !participant.supportsScheme(check.identifier().get().scheme(), today)) {
+    if (check.identifier().isPresent() && !participant.supportsScheme(check.identifier().get().scheme(), today)) {
       return fail(VerificationFailure.NOT_SUPPORTED, bic, requestId, 0, start);
     }
     Bic payeeBic = bic.get();
-    VopCheck first =
-        new VopCheck(
-            requestId,
-            clock.instant().atOffset(ZoneOffset.UTC),
-            check.iban(),
-            check.name().map(n -> outgoingName(n, participant, payeeBic)),
-            check.identifier(),
-            payeeBic,
-            ownBic,
-            check.accountInformation());
+    VopCheck first = new VopCheck(requestId, clock.instant().atOffset(ZoneOffset.UTC), check.iban(), check.name().map(n -> outgoingName(n, participant, payeeBic)), check.identifier(), payeeBic,
+        ownBic, check.accountInformation());
     byte[] body = MAPPER.writeValueAsBytes(EpcVopCodec.encodeRequest(first));
     int address = 0;
-    CircuitBreaker breaker =
-        breakers.computeIfAbsent(
-            participant.bic().bic11(),
-            id -> new CircuitBreaker(breakerThreshold, breakerOpenFor, clock));
+    CircuitBreaker breaker = breakers.computeIfAbsent(participant.bic().bic11(), id -> new CircuitBreaker(breakerThreshold, breakerOpenFor, clock));
     long end = start + deadline.toNanos();
     int attempts = 0;
     Attempt last = null;
@@ -272,23 +246,14 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       }
       attempts++;
       Duration timeout = Duration.ofNanos(Math.min(attemptTimeout.toNanos(), remaining));
-      last =
-          send(
-              targets.get(address),
-              payeeBic,
-              body,
-              requestId,
-              check.name().isPresent(),
-              hasAgreement(participant, payeeBic),
-              timeout);
+      last = send(targets.get(address), payeeBic, body, requestId, check.name().isPresent(), hasAgreement(participant, payeeBic), timeout);
       switch (last.health()) {
         case UP -> breaker.onSuccess();
         case DOWN -> breaker.onFailure();
         default -> breaker.onNeutral();
       }
       if (last.answer() != null) {
-        return EuVerificationResult.answered(
-            last.answer(), payeeBic, requestId, attempts, since(start));
+        return EuVerificationResult.answered(last.answer(), payeeBic, requestId, attempts, since(start));
       }
       if (!last.retry() || attempts >= maxAttempts) {
         break;
@@ -307,8 +272,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     }
     VerificationFailure failure = last == null ? VerificationFailure.TIMEOUT : last.failure();
     Optional<VopErrorCode> code = last == null ? Optional.empty() : last.errorCode();
-    return EuVerificationResult.failed(
-        failure, code, Optional.of(payeeBic), requestId, attempts, since(start));
+    return EuVerificationResult.failed(failure, code, Optional.of(payeeBic), requestId, attempts, since(start));
   }
 
   /**
@@ -324,30 +288,19 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
 
   /** Whether this PSP has agreed with the payee's PSP to exchange characters beyond basic Latin. */
   private boolean hasAgreement(VopParticipant participant, Bic payeeBic) {
-    return characterAgreements.contains(participant.bic().bic11())
-        || characterAgreements.contains(payeeBic.bic11());
+    return characterAgreements.contains(participant.bic().bic11()) || characterAgreements.contains(payeeBic.bic11());
   }
 
-  private EuVerificationResult fail(
-      VerificationFailure failure, Optional<Bic> bic, UUID requestId, int attempts, long start) {
-    return EuVerificationResult.failed(
-        failure, Optional.empty(), bic, requestId, attempts, since(start));
+  private EuVerificationResult fail(VerificationFailure failure, Optional<Bic> bic, UUID requestId, int attempts, long start) {
+    return EuVerificationResult.failed(failure, Optional.empty(), bic, requestId, attempts, since(start));
   }
 
   private enum Health {
-    UP,
-    DOWN,
-    NEUTRAL
+    UP, DOWN, NEUTRAL
   }
 
   /** What one HTTP request gave. Exactly one of answer and failure is set. */
-  private record Attempt(
-      VopAnswer answer,
-      VerificationFailure failure,
-      Optional<VopErrorCode> errorCode,
-      boolean retry,
-      Optional<Duration> retryAfter,
-      Health health) {
+  private record Attempt(VopAnswer answer, VerificationFailure failure, Optional<VopErrorCode> errorCode, boolean retry, Optional<Duration> retryAfter, Health health) {
 
     static Attempt answer(VopAnswer a) {
       return new Attempt(a, null, Optional.empty(), false, Optional.empty(), Health.UP);
@@ -362,25 +315,10 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     }
   }
 
-  private Attempt send(
-      URI uri,
-      Bic bic,
-      byte[] body,
-      UUID requestId,
-      boolean nameCheck,
-      boolean agreed,
-      Duration timeout) {
-    HttpRequest request =
-        HttpRequest.newBuilder(uri)
-            .timeout(timeout)
-            .header("Content-Type", "application/json")
-            .header("Accept", "application/json, " + VopWire.PROBLEM_JSON)
-            .header(VopWire.REQUEST_ID, requestId.toString())
-            .header(VopWire.REQUEST_TIMESTAMP, VopTimestamp.format(clock.instant()))
-            .POST(HttpRequest.BodyPublishers.ofByteArray(body))
-            .build();
-    CompletableFuture<HttpResponse<byte[]>> future =
-        http.sendAsync(request, new LimitedBodyHandler(maxResponseBytes));
+  private Attempt send(URI uri, Bic bic, byte[] body, UUID requestId, boolean nameCheck, boolean agreed, Duration timeout) {
+    HttpRequest request = HttpRequest.newBuilder(uri).timeout(timeout).header("Content-Type", "application/json").header("Accept", "application/json, " + VopWire.PROBLEM_JSON)
+        .header(VopWire.REQUEST_ID, requestId.toString()).header(VopWire.REQUEST_TIMESTAMP, VopTimestamp.format(clock.instant())).POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
+    CompletableFuture<HttpResponse<byte[]>> future = http.sendAsync(request, new LimitedBodyHandler(maxResponseBytes));
     HttpResponse<byte[]> response;
     try {
       response = future.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
@@ -400,17 +338,14 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       if (!(cause instanceof IOException)) {
-        LOG.log(
-            System.Logger.Level.WARNING,
-            "Request to " + bic.value() + " failed: " + cause.getClass().getName());
+        LOG.log(System.Logger.Level.WARNING, "Request to " + bic.value() + " failed: " + cause.getClass().getName());
       }
       return Attempt.again(VerificationFailure.CONNECTION_FAILED, Optional.empty());
     }
     return read(bic, response, requestId, nameCheck, agreed);
   }
 
-  private Attempt read(
-      Bic bic, HttpResponse<byte[]> response, UUID requestId, boolean nameCheck, boolean agreed) {
+  private Attempt read(Bic bic, HttpResponse<byte[]> response, UUID requestId, boolean nameCheck, boolean agreed) {
     int status = response.statusCode();
     byte[] body = response.body() == null ? new byte[0] : response.body();
     if (status == 200) {
@@ -423,23 +358,16 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       try {
         answer = EpcVopCodec.decodeResponse(MAPPER.readValue(body, VopWire.Response.class));
       } catch (JacksonException | VopException e) {
-        LOG.log(
-            System.Logger.Level.WARNING,
-            "Answer from " + bic.value() + " could not be read: " + e.getClass().getSimpleName());
+        LOG.log(System.Logger.Level.WARNING, "Answer from " + bic.value() + " could not be read: " + e.getClass().getSimpleName());
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       if (answer.nameMatch().isPresent() != nameCheck) {
-        LOG.log(
-            System.Logger.Level.WARNING, "Answer from " + bic.value() + " is for another check");
+        LOG.log(System.Logger.Level.WARNING, "Answer from " + bic.value() + " is for another check");
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       // Without an agreement a response must be in the limited Latin set too (EPC288-23 II).
-      if (!agreed
-          && answer.matchedName().isPresent()
-          && !SepaCharacters.isBasic(answer.matchedName().get())) {
-        LOG.log(
-            System.Logger.Level.WARNING,
-            "Answer from " + bic.value() + " has characters outside the basic Latin set");
+      if (!agreed && answer.matchedName().isPresent() && !SepaCharacters.isBasic(answer.matchedName().get())) {
+        LOG.log(System.Logger.Level.WARNING, "Answer from " + bic.value() + " has characters outside the basic Latin set");
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       return Attempt.answer(answer);
@@ -449,14 +377,11 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
       return Attempt.stop(VerificationFailure.UNAUTHORIZED, code, Health.UP);
     }
     if (status == 429) {
-      return new Attempt(
-          null, VerificationFailure.RATE_LIMITED, code, true, retryAfter(response), Health.NEUTRAL);
+      return new Attempt(null, VerificationFailure.RATE_LIMITED, code, true, retryAfter(response), Health.NEUTRAL);
     }
     if (status >= 500) {
       boolean retry = status == 500 || status == 502 || status == 503 || status == 504;
-      return retry
-          ? Attempt.again(VerificationFailure.RESPONDER_ERROR, retryAfter(response))
-          : Attempt.stop(VerificationFailure.RESPONDER_ERROR, code, Health.DOWN);
+      return retry ? Attempt.again(VerificationFailure.RESPONDER_ERROR, retryAfter(response)) : Attempt.stop(VerificationFailure.RESPONDER_ERROR, code, Health.DOWN);
     }
     if (status >= 200 && status < 300) {
       return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
@@ -533,18 +458,11 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
 
   private static ExecutorService defaultExecutor(int threads, int queue) {
     AtomicInteger n = new AtomicInteger();
-    return new ThreadPoolExecutor(
-        threads,
-        threads,
-        60,
-        TimeUnit.SECONDS,
-        new LinkedBlockingQueue<>(queue),
-        r -> {
-          Thread t = new Thread(r, "payeematch-vop-requester-" + n.incrementAndGet());
-          t.setDaemon(true);
-          return t;
-        },
-        new ThreadPoolExecutor.AbortPolicy());
+    return new ThreadPoolExecutor(threads, threads, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(queue), r -> {
+      Thread t = new Thread(r, "payeematch-vop-requester-" + n.incrementAndGet());
+      t.setDaemon(true);
+      return t;
+    }, new ThreadPoolExecutor.AbortPolicy());
   }
 
   /** Builder for {@link EpcVopClient}. */

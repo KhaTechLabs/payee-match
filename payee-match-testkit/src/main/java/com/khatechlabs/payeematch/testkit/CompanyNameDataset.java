@@ -47,65 +47,14 @@ public final class CompanyNameDataset implements PairDataset {
   private static final String ORIGIN = "BUSINESS";
 
   /** Words the register's "same as" comparison ignores, roughly; used to drop uncertain pairs. */
-  private static final Set<String> SAME_AS_IGNORED =
-      Set.of(
-          "THE",
-          "AND",
-          "LIMITED",
-          "LTD",
-          "PLC",
-          "LLP",
-          "CIC",
-          "COMPANY",
-          "CO",
-          "PUBLIC",
-          "LIABILITY",
-          "PARTNERSHIP",
-          "COMMUNITY",
-          "INTEREST",
-          "CYFYNGEDIG",
-          "CYF",
-          "UK",
-          "GB",
-          "GREAT",
-          "BRITAIN",
-          "UNITED",
-          "KINGDOM",
-          "ENGLAND",
-          "WALES",
-          "SCOTLAND",
-          "GROUP",
-          "HOLDINGS",
-          "HOLDING",
-          "INTERNATIONAL",
-          "SERVICES",
-          "SERVICE",
-          "SOLUTIONS",
-          "LTD.",
-          "ONLINE",
-          "EUROPE",
-          "WORLDWIDE",
-          "GLOBAL");
+  private static final Set<String> SAME_AS_IGNORED = Set.of("THE", "AND", "LIMITED", "LTD", "PLC", "LLP", "CIC", "COMPANY", "CO", "PUBLIC", "LIABILITY", "PARTNERSHIP", "COMMUNITY", "INTEREST",
+      "CYFYNGEDIG", "CYF", "UK", "GB", "GREAT", "BRITAIN", "UNITED", "KINGDOM", "ENGLAND", "WALES", "SCOTLAND", "GROUP", "HOLDINGS", "HOLDING", "INTERNATIONAL", "SERVICES", "SERVICE", "SOLUTIONS",
+      "LTD.", "ONLINE", "EUROPE", "WORLDWIDE", "GLOBAL");
 
-  private static final String[][] LEGAL_FORMS = {
-    {"PUBLIC LIMITED COMPANY", "PLC"},
-    {"LIMITED LIABILITY PARTNERSHIP", "LLP"},
-    {"COMMUNITY INTEREST COMPANY", "CIC"},
-    {"LIMITED", "LTD"},
-  };
+  private static final String[][] LEGAL_FORMS = {{"PUBLIC LIMITED COMPANY", "PLC"}, {"LIMITED LIABILITY PARTNERSHIP", "LLP"}, {"COMMUNITY INTEREST COMPANY", "CIC"}, {"LIMITED", "LTD"},};
 
-  private static final String[][] ABBREVIATIONS = {
-    {"TECHNOLOGIES", "TECH"},
-    {"TECHNOLOGY", "TECH"},
-    {"INTERNATIONAL", "INTL"},
-    {"MANAGEMENT", "MGMT"},
-    {"ASSOCIATES", "ASSOC"},
-    {"BROTHERS", "BROS"},
-    {"COMPANY", "CO"},
-    {"DEVELOPMENTS", "DEVS"},
-    {"PROPERTIES", "PROPS"},
-    {"ENGINEERING", "ENG"},
-  };
+  private static final String[][] ABBREVIATIONS = {{"TECHNOLOGIES", "TECH"}, {"TECHNOLOGY", "TECH"}, {"INTERNATIONAL", "INTL"}, {"MANAGEMENT", "MGMT"}, {"ASSOCIATES", "ASSOC"}, {"BROTHERS", "BROS"},
+      {"COMPANY", "CO"}, {"DEVELOPMENTS", "DEVS"}, {"PROPERTIES", "PROPS"}, {"ENGINEERING", "ENG"},};
 
   private final String name;
   private final String provenance;
@@ -123,8 +72,7 @@ public final class CompanyNameDataset implements PairDataset {
    *
    * @param provenance where the names come from, for the report
    */
-  public static CompanyNameDataset of(
-      String name, String provenance, List<String> names, long seed) {
+  public static CompanyNameDataset of(String name, String provenance, List<String> names, long seed) {
     return new CompanyNameDataset(name, provenance, names, seed);
   }
 
@@ -139,11 +87,8 @@ public final class CompanyNameDataset implements PairDataset {
         names.add(line.strip());
       }
     }
-    String provenance =
-        (header.length() == 0 ? "Company names from " + file.getFileName() : header.toString())
-            .strip();
-    return new CompanyNameDataset(
-        "companies-house-n" + names.size() + "-seed" + seed, provenance, names, seed);
+    String provenance = (header.length() == 0 ? "Company names from " + file.getFileName() : header.toString()).strip();
+    return new CompanyNameDataset("companies-house-n" + names.size() + "-seed" + seed, provenance, names, seed);
   }
 
   @Override
@@ -153,9 +98,7 @@ public final class CompanyNameDataset implements PairDataset {
 
   @Override
   public String provenance() {
-    return provenance
-        + " Different-entity labels are true by construction; same-entity labels follow from"
-        + " rule-based variations.";
+    return provenance + " Different-entity labels are true by construction; same-entity labels follow from" + " rule-based variations.";
   }
 
   @Override
@@ -229,13 +172,7 @@ public final class CompanyNameDataset implements PairDataset {
     return out;
   }
 
-  private LabeledPair pair(
-      String id,
-      String registered,
-      double roll,
-      List<String> all,
-      Map<String, List<String>> byFirstWord,
-      SplittableRandom r) {
+  private LabeledPair pair(String id, String registered, double roll, List<String> all, Map<String, List<String>> byFirstWord, SplittableRandom r) {
     String upper = registered.toUpperCase(Locale.ROOT);
     String submitted;
     String category;
@@ -317,16 +254,7 @@ public final class CompanyNameDataset implements PairDataset {
     if (submitted == null || submitted.equals(registered)) {
       return null;
     }
-    return new LabeledPair(
-        id,
-        submitted,
-        registered,
-        AccountType.BUSINESS,
-        "GB",
-        expectation,
-        category,
-        ORIGIN,
-        SOURCE);
+    return new LabeledPair(id, submitted, registered, AccountType.BUSINESS, "GB", expectation, category, ORIGIN, SOURCE);
   }
 
   private static String swapLegalForm(String upper) {
@@ -378,9 +306,7 @@ public final class CompanyNameDataset implements PairDataset {
     int best = -1;
     for (int i = 0; i < words.length; i++) {
       String w = words[i];
-      if (w.length() >= 6
-          && w.chars().allMatch(Character::isLetter)
-          && (best < 0 || w.length() > words[best].length())) {
+      if (w.length() >= 6 && w.chars().allMatch(Character::isLetter) && (best < 0 || w.length() > words[best].length())) {
         best = i;
       }
     }

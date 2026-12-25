@@ -18,14 +18,7 @@ import java.util.List;
  *
  * @author Navjyot Joshi
  */
-public record EuLedgerAccount(
-    Iban iban,
-    String holderName,
-    boolean business,
-    AccountStatus status,
-    List<String> tradingNames,
-    List<String> otherHolders,
-    List<PartyIdentifier> identifiers) {
+public record EuLedgerAccount(Iban iban, String holderName, boolean business, AccountStatus status, List<String> tradingNames, List<String> otherHolders, List<PartyIdentifier> identifiers) {
 
   /** Copies the lists. */
   public EuLedgerAccount {

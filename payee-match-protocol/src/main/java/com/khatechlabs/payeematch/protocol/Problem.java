@@ -16,8 +16,7 @@ import java.util.Optional;
  *
  * @author Navjyot Joshi
  */
-public record Problem(
-    URI type, String title, int status, Optional<String> detail, Optional<URI> instance) {
+public record Problem(URI type, String title, int status, Optional<String> detail, Optional<URI> instance) {
 
   private static final URI BLANK = URI.create("about:blank");
 

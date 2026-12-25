@@ -34,15 +34,12 @@ public final class Fixtures {
   private Fixtures() {}
 
   /** A made-up request message. */
-  public record CheckRequest(
-      String sortCode,
-      String accountNumber,
-      String secondaryReference,
-      String name,
-      String accountType) {}
+  public record CheckRequest(String sortCode, String accountNumber, String secondaryReference, String name, String accountType) {
+  }
 
   /** A made-up response message. */
-  public record CheckResponse(String outcome, String reasonCode, String accountName) {}
+  public record CheckResponse(String outcome, String reasonCode, String accountName) {
+  }
 
   /** Codec for the made-up messages. */
   public static final class TestCodec implements SchemeCodec<CheckRequest, CheckResponse> {
@@ -50,15 +47,8 @@ public final class Fixtures {
     @Override
     public PayeeCheckRequest decodeRequest(CheckRequest m) {
       try {
-        UkAccount account =
-            new UkAccount(
-                SortCode.parse(m.sortCode()),
-                m.accountNumber(),
-                Optional.ofNullable(m.secondaryReference()));
-        AccountType type =
-            m.accountType() == null
-                ? AccountType.UNKNOWN
-                : AccountType.valueOf(m.accountType().toUpperCase(Locale.ROOT));
+        UkAccount account = new UkAccount(SortCode.parse(m.sortCode()), m.accountNumber(), Optional.ofNullable(m.secondaryReference()));
+        AccountType type = m.accountType() == null ? AccountType.UNKNOWN : AccountType.valueOf(m.accountType().toUpperCase(Locale.ROOT));
         return new PayeeCheckRequest(account, m.name(), type);
       } catch (IllegalArgumentException | NullPointerException e) {
         throw new SchemeException(Problem.of(400, "Bad request", "Invalid account or name"));
@@ -67,8 +57,7 @@ public final class Fixtures {
 
     @Override
     public CheckResponse encodeResponse(PayeeCheckResponse r) {
-      return new CheckResponse(
-          r.outcome().name(), r.reasonCode().orElse(null), r.accountName().orElse(null));
+      return new CheckResponse(r.outcome().name(), r.reasonCode().orElse(null), r.accountName().orElse(null));
     }
 
     @Override
@@ -78,10 +67,7 @@ public final class Fixtures {
 
     @Override
     public PayeeCheckResponse decodeResponse(CheckResponse m) {
-      return new PayeeCheckResponse(
-          CheckOutcome.valueOf(m.outcome()),
-          Optional.ofNullable(m.reasonCode()),
-          Optional.ofNullable(m.accountName()));
+      return new PayeeCheckResponse(CheckOutcome.valueOf(m.outcome()), Optional.ofNullable(m.reasonCode()), Optional.ofNullable(m.accountName()));
     }
   }
 
@@ -89,13 +75,8 @@ public final class Fixtures {
   public static final String SORT_CODE = "112233";
 
   /** Accounts held by the test directory. */
-  public static final Map<String, RegisteredAccount> ACCOUNTS =
-      Map.of(
-          "12345678", RegisteredAccount.of("Jonathan Smith", AccountType.PERSONAL),
-          "22222222", RegisteredAccount.of("Acme Trading Ltd", AccountType.BUSINESS),
-          "33333333",
-              new RegisteredAccount(
-                  "Jane Doe", AccountType.PERSONAL, AccountStatus.OPTED_OUT, List.of(), List.of()));
+  public static final Map<String, RegisteredAccount> ACCOUNTS = Map.of("12345678", RegisteredAccount.of("Jonathan Smith", AccountType.PERSONAL), "22222222",
+      RegisteredAccount.of("Acme Trading Ltd", AccountType.BUSINESS), "33333333", new RegisteredAccount("Jane Doe", AccountType.PERSONAL, AccountStatus.OPTED_OUT, List.of(), List.of()));
 
   /** Looks accounts up in {@link #ACCOUNTS}. */
   public static AccountLookup lookup(UkAccount account) {
@@ -108,16 +89,7 @@ public final class Fixtures {
 
   /** A JSON request body. */
   public static byte[] body(String accountNumber, String name, String type) {
-    String json =
-        "{\"sortCode\":\""
-            + SORT_CODE
-            + "\",\"accountNumber\":\""
-            + accountNumber
-            + "\",\"name\":\""
-            + name
-            + "\""
-            + (type == null ? "" : ",\"accountType\":\"" + type + "\"")
-            + "}";
+    String json = "{\"sortCode\":\"" + SORT_CODE + "\",\"accountNumber\":\"" + accountNumber + "\",\"name\":\"" + name + "\"" + (type == null ? "" : ",\"accountType\":\"" + type + "\"") + "}";
     return json.getBytes(StandardCharsets.UTF_8);
   }
 
@@ -135,12 +107,6 @@ public final class Fixtures {
 
   /** PEM text of DER content. */
   public static String pem(String type, byte[] der) {
-    return "-----BEGIN "
-        + type
-        + "-----\n"
-        + Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII)).encodeToString(der)
-        + "\n-----END "
-        + type
-        + "-----\n";
+    return "-----BEGIN " + type + "-----\n" + Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII)).encodeToString(der) + "\n-----END " + type + "-----\n";
   }
 }

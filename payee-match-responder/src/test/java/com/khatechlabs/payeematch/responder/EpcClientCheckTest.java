@@ -26,19 +26,9 @@ class EpcClientCheckTest {
 
   private static final Bic REQUESTER = new Bic("BNPAFRPPXXX");
   private static final Bic OTHER = new Bic("COBADEFFXXX");
-  private static final StaticEpcDirectory DIRECTORY =
-      StaticEpcDirectory.of(
-          List.of(
-              new VopParticipant(
-                  REQUESTER,
-                  Set.of("PSDFR-ACPR-30004"),
-                  Optional.of(URI.create("https://vop.example.fr")),
-                  Set.of()),
-              new VopParticipant(
-                  OTHER,
-                  Set.of("psdde-bafin-100005"),
-                  Optional.of(URI.create("https://vop.example.de")),
-                  Set.of("LEI"))));
+  private static final StaticEpcDirectory DIRECTORY = StaticEpcDirectory
+      .of(List.of(new VopParticipant(REQUESTER, Set.of("PSDFR-ACPR-30004"), Optional.of(URI.create("https://vop.example.fr")), Set.of()),
+          new VopParticipant(OTHER, Set.of("psdde-bafin-100005"), Optional.of(URI.create("https://vop.example.de")), Set.of("LEI"))));
   private static final EpcClientCheck CHECK = new EpcClientCheck(DIRECTORY, false);
 
   private static X509Certificate requesterQwac;
@@ -59,10 +49,7 @@ class EpcClientCheckTest {
   @Test
   void aListedPairIsAllowed() {
     assertEquals(REQUESTER, CHECK.check(Optional.of(requesterQwac), REQUESTER).bic());
-    assertEquals(
-        REQUESTER,
-        CHECK.check(Optional.of(requesterQwac), new Bic("BNPAFRPP")).bic(),
-        "an 8-character BIC is the same participant");
+    assertEquals(REQUESTER, CHECK.check(Optional.of(requesterQwac), new Bic("BNPAFRPP")).bic(), "an 8-character BIC is the same participant");
     assertEquals(REQUESTER, CHECK.check(Optional.of(requesterPlain), REQUESTER).bic());
   }
 
@@ -77,8 +64,7 @@ class EpcClientCheckTest {
   void anUnknownRequesterOrCertificateIsInvalid() {
     assertError(VopErrorCode.CLIENT_INVALID, unknownQwac, new Bic("UNKNITMMXXX"));
     assertError(VopErrorCode.CLIENT_INVALID, notPsd2, REQUESTER);
-    VopException none =
-        assertThrows(VopException.class, () -> CHECK.check(Optional.empty(), REQUESTER));
+    VopException none = assertThrows(VopException.class, () -> CHECK.check(Optional.empty(), REQUESTER));
     assertEquals(VopErrorCode.CLIENT_INVALID, none.code());
     assertEquals(401, none.toProblemBody().status());
   }
@@ -87,9 +73,7 @@ class EpcClientCheckTest {
   void aQwacCanBeRequired() {
     EpcClientCheck strict = new EpcClientCheck(DIRECTORY, true);
     assertEquals(REQUESTER, strict.check(Optional.of(requesterQwac), REQUESTER).bic());
-    VopException e =
-        assertThrows(
-            VopException.class, () -> strict.check(Optional.of(requesterPlain), REQUESTER));
+    VopException e = assertThrows(VopException.class, () -> strict.check(Optional.of(requesterPlain), REQUESTER));
     assertEquals(VopErrorCode.CLIENT_INVALID, e.code());
   }
 
@@ -101,38 +85,14 @@ class EpcClientCheckTest {
   @Test
   void aParticipantWithoutTheRequestingRoleOrOutsideItsDatesIsInvalid() {
     Bic bank = new Bic("RESPFRPPXXX");
-    EpcClientCheck check =
-        new EpcClientCheck(
-            StaticEpcDirectory.of(
-                List.of(
-                    new VopParticipant(
-                        bank,
-                        Set.of("PSDFR-ACPR-30004"),
-                        List.of(),
-                        java.util.Map.of(),
-                        Set.of(VopRole.RESPON),
-                        Set.of(),
-                        Optional.empty(),
-                        Optional.empty()))),
-            false);
-    VopException e =
-        assertThrows(VopException.class, () -> check.check(Optional.of(requesterQwac), bank));
+    EpcClientCheck check = new EpcClientCheck(
+        StaticEpcDirectory.of(List.of(new VopParticipant(bank, Set.of("PSDFR-ACPR-30004"), List.of(), java.util.Map.of(), Set.of(VopRole.RESPON), Set.of(), Optional.empty(), Optional.empty()))),
+        false);
+    VopException e = assertThrows(VopException.class, () -> check.check(Optional.of(requesterQwac), bank));
     assertEquals(VopErrorCode.CLIENT_INVALID, e.code());
 
-    EpcClientCheck notYet =
-        new EpcClientCheck(
-            StaticEpcDirectory.of(
-                List.of(
-                    new VopParticipant(
-                        bank,
-                        Set.of("PSDFR-ACPR-30004"),
-                        List.of(),
-                        java.util.Map.of(),
-                        Set.of(),
-                        Set.of(),
-                        Optional.of(java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1)),
-                        Optional.empty()))),
-            false);
+    EpcClientCheck notYet = new EpcClientCheck(StaticEpcDirectory.of(List.of(new VopParticipant(bank, Set.of("PSDFR-ACPR-30004"), List.of(), java.util.Map.of(), Set.of(), Set.of(),
+        Optional.of(java.time.LocalDate.now(java.time.ZoneOffset.UTC).plusDays(1)), Optional.empty()))), false);
     assertThrows(VopException.class, () -> notYet.check(Optional.of(requesterQwac), bank));
   }
 }

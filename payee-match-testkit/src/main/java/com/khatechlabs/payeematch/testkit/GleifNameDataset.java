@@ -48,128 +48,24 @@ public final class GleifNameDataset implements PairDataset {
   private static final String ORIGIN = "BUSINESS";
 
   /** Countries where writing an umlaut as two letters (Mueller, Joergensen) is a convention. */
-  private static final Set<String> UMLAUT_COUNTRIES =
-      Set.of("DE", "AT", "LI", "LU", "BE", "DK", "NO", "IS", "SE", "FI");
+  private static final Set<String> UMLAUT_COUNTRIES = Set.of("DE", "AT", "LI", "LU", "BE", "DK", "NO", "IS", "SE", "FI");
 
   /** Longest name a Verification Of Payee request can carry. */
   private static final int NAME_MAX = 140;
 
   /** Words ignored when deciding whether two names may belong to related entities. */
-  private static final Set<String> IGNORED =
-      Set.of(
-          "THE",
-          "AND",
-          "UND",
-          "ET",
-          "EN",
-          "E",
-          "Y",
-          "OG",
-          "OCH",
-          "DE",
-          "DER",
-          "DIE",
-          "DAS",
-          "DES",
-          "DU",
-          "LA",
-          "LE",
-          "LES",
-          "DI",
-          "DEL",
-          "VAN",
-          "VON",
-          "GROUP",
-          "GRUPPE",
-          "GROUPE",
-          "GRUPPO",
-          "GRUPO",
-          "HOLDING",
-          "HOLDINGS",
-          "INTERNATIONAL",
-          "EUROPE",
-          "SERVICES",
-          "INVEST",
-          "INVESTMENTS",
-          "CAPITAL",
-          "MANAGEMENT",
-          "CO",
-          "COMPANY");
+  private static final Set<String> IGNORED = Set.of("THE", "AND", "UND", "ET", "EN", "E", "Y", "OG", "OCH", "DE", "DER", "DIE", "DAS", "DES", "DU", "LA", "LE", "LES", "DI", "DEL", "VAN", "VON",
+      "GROUP", "GRUPPE", "GROUPE", "GRUPPO", "GRUPO", "HOLDING", "HOLDINGS", "INTERNATIONAL", "EUROPE", "SERVICES", "INVEST", "INVESTMENTS", "CAPITAL", "MANAGEMENT", "CO", "COMPANY");
 
   /**
    * Legal forms recognised at the end of a name, written as the name has them once upper-cased and
    * stripped of dots: longest first.
    */
-  private static final List<String> LEGAL_FORMS =
-      List.of(
-          "GESELLSCHAFT MIT BESCHRANKTER HAFTUNG",
-          "GMBH & CO KG",
-          "GMBH & CO. KG",
-          "GMBH CO KG",
-          "AG & CO KG",
-          "GESELLSCHAFT MBH & CO KG",
-          "MBH & CO KG",
-          "GESELLSCHAFT MBH",
-          "UG (HAFTUNGSBESCHRANKT)",
-          "SP Z O O",
-          "SP ZOO",
-          "SPOLKA Z OGRANICZONA ODPOWIEDZIALNOSCIA",
-          "SPOL S R O",
-          "SOCIEDAD LIMITADA",
-          "UNIPESSOAL LDA",
-          "SINGLE MEMBER PRIVATE COMPANY",
-          "SINGLE MEMBER SA",
-          "SINGLE MEMBER PC",
-          "OY AB",
-          "SOCIETE ANONYME",
-          "SOCIETA A RESPONSABILITA LIMITATA",
-          "AKTIENGESELLSCHAFT",
-          "AKTIEBOLAG",
-          "OSAKEYHTIO",
-          "GMBH",
-          "MBH",
-          "SA RL",
-          "SARL",
-          "SASU",
-          "SAS",
-          "SRL",
-          "SPA",
-          "SLU",
-          "SL",
-          "SA",
-          "BV",
-          "NV",
-          "AG",
-          "SE",
-          "KG",
-          "EV",
-          "EG",
-          "AB",
-          "OYJ",
-          "OY",
-          "ASA",
-          "AS",
-          "A/S",
-          "APS",
-          "KFT",
-          "ZRT",
-          "NYRT",
-          "SRO",
-          "LDA",
-          "LTD",
-          "LIMITED",
-          "DAC",
-          "PLC",
-          "PC",
-          "UAB",
-          "SIA",
-          "OU",
-          "DOO",
-          "DD",
-          "AD",
-          "EAD",
-          "OOD",
-          "EOOD");
+  private static final List<String> LEGAL_FORMS = List.of("GESELLSCHAFT MIT BESCHRANKTER HAFTUNG", "GMBH & CO KG", "GMBH & CO. KG", "GMBH CO KG", "AG & CO KG", "GESELLSCHAFT MBH & CO KG",
+      "MBH & CO KG", "GESELLSCHAFT MBH", "UG (HAFTUNGSBESCHRANKT)", "SP Z O O", "SP ZOO", "SPOLKA Z OGRANICZONA ODPOWIEDZIALNOSCIA", "SPOL S R O", "SOCIEDAD LIMITADA", "UNIPESSOAL LDA",
+      "SINGLE MEMBER PRIVATE COMPANY", "SINGLE MEMBER SA", "SINGLE MEMBER PC", "OY AB", "SOCIETE ANONYME", "SOCIETA A RESPONSABILITA LIMITATA", "AKTIENGESELLSCHAFT", "AKTIEBOLAG", "OSAKEYHTIO",
+      "GMBH", "MBH", "SA RL", "SARL", "SASU", "SAS", "SRL", "SPA", "SLU", "SL", "SA", "BV", "NV", "AG", "SE", "KG", "EV", "EG", "AB", "OYJ", "OY", "ASA", "AS", "A/S", "APS", "KFT", "ZRT", "NYRT",
+      "SRO", "LDA", "LTD", "LIMITED", "DAC", "PLC", "PC", "UAB", "SIA", "OU", "DOO", "DD", "AD", "EAD", "OOD", "EOOD");
 
   private final String name;
   private final String provenance;
@@ -179,7 +75,8 @@ public final class GleifNameDataset implements PairDataset {
   private int tooLong;
 
   /** One sampled entity: its country, legal name, and an ASCII transliteration if any. */
-  public record Entity(String country, String name, String transliteration, String type) {}
+  public record Entity(String country, String name, String transliteration, String type) {
+  }
 
   private GleifNameDataset(String name, String provenance, List<Entity> entities, long seed) {
     this.name = name;
@@ -188,8 +85,7 @@ public final class GleifNameDataset implements PairDataset {
   }
 
   /** Pairs from {@code entities}, chosen with {@code seed}. */
-  public static GleifNameDataset of(
-      String name, String provenance, List<Entity> entities, long seed) {
+  public static GleifNameDataset of(String name, String provenance, List<Entity> entities, long seed) {
     return new GleifNameDataset(name, provenance, entities, seed);
   }
 
@@ -209,8 +105,7 @@ public final class GleifNameDataset implements PairDataset {
         entities.add(new Entity(f[0], f[1], f[2], f[3]));
       }
     }
-    return new GleifNameDataset(
-        "gleif-n" + entities.size() + "-seed" + seed, header.toString(), entities, seed);
+    return new GleifNameDataset("gleif-n" + entities.size() + "-seed" + seed, header.toString(), entities, seed);
   }
 
   @Override
@@ -220,9 +115,7 @@ public final class GleifNameDataset implements PairDataset {
 
   @Override
   public String provenance() {
-    return provenance
-        + " Different-entity and transliteration labels are true by construction; other"
-        + " same-entity labels follow from rule-based variations.";
+    return provenance + " Different-entity and transliteration labels are true by construction; other" + " same-entity labels follow from rule-based variations.";
   }
 
   @Override
@@ -362,25 +255,12 @@ public final class GleifNameDataset implements PairDataset {
         latinByCountry.computeIfAbsent(e.country(), k -> new ArrayList<>()).add(e.name());
         String w = firstDistinctiveWord(e.name());
         if (w != null) {
-          byFirstWord
-              .computeIfAbsent(e.country(), k -> new HashMap<>())
-              .computeIfAbsent(w, k -> new ArrayList<>())
-              .add(e.name());
+          byFirstWord.computeIfAbsent(e.country(), k -> new HashMap<>()).computeIfAbsent(w, k -> new ArrayList<>()).add(e.name());
         }
       } else {
-        String category =
-            e.type().startsWith("PREFERRED") ? "transliteration-preferred" : "transliteration-auto";
-        transliterations.add(
-            new LabeledPair(
-                "T" + (transliterations.size() + 1),
-                e.transliteration(),
-                e.name(),
-                AccountType.BUSINESS,
-                e.country(),
-                Expectation.MATCH_OR_CLOSE,
-                category,
-                ORIGIN,
-                SOURCE));
+        String category = e.type().startsWith("PREFERRED") ? "transliteration-preferred" : "transliteration-auto";
+        transliterations
+            .add(new LabeledPair("T" + (transliterations.size() + 1), e.transliteration(), e.name(), AccountType.BUSINESS, e.country(), Expectation.MATCH_OR_CLOSE, category, ORIGIN, SOURCE));
       }
     }
     for (Map.Entry<String, List<String>> c : latinByCountry.entrySet()) {
@@ -401,13 +281,7 @@ public final class GleifNameDataset implements PairDataset {
     return out;
   }
 
-  private LabeledPair pair(
-      String id,
-      String country,
-      String registered,
-      List<String> all,
-      Map<String, List<String>> byFirstWord,
-      SplittableRandom r) {
+  private LabeledPair pair(String id, String country, String registered, List<String> all, Map<String, List<String>> byFirstWord, SplittableRandom r) {
     double roll = r.nextDouble();
     String submitted;
     String category;
@@ -472,16 +346,7 @@ public final class GleifNameDataset implements PairDataset {
     if (submitted == null || submitted.equals(registered)) {
       return null;
     }
-    return new LabeledPair(
-        id,
-        submitted,
-        registered,
-        AccountType.BUSINESS,
-        country,
-        expectation,
-        category,
-        ORIGIN,
-        SOURCE);
+    return new LabeledPair(id, submitted, registered, AccountType.BUSINESS, country, expectation, category, ORIGIN, SOURCE);
   }
 
   private static int length(String s) {
@@ -493,9 +358,7 @@ public final class GleifNameDataset implements PairDataset {
     int best = -1;
     for (int i = 0; i < words.length; i++) {
       String w = words[i];
-      if (w.length() >= 6
-          && w.chars().allMatch(Character::isLetter)
-          && (best < 0 || w.length() > words[best].length())) {
+      if (w.length() >= 6 && w.chars().allMatch(Character::isLetter) && (best < 0 || w.length() > words[best].length())) {
         best = i;
       }
     }
@@ -511,18 +374,8 @@ public final class GleifNameDataset implements PairDataset {
   }
 
   private static String fold(String s) {
-    return Normalizer.normalize(s, Normalizer.Form.NFD)
-        .replaceAll("\\p{M}", "")
-        .replace("\u0142", "l")
-        .replace("\u0141", "L")
-        .replace("\u00f8", "o")
-        .replace("\u00d8", "O")
-        .replace("\u0111", "d")
-        .replace("\u0110", "D")
-        .replace("\u00df", "SS")
-        .replace("\u00e6", "ae")
-        .replace("\u00c6", "AE")
-        .toUpperCase(Locale.ROOT);
+    return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").replace("\u0142", "l").replace("\u0141", "L").replace("\u00f8", "o").replace("\u00d8", "O").replace("\u0111", "d")
+        .replace("\u0110", "D").replace("\u00df", "SS").replace("\u00e6", "ae").replace("\u00c6", "AE").toUpperCase(Locale.ROOT);
   }
 
   private static List<String> distinctiveWords(String name) {

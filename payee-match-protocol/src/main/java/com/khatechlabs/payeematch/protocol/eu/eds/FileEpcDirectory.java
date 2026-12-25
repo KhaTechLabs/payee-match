@@ -39,7 +39,8 @@ public final class FileEpcDirectory implements EpcDirectory, AutoCloseable {
   private ScheduledExecutorService scheduler;
 
   /** A directory and what it was read from. */
-  private record Loaded(StaticEpcDirectory directory, EdsFile content, FileTime time, long size) {}
+  private record Loaded(StaticEpcDirectory directory, EdsFile content, FileTime time, long size) {
+  }
 
   /**
    * Reads {@code file} in the given format. If {@code checksumFile} is not null, each read first
@@ -101,32 +102,21 @@ public final class FileEpcDirectory implements EpcDirectory, AutoCloseable {
     if (scheduler != null) {
       throw new IllegalStateException("Already reloading");
     }
-    scheduler =
-        Executors.newSingleThreadScheduledExecutor(
-            r -> {
-              Thread t = new Thread(r, "eds-directory-reload");
-              t.setDaemon(true);
-              return t;
-            });
-    var unused =
-        scheduler.scheduleWithFixedDelay(
-            () -> {
-              try {
-                if (reloadIfChanged()) {
-                  LOG.log(
-                      System.Logger.Level.INFO,
-                      "EDS directory reloaded: " + current.directory().size() + " BICs");
-                }
-              } catch (RuntimeException e) {
-                // A bad file must not stop the reload loop; the last good directory stays.
-                LOG.log(
-                    System.Logger.Level.WARNING,
-                    "EDS file not reloaded, keeping the last good one: " + e.getMessage());
-              }
-            },
-            interval.toMillis(),
-            interval.toMillis(),
-            TimeUnit.MILLISECONDS);
+    scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+      Thread t = new Thread(r, "eds-directory-reload");
+      t.setDaemon(true);
+      return t;
+    });
+    var unused = scheduler.scheduleWithFixedDelay(() -> {
+      try {
+        if (reloadIfChanged()) {
+          LOG.log(System.Logger.Level.INFO, "EDS directory reloaded: " + current.directory().size() + " BICs");
+        }
+      } catch (RuntimeException e) {
+        // A bad file must not stop the reload loop; the last good directory stays.
+        LOG.log(System.Logger.Level.WARNING, "EDS file not reloaded, keeping the last good one: " + e.getMessage());
+      }
+    }, interval.toMillis(), interval.toMillis(), TimeUnit.MILLISECONDS);
     return this;
   }
 

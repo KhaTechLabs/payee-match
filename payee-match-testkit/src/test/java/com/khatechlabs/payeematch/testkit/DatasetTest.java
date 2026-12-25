@@ -63,9 +63,7 @@ class DatasetTest {
 
   @Test
   void csvDefaultsAndValidation() throws IOException {
-    String csv =
-        "submitted,registered,expectation\n"
-            + "\"Smith, John\",\"John \"\"Jack\"\" Smith\",MATCH_OR_CLOSE\n";
+    String csv = "submitted,registered,expectation\n" + "\"Smith, John\",\"John \"\"Jack\"\" Smith\",MATCH_OR_CLOSE\n";
     CsvPairDataset ds = CsvPairDataset.fromReader("x", "inline", new StringReader(csv));
     LabeledPair p = ds.pairs().get(0);
     assertEquals("Smith, John", p.submitted());
@@ -73,9 +71,7 @@ class DatasetTest {
     assertEquals(AccountType.UNKNOWN, p.type());
     assertEquals("GB", p.country());
 
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> CsvPairDataset.fromReader("x", "y", new StringReader("submitted,registered\na,b\n")));
+    assertThrows(IllegalArgumentException.class, () -> CsvPairDataset.fromReader("x", "y", new StringReader("submitted,registered\na,b\n")));
     Path unused = Files.createTempFile("x", ".csv");
     Files.deleteIfExists(unused);
   }

@@ -43,15 +43,8 @@ class SandboxEndToEndTest {
 
   @BeforeAll
   static void client() {
-    fast =
-        SANDBOX
-            .sandbox()
-            .clientBuilder(SandboxFormat.clientCodec())
-            .attemptTimeout(Duration.ofSeconds(2))
-            .deadline(Duration.ofSeconds(4))
-            .backoff(Duration.ZERO)
-            .circuitBreaker(1_000, Duration.ofSeconds(1))
-            .build();
+    fast = SANDBOX.sandbox().clientBuilder(SandboxFormat.clientCodec()).attemptTimeout(Duration.ofSeconds(2)).deadline(Duration.ofSeconds(4)).backoff(Duration.ZERO)
+        .circuitBreaker(1_000, Duration.ofSeconds(1)).build();
   }
 
   @AfterAll
@@ -67,10 +60,7 @@ class SandboxEndToEndTest {
 
   @Test
   void personalAccount(UkCopClient client) {
-    VerificationResult r =
-        client.verify(
-            new PayeeCheckRequest(
-                SandboxScenarios.PERSONAL, "Jonathan Smith", AccountType.PERSONAL));
+    VerificationResult r = client.verify(new PayeeCheckRequest(SandboxScenarios.PERSONAL, "Jonathan Smith", AccountType.PERSONAL));
     assertEquals(CheckOutcome.MATCH, r.outcome(), r + " " + r.problem());
     assertTrue(r.answered());
   }
@@ -99,34 +89,23 @@ class SandboxEndToEndTest {
 
   @Test
   void businessAccountMatchesAnotherLegalFormSpelling() {
-    VerificationResult r =
-        check(SandboxScenarios.BUSINESS, "Acme Trading Limited", AccountType.BUSINESS);
+    VerificationResult r = check(SandboxScenarios.BUSINESS, "Acme Trading Limited", AccountType.BUSINESS);
     assertEquals(CheckOutcome.MATCH, r.outcome());
   }
 
   @Test
   void tradingNameIsACloseMatchAndCharityMatches() {
-    assertEquals(
-        CheckOutcome.MATCH,
-        check(SandboxScenarios.TRADING_AS, "Priya Patel", AccountType.BUSINESS).outcome());
-    VerificationResult tradingName =
-        check(SandboxScenarios.TRADING_AS, "Patel Plumbing", AccountType.BUSINESS);
+    assertEquals(CheckOutcome.MATCH, check(SandboxScenarios.TRADING_AS, "Priya Patel", AccountType.BUSINESS).outcome());
+    VerificationResult tradingName = check(SandboxScenarios.TRADING_AS, "Patel Plumbing", AccountType.BUSINESS);
     assertEquals(CheckOutcome.CLOSE_MATCH, tradingName.outcome());
     assertEquals(Optional.of("MBAM"), tradingName.reasonCode());
-    assertEquals(
-        CheckOutcome.MATCH,
-        check(SandboxScenarios.CHARITY, "Harbour Community Trust", AccountType.BUSINESS).outcome());
+    assertEquals(CheckOutcome.MATCH, check(SandboxScenarios.CHARITY, "Harbour Community Trust", AccountType.BUSINESS).outcome());
   }
 
   @Test
   void jointAccountMatchesBothHolders() {
-    assertEquals(
-        CheckOutcome.MATCH,
-        check(SandboxScenarios.JOINT, "Sarah Jones", AccountType.PERSONAL).outcome());
-    assertEquals(
-        CheckOutcome.MATCH,
-        check(SandboxScenarios.JOINT, "Sarah Jones and David Jones", AccountType.PERSONAL)
-            .outcome());
+    assertEquals(CheckOutcome.MATCH, check(SandboxScenarios.JOINT, "Sarah Jones", AccountType.PERSONAL).outcome());
+    assertEquals(CheckOutcome.MATCH, check(SandboxScenarios.JOINT, "Sarah Jones and David Jones", AccountType.PERSONAL).outcome());
   }
 
   @Test
@@ -134,29 +113,16 @@ class SandboxEndToEndTest {
     assertEquals(Optional.of("OPTO"), reason(SandboxScenarios.OPTED_OUT, "Jane Doe"));
     assertEquals(Optional.of("AC01"), reason(SandboxScenarios.CLOSED, "Robert Brown"));
     assertEquals(Optional.of("CASS"), reason(SandboxScenarios.SWITCHED, "Emily Clark"));
-    assertEquals(
-        Optional.of("ACNS"), reason(SandboxScenarios.NOT_SUPPORTED, "Northern Savings Pool"));
+    assertEquals(Optional.of("ACNS"), reason(SandboxScenarios.NOT_SUPPORTED, "Northern Savings Pool"));
     assertEquals(Optional.of("AC01"), reason(SandboxScenarios.UNKNOWN, "Anyone"));
-    assertEquals(
-        Optional.of("SCNS"),
-        reason(new UkAccount(SandboxScenarios.NOT_SERVED, "12345678", Optional.empty()), "Anyone"));
+    assertEquals(Optional.of("SCNS"), reason(new UkAccount(SandboxScenarios.NOT_SERVED, "12345678", Optional.empty()), "Anyone"));
   }
 
   @Test
   void rollNumberMustMatch() {
-    assertEquals(
-        CheckOutcome.MATCH,
-        check(SandboxScenarios.ROLL_NUMBER, "Michael Green", AccountType.PERSONAL).outcome());
-    UkAccount withoutRoll =
-        new UkAccount(
-            SandboxScenarios.BUILDING_SOCIETY,
-            SandboxScenarios.ROLL_NUMBER.accountNumber(),
-            Optional.empty());
-    UkAccount wrongRoll =
-        new UkAccount(
-            SandboxScenarios.BUILDING_SOCIETY,
-            SandboxScenarios.ROLL_NUMBER.accountNumber(),
-            Optional.of("XYZ/999999"));
+    assertEquals(CheckOutcome.MATCH, check(SandboxScenarios.ROLL_NUMBER, "Michael Green", AccountType.PERSONAL).outcome());
+    UkAccount withoutRoll = new UkAccount(SandboxScenarios.BUILDING_SOCIETY, SandboxScenarios.ROLL_NUMBER.accountNumber(), Optional.empty());
+    UkAccount wrongRoll = new UkAccount(SandboxScenarios.BUILDING_SOCIETY, SandboxScenarios.ROLL_NUMBER.accountNumber(), Optional.of("XYZ/999999"));
     assertEquals(Optional.of("IVCR"), reason(withoutRoll, "Michael Green"));
     assertEquals(Optional.of("IVCR"), reason(wrongRoll, "Michael Green"));
   }
@@ -172,22 +138,12 @@ class SandboxEndToEndTest {
   @Test
   void standardFaults() {
     assertEquals(Optional.of(VerificationFailure.TIMEOUT), fault(SandboxScenarios.FAULT_TIMEOUT));
-    assertEquals(
-        Optional.of(VerificationFailure.RESPONDER_ERROR),
-        fault(SandboxScenarios.FAULT_SERVER_ERROR));
-    assertEquals(
-        Optional.of(VerificationFailure.RESPONDER_ERROR),
-        fault(SandboxScenarios.FAULT_UNAVAILABLE));
-    assertEquals(
-        Optional.of(VerificationFailure.RATE_LIMITED), fault(SandboxScenarios.FAULT_RATE_LIMITED));
-    assertEquals(
-        Optional.of(VerificationFailure.INVALID_RESPONSE), fault(SandboxScenarios.FAULT_MALFORMED));
-    assertEquals(
-        Optional.of(VerificationFailure.INVALID_SIGNATURE),
-        fault(SandboxScenarios.FAULT_BAD_SIGNATURE));
-    assertEquals(
-        Optional.of(VerificationFailure.CONNECTION_FAILED),
-        fault(SandboxScenarios.FAULT_CONNECTION_CLOSED));
+    assertEquals(Optional.of(VerificationFailure.RESPONDER_ERROR), fault(SandboxScenarios.FAULT_SERVER_ERROR));
+    assertEquals(Optional.of(VerificationFailure.RESPONDER_ERROR), fault(SandboxScenarios.FAULT_UNAVAILABLE));
+    assertEquals(Optional.of(VerificationFailure.RATE_LIMITED), fault(SandboxScenarios.FAULT_RATE_LIMITED));
+    assertEquals(Optional.of(VerificationFailure.INVALID_RESPONSE), fault(SandboxScenarios.FAULT_MALFORMED));
+    assertEquals(Optional.of(VerificationFailure.INVALID_SIGNATURE), fault(SandboxScenarios.FAULT_BAD_SIGNATURE));
+    assertEquals(Optional.of(VerificationFailure.CONNECTION_FAILED), fault(SandboxScenarios.FAULT_CONNECTION_CLOSED));
   }
 
   private static Optional<VerificationFailure> fault(UkAccount account) {
@@ -196,12 +152,7 @@ class SandboxEndToEndTest {
 
   @Test
   void slowAccountAnswersAfterASecond() {
-    VerificationResult r =
-        SANDBOX
-            .client()
-            .verify(
-                new PayeeCheckRequest(
-                    SandboxScenarios.FAULT_SLOW, "Oliver Taylor", AccountType.PERSONAL));
+    VerificationResult r = SANDBOX.client().verify(new PayeeCheckRequest(SandboxScenarios.FAULT_SLOW, "Oliver Taylor", AccountType.PERSONAL));
     assertEquals(CheckOutcome.MATCH, r.outcome());
     assertTrue(r.elapsed().compareTo(Duration.ofMillis(900)) >= 0, r.elapsed().toString());
   }
@@ -209,9 +160,7 @@ class SandboxEndToEndTest {
   @Test
   void faultSetDuringATestIsClearedAfterIt(PayeeMatchSandbox sandbox) {
     sandbox.fault(SandboxScenarios.PERSONAL, Fault.status(503));
-    assertEquals(
-        Optional.of(VerificationFailure.RESPONDER_ERROR),
-        check(SandboxScenarios.PERSONAL, "Jonathan Smith", AccountType.PERSONAL).failure());
+    assertEquals(Optional.of(VerificationFailure.RESPONDER_ERROR), check(SandboxScenarios.PERSONAL, "Jonathan Smith", AccountType.PERSONAL).failure());
   }
 
   @Test
@@ -231,15 +180,8 @@ class SandboxEndToEndTest {
   @Test
   void connectionWithoutClientCertificateIsRefused(PayeeMatchSandbox sandbox) throws Exception {
     TlsSetup trustOnly = TlsContextBuilder.create().trustStore(trustStore(sandbox)).build();
-    HttpClient http =
-        HttpClient.newBuilder()
-            .sslContext(trustOnly.context())
-            .sslParameters(trustOnly.parameters())
-            .build();
-    HttpRequest req =
-        HttpRequest.newBuilder(sandbox.checkUri())
-            .POST(HttpRequest.BodyPublishers.ofString("{}"))
-            .build();
+    HttpClient http = HttpClient.newBuilder().sslContext(trustOnly.context()).sslParameters(trustOnly.parameters()).build();
+    HttpRequest req = HttpRequest.newBuilder(sandbox.checkUri()).POST(HttpRequest.BodyPublishers.ofString("{}")).build();
     assertThrows(IOException.class, () -> http.send(req, HttpResponse.BodyHandlers.ofString()));
   }
 
@@ -251,15 +193,10 @@ class SandboxEndToEndTest {
 
   @Test
   void tokenRequestWithForgedAssertionIsRefused(PayeeMatchSandbox sandbox) throws Exception {
-    HttpRequest req =
-        HttpRequest.newBuilder(sandbox.tokenUri())
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .POST(
-                HttpRequest.BodyPublishers.ofString(
-                    "grant_type=client_credentials&client_assertion_type="
-                        + "urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer"
-                        + "&client_assertion=eyJhbGciOiJFUzI1NiJ9.e30.AAAA"))
-            .build();
+    HttpRequest req = HttpRequest.newBuilder(sandbox.tokenUri()).header("Content-Type", "application/x-www-form-urlencoded")
+        .POST(HttpRequest.BodyPublishers
+            .ofString("grant_type=client_credentials&client_assertion_type=" + "urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer" + "&client_assertion=eyJhbGciOiJFUzI1NiJ9.e30.AAAA"))
+        .build();
     HttpResponse<String> r = sandbox.httpClient().send(req, HttpResponse.BodyHandlers.ofString());
     assertEquals(401, r.statusCode());
     assertTrue(r.body().contains("invalid_client"));
@@ -277,12 +214,8 @@ class SandboxEndToEndTest {
     return "{\"sortCode\":\"112233\",\"accountNumber\":\"10000001\",\"name\":\"Jonathan Smith\"}";
   }
 
-  private static HttpResponse<String> post(PayeeMatchSandbox sandbox, String body, String auth)
-      throws Exception {
-    HttpRequest.Builder b =
-        HttpRequest.newBuilder(sandbox.checkUri())
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+  private static HttpResponse<String> post(PayeeMatchSandbox sandbox, String body, String auth) throws Exception {
+    HttpRequest.Builder b = HttpRequest.newBuilder(sandbox.checkUri()).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
     if (auth != null) {
       b.header("Authorization", auth);
     }

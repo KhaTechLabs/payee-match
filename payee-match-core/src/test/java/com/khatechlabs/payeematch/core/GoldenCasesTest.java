@@ -19,22 +19,11 @@ class GoldenCasesTest {
 
   private static final Pattern PLUS = Pattern.compile("\\+");
 
-  private static final PayeeMatcher MATCHER =
-      PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
+  private static final PayeeMatcher MATCHER = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
 
   @ParameterizedTest(name = "{0}")
-  @CsvFileSource(
-      resources = "/golden/uk-golden-cases.csv",
-      delimiter = ';',
-      numLinesToSkip = 1,
-      ignoreLeadingAndTrailingWhitespace = false)
-  void goldenCase(
-      String category,
-      String submitted,
-      String registered,
-      AccountType type,
-      MatchOutcome expected,
-      String requiredReasons) {
+  @CsvFileSource(resources = "/golden/uk-golden-cases.csv", delimiter = ';', numLinesToSkip = 1, ignoreLeadingAndTrailingWhitespace = false)
+  void goldenCase(String category, String submitted, String registered, AccountType type, MatchOutcome expected, String requiredReasons) {
     MatchResult result = MATCHER.evaluate(MatchRequest.of(submitted, registered, type, "GB"));
 
     assertEquals(expected, result.outcome(), () -> category + " -> " + result);
@@ -43,9 +32,7 @@ class GoldenCasesTest {
     for (String code : PLUS.splitAsStream(requiredReasons.trim()).toList()) {
       required.add(ReasonCode.valueOf(code));
     }
-    assertTrue(
-        result.reasonCodes().containsAll(required),
-        () -> category + ": expected " + required + " in " + result.reasonCodes());
+    assertTrue(result.reasonCodes().containsAll(required), () -> category + ": expected " + required + " in " + result.reasonCodes());
     assertEquals("uk@0.1.0", result.ruleSetVersion());
   }
 }

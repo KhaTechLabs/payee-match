@@ -21,19 +21,11 @@ import java.util.Properties;
  *
  * @author Navjyot Joshi
  */
-public record Gates(
-    double maxFar,
-    double maxFrr,
-    double maxSpoofLeak,
-    double maxTrivialMiss,
-    double maxOriginFrrGap,
-    double regressionTolerance,
-    double maxFalseClose) {
+public record Gates(double maxFar, double maxFrr, double maxSpoofLeak, double maxTrivialMiss, double maxOriginFrrGap, double regressionTolerance, double maxFalseClose) {
 
   /** FAR below 0.1%, FRR below 1.5%, no spoof leaks, fairness reported but not enforced. */
   public static Gates defaults() {
-    return new Gates(
-        0.001, 0.015, 0.0, 0.01, Double.POSITIVE_INFINITY, 0.005, Double.POSITIVE_INFINITY);
+    return new Gates(0.001, 0.015, 0.0, 0.01, Double.POSITIVE_INFINITY, 0.005, Double.POSITIVE_INFINITY);
   }
 
   /** Returns a human-readable list of violated gates; empty means pass. */
@@ -54,13 +46,7 @@ public record Gates(
         String stored = baseline.getProperty(key);
         double now = e.getValue().rate(e.getValue().failures());
         if (stored != null && now > Double.parseDouble(stored) + regressionTolerance) {
-          violations.add(
-              String.format(
-                  Locale.ROOT,
-                  "Regression in category '%s': %.2f%% now vs %.2f%% baseline",
-                  e.getKey(),
-                  now * 100,
-                  Double.parseDouble(stored) * 100));
+          violations.add(String.format(Locale.ROOT, "Regression in category '%s': %.2f%% now vs %.2f%% baseline", e.getKey(), now * 100, Double.parseDouble(stored) * 100));
         }
       }
     }
@@ -69,9 +55,7 @@ public record Gates(
 
   private static void limit(List<String> out, String name, double value, double max) {
     if (value > max) {
-      out.add(
-          String.format(
-              Locale.ROOT, "%s %.3f%% exceeds limit %.3f%%", name, value * 100, max * 100));
+      out.add(String.format(Locale.ROOT, "%s %.3f%% exceeds limit %.3f%%", name, value * 100, max * 100));
     }
   }
 }

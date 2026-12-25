@@ -26,11 +26,7 @@ import org.junit.jupiter.api.Test;
 class EuGoldenTest {
 
   private static final Path OUT = Path.of("target", "accuracy");
-  private static final PayeeMatcher MATCHER =
-      PayeeMatcher.builder()
-          .rulePack(RulePack.classpath("eu"))
-          .config(MatchConfig.epcRecommendations())
-          .build();
+  private static final PayeeMatcher MATCHER = PayeeMatcher.builder().rulePack(RulePack.classpath("eu")).config(MatchConfig.epcRecommendations()).build();
 
   @Test
   void everyGoldenCaseOutsideTheKnownGapsIsMet() throws IOException {
@@ -38,19 +34,9 @@ class EuGoldenTest {
     List<String> failures = new ArrayList<>();
     Map<String, String> gaps = new TreeMap<>();
     for (LabeledPair p : golden.pairs()) {
-      MatchResult r =
-          MATCHER.evaluate(MatchRequest.of(p.submitted(), p.registered(), p.type(), p.country()));
+      MatchResult r = MATCHER.evaluate(MatchRequest.of(p.submitted(), p.registered(), p.type(), p.country()));
       boolean ok = GoldenAndCompanyTest.meets(p.expectation(), r.outcome());
-      String line =
-          p.id()
-              + " "
-              + p.category()
-              + ": "
-              + p.expectation()
-              + " got "
-              + r.outcome()
-              + " "
-              + r.reasonCodes();
+      String line = p.id() + " " + p.category() + ": " + p.expectation() + " got " + r.outcome() + " " + r.reasonCodes();
       if (GoldenDataset.isGap(p)) {
         gaps.put(p.id(), (ok ? "now met: " : "still open: ") + line);
       } else if (!ok) {
@@ -59,13 +45,7 @@ class EuGoldenTest {
     }
     Files.createDirectories(OUT);
     AccuracyReport report = AccuracyRunner.run(MATCHER, golden, null);
-    Files.writeString(
-        OUT.resolve("golden-eu.md"),
-        report.toMarkdown(true)
-            + "\n## Known gaps\n\n"
-            + (gaps.isEmpty() ? "None." : String.join("\n", gaps.values()))
-            + "\n",
-        StandardCharsets.UTF_8);
+    Files.writeString(OUT.resolve("golden-eu.md"), report.toMarkdown(true) + "\n## Known gaps\n\n" + (gaps.isEmpty() ? "None." : String.join("\n", gaps.values())) + "\n", StandardCharsets.UTF_8);
     assertTrue(failures.isEmpty(), "Golden cases not met:\n" + String.join("\n", failures));
   }
 

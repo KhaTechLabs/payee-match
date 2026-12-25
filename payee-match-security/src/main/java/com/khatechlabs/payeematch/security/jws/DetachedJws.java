@@ -11,8 +11,7 @@ import java.util.Set;
 final class DetachedJws {
 
   /** Header names the signer sets itself. */
-  static final Set<String> RESERVED =
-      Set.of("alg", "kid", "b64", "crit", "typ", "cty", "jku", "x5u");
+  static final Set<String> RESERVED = Set.of("alg", "kid", "b64", "crit", "typ", "cty", "jku", "x5u");
 
   private DetachedJws() {}
 

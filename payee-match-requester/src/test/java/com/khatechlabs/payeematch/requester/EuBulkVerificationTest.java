@@ -33,13 +33,7 @@ class EuBulkVerificationTest {
     public synchronized EuVerificationResult verify(EuPayeeCheck check) {
       UUID id = UUID.randomUUID();
       ids.add(id);
-      return EuVerificationResult.failed(
-          check.iban().equals(OTHER) ? VerificationFailure.TIMEOUT : VerificationFailure.BUSY,
-          Optional.empty(),
-          Optional.empty(),
-          id,
-          1,
-          Duration.ZERO);
+      return EuVerificationResult.failed(check.iban().equals(OTHER) ? VerificationFailure.TIMEOUT : VerificationFailure.BUSY, Optional.empty(), Optional.empty(), id, 1, Duration.ZERO);
     }
 
     @Override
@@ -51,11 +45,7 @@ class EuBulkVerificationTest {
   @Test
   void everyIbanIsARequestOfItsOwnAndTheOrderIsKept() {
     Stub client = new Stub();
-    List<EuPayeeCheck> checks =
-        List.of(
-            EuPayeeCheck.name(GOOD, "Anna Becker"),
-            EuPayeeCheck.name(OTHER, "Marie Dupont"),
-            EuPayeeCheck.name(GOOD, "Hans Weiss"));
+    List<EuPayeeCheck> checks = List.of(EuPayeeCheck.name(GOOD, "Anna Becker"), EuPayeeCheck.name(OTHER, "Marie Dupont"), EuPayeeCheck.name(GOOD, "Hans Weiss"));
 
     List<EuVerificationResult> results = client.verifyAll(checks);
 

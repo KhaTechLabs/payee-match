@@ -24,14 +24,8 @@ import org.springframework.test.context.DynamicPropertySource;
  * @author Navjyot Joshi
  */
 /** Direct mode over a real mutual TLS connection. */
-@SpringBootTest(
-    classes = TestApplication.class,
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {
-      "payeematch.responder.mode=direct",
-      "payeematch.responder.signing.enabled=false",
-      "server.ssl.client-auth=need"
-    })
+@SpringBootTest(classes = TestApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"payeematch.responder.mode=direct",
+    "payeematch.responder.signing.enabled=false", "server.ssl.client-auth=need"})
 class DirectModeMtlsTest {
 
   private static TestPki.Issued ca;
@@ -49,21 +43,17 @@ class DirectModeMtlsTest {
     TestPki.write(dir, "ca", ca);
     TestPki.write(dir, "server", server);
     registry.add("server.ssl.certificate", () -> dir.resolve("server.crt").toUri().toString());
-    registry.add(
-        "server.ssl.certificate-private-key", () -> dir.resolve("server.key").toUri().toString());
+    registry.add("server.ssl.certificate-private-key", () -> dir.resolve("server.key").toUri().toString());
     registry.add("server.ssl.trust-certificate", () -> dir.resolve("ca.crt").toUri().toString());
   }
 
-  @LocalServerPort int port;
+  @LocalServerPort
+  int port;
 
   private HttpResponse<String> post(TestPki.Issued client, String token) throws Exception {
     HttpClient http = HttpClient.newBuilder().sslContext(TestPki.clientContext(ca, client)).build();
-    HttpRequest.Builder b =
-        HttpRequest.newBuilder(URI.create("https://localhost:" + port + "/payee-match/uk/cop"))
-            .header("Content-Type", "application/json")
-            .POST(
-                HttpRequest.BodyPublishers.ofByteArray(
-                    Fixtures.body("12345678", "Jonathan Smith", "personal")));
+    HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("https://localhost:" + port + "/payee-match/uk/cop")).header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofByteArray(Fixtures.body("12345678", "Jonathan Smith", "personal")));
     if (token != null) {
       b.header("Authorization", "Bearer " + token);
     }

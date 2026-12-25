@@ -19,8 +19,7 @@ class Psd2CertificateTest {
   @Test
   void readsTheIdentifierRolesAndAuthority() throws Exception {
     TestPki.Issued ca = TestPki.authority("CN=Test QTSP");
-    TestPki.Issued psp =
-        TestPki.psd2(ca, "PSDDE-BAFIN-123456", true, Psd2Role.PSP_AS.oid(), Psd2Role.PSP_PI.oid());
+    TestPki.Issued psp = TestPki.psd2(ca, "PSDDE-BAFIN-123456", true, Psd2Role.PSP_AS.oid(), Psd2Role.PSP_PI.oid());
     Psd2Certificate c = Psd2Certificate.from(psp.certificate()).orElseThrow();
     assertEquals(new Psd2Identifier("DE", "BAFIN", "123456"), c.identifier());
     assertEquals(Set.of(Psd2Role.PSP_AS, Psd2Role.PSP_PI), c.roles());
@@ -32,9 +31,7 @@ class Psd2CertificateTest {
   @Test
   void aCertificateWithoutStatementsHasNoRolesAndIsNotAQwac() throws Exception {
     TestPki.Issued ca = TestPki.authority("CN=Test QTSP");
-    Psd2Certificate c =
-        Psd2Certificate.from(TestPki.psd2(ca, "PSDFR-ACPR-17518", false).certificate())
-            .orElseThrow();
+    Psd2Certificate c = Psd2Certificate.from(TestPki.psd2(ca, "PSDFR-ACPR-17518", false).certificate()).orElseThrow();
     assertEquals("PSDFR-ACPR-17518", c.identifier().toString());
     assertTrue(c.roles().isEmpty());
     assertFalse(c.qualified());
@@ -45,8 +42,7 @@ class Psd2CertificateTest {
   void aCertificateWithoutAPsd2IdentifierIsNotRead() throws Exception {
     TestPki.Issued ca = TestPki.authority("CN=Test QTSP");
     assertTrue(Psd2Certificate.from(ca.certificate()).isEmpty());
-    assertTrue(
-        Psd2Certificate.from(TestPki.psd2(ca, "VATDE-123456789", true).certificate()).isEmpty());
+    assertTrue(Psd2Certificate.from(TestPki.psd2(ca, "VATDE-123456789", true).certificate()).isEmpty());
   }
 
   @Test
@@ -88,24 +84,9 @@ class Psd2CertificateTest {
 
   @Test
   void parsesIdentifiers() {
-    assertEquals(
-        Optional.of(new Psd2Identifier("NL", "DNB", "R123456-01")),
-        Psd2Identifier.parse("PSDNL-DNB-R123456-01"));
-    assertEquals(
-        "PSDBE-NBB-0403.227.515",
-        Psd2Identifier.parse("psdbe-nbb-0403.227.515").orElseThrow().toString());
-    for (String bad :
-        new String[] {
-          "",
-          "PSD",
-          "PSDDE-BAFIN",
-          "PSDDE-BAFIN-",
-          "PSDDEBAFIN-1",
-          "PSDD1-BAFIN-1",
-          "PSDDE-B-1",
-          "PSDDE-TOOLONGNAME-1",
-          "NTRDE-HRB-1"
-        }) {
+    assertEquals(Optional.of(new Psd2Identifier("NL", "DNB", "R123456-01")), Psd2Identifier.parse("PSDNL-DNB-R123456-01"));
+    assertEquals("PSDBE-NBB-0403.227.515", Psd2Identifier.parse("psdbe-nbb-0403.227.515").orElseThrow().toString());
+    for (String bad : new String[]{"", "PSD", "PSDDE-BAFIN", "PSDDE-BAFIN-", "PSDDEBAFIN-1", "PSDD1-BAFIN-1", "PSDDE-B-1", "PSDDE-TOOLONGNAME-1", "NTRDE-HRB-1"}) {
       assertTrue(Psd2Identifier.parse(bad).isEmpty(), bad);
     }
   }

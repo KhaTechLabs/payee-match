@@ -40,15 +40,12 @@ final class Fixtures {
   private Fixtures() {}
 
   /** A made-up request message. */
-  record CheckRequest(
-      String sortCode,
-      String accountNumber,
-      String secondaryReference,
-      String name,
-      String accountType) {}
+  record CheckRequest(String sortCode, String accountNumber, String secondaryReference, String name, String accountType) {
+  }
 
   /** A made-up response message. */
-  record CheckResponse(String outcome, String reasonCode, String accountName) {}
+  record CheckResponse(String outcome, String reasonCode, String accountName) {
+  }
 
   /** Codec for the made-up messages, both directions. */
   static final class TestCodec implements SchemeCodec<CheckRequest, CheckResponse> {
@@ -56,15 +53,8 @@ final class Fixtures {
     @Override
     public PayeeCheckRequest decodeRequest(CheckRequest m) {
       try {
-        UkAccount account =
-            new UkAccount(
-                SortCode.parse(m.sortCode()),
-                m.accountNumber(),
-                Optional.ofNullable(m.secondaryReference()));
-        AccountType type =
-            m.accountType() == null
-                ? AccountType.UNKNOWN
-                : AccountType.valueOf(m.accountType().toUpperCase(Locale.ROOT));
+        UkAccount account = new UkAccount(SortCode.parse(m.sortCode()), m.accountNumber(), Optional.ofNullable(m.secondaryReference()));
+        AccountType type = m.accountType() == null ? AccountType.UNKNOWN : AccountType.valueOf(m.accountType().toUpperCase(Locale.ROOT));
         return new PayeeCheckRequest(account, m.name(), type);
       } catch (IllegalArgumentException | NullPointerException e) {
         throw new SchemeException(Problem.of(400, "Bad request", "Invalid account or name"));
@@ -73,27 +63,18 @@ final class Fixtures {
 
     @Override
     public CheckResponse encodeResponse(PayeeCheckResponse r) {
-      return new CheckResponse(
-          r.outcome().name(), r.reasonCode().orElse(null), r.accountName().orElse(null));
+      return new CheckResponse(r.outcome().name(), r.reasonCode().orElse(null), r.accountName().orElse(null));
     }
 
     @Override
     public CheckRequest encodeRequest(PayeeCheckRequest r) {
       UkAccount a = (UkAccount) r.account();
-      return new CheckRequest(
-          a.sortCode().digits(),
-          a.accountNumber(),
-          a.secondaryReference().orElse(null),
-          r.name(),
-          r.accountType() == AccountType.UNKNOWN ? null : r.accountType().name());
+      return new CheckRequest(a.sortCode().digits(), a.accountNumber(), a.secondaryReference().orElse(null), r.name(), r.accountType() == AccountType.UNKNOWN ? null : r.accountType().name());
     }
 
     @Override
     public PayeeCheckResponse decodeResponse(CheckResponse m) {
-      return new PayeeCheckResponse(
-          CheckOutcome.valueOf(m.outcome()),
-          Optional.ofNullable(m.reasonCode()),
-          Optional.ofNullable(m.accountName()));
+      return new PayeeCheckResponse(CheckOutcome.valueOf(m.outcome()), Optional.ofNullable(m.reasonCode()), Optional.ofNullable(m.accountName()));
     }
   }
 
@@ -101,17 +82,11 @@ final class Fixtures {
   static final String SORT_CODE = "112233";
 
   /** Accounts held by the test responder. */
-  static final Map<String, RegisteredAccount> ACCOUNTS =
-      Map.of(
-          "12345678", RegisteredAccount.of("Jonathan Smith", AccountType.PERSONAL),
-          "22222222", RegisteredAccount.of("Acme Trading Ltd", AccountType.BUSINESS),
-          "33333333",
-              new RegisteredAccount(
-                  "Jane Doe", AccountType.PERSONAL, AccountStatus.OPTED_OUT, List.of(), List.of()));
+  static final Map<String, RegisteredAccount> ACCOUNTS = Map.of("12345678", RegisteredAccount.of("Jonathan Smith", AccountType.PERSONAL), "22222222",
+      RegisteredAccount.of("Acme Trading Ltd", AccountType.BUSINESS), "33333333", new RegisteredAccount("Jane Doe", AccountType.PERSONAL, AccountStatus.OPTED_OUT, List.of(), List.of()));
 
   /** The scheme's answer logic with the UK rule pack. */
-  static final UkCopResponder RESPONDER =
-      new UkCopResponder(PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build());
+  static final UkCopResponder RESPONDER = new UkCopResponder(PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build());
 
   /** Looks accounts up in {@link #ACCOUNTS}. */
   static AccountLookup lookup(UkAccount account) {

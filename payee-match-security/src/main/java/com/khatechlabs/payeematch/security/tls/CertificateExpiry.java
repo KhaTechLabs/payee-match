@@ -20,13 +20,13 @@ import java.util.List;
 public final class CertificateExpiry {
 
   /** A certificate that expires within the window, or has already expired. */
-  public record Expiring(String alias, String subject, Instant notAfter, boolean expired) {}
+  public record Expiring(String alias, String subject, Instant notAfter, boolean expired) {
+  }
 
   private CertificateExpiry() {}
 
   /** Certificates in the store, including chains, that expire within {@code window}. */
-  public static List<Expiring> within(KeyStore store, Duration window, Clock clock)
-      throws KeyStoreException {
+  public static List<Expiring> within(KeyStore store, Duration window, Clock clock) throws KeyStoreException {
     Instant now = clock.instant();
     Instant limit = now.plus(window);
     List<Expiring> out = new ArrayList<>();
@@ -34,18 +34,13 @@ public final class CertificateExpiry {
       Certificate[] chain = store.getCertificateChain(alias);
       if (chain == null) {
         Certificate single = store.getCertificate(alias);
-        chain = single == null ? new Certificate[0] : new Certificate[] {single};
+        chain = single == null ? new Certificate[0] : new Certificate[]{single};
       }
       for (Certificate c : chain) {
         if (c instanceof X509Certificate x) {
           Instant notAfter = x.getNotAfter().toInstant();
           if (!notAfter.isAfter(limit)) {
-            out.add(
-                new Expiring(
-                    alias,
-                    x.getSubjectX500Principal().getName(),
-                    notAfter,
-                    !notAfter.isAfter(now)));
+            out.add(new Expiring(alias, x.getSubjectX500Principal().getName(), notAfter, !notAfter.isAfter(now)));
           }
         }
       }

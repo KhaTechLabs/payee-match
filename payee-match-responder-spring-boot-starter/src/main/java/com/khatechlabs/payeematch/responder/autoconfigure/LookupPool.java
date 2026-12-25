@@ -20,27 +20,16 @@ public final class LookupPool implements DisposableBean {
 
   LookupPool(int threads, int queue) {
     if (threads < 1 || queue < 0) {
-      throw new IllegalArgumentException(
-          "lookup-threads must be positive, lookup-queue not negative");
+      throw new IllegalArgumentException("lookup-threads must be positive, lookup-queue not negative");
     }
     AtomicInteger count = new AtomicInteger();
-    ThreadFactory factory =
-        r -> {
-          Thread t = new Thread(r, "payeematch-lookup-" + count.incrementAndGet());
-          t.setDaemon(true);
-          return t;
-        };
-    this.executor =
-        new ThreadPoolExecutor(
-            threads,
-            threads,
-            60,
-            TimeUnit.SECONDS,
-            queue == 0
-                ? new java.util.concurrent.SynchronousQueue<>()
-                : new ArrayBlockingQueue<>(queue),
-            factory,
-            new ThreadPoolExecutor.AbortPolicy());
+    ThreadFactory factory = r -> {
+      Thread t = new Thread(r, "payeematch-lookup-" + count.incrementAndGet());
+      t.setDaemon(true);
+      return t;
+    };
+    this.executor = new ThreadPoolExecutor(threads, threads, 60, TimeUnit.SECONDS, queue == 0 ? new java.util.concurrent.SynchronousQueue<>() : new ArrayBlockingQueue<>(queue), factory,
+        new ThreadPoolExecutor.AbortPolicy());
     executor.allowCoreThreadTimeOut(true);
   }
 
@@ -56,8 +45,7 @@ public final class LookupPool implements DisposableBean {
 
   /** Whether a new lookup would be turned away. */
   public boolean saturated() {
-    return executor.getActiveCount() >= executor.getMaximumPoolSize()
-        && executor.getQueue().remainingCapacity() == 0;
+    return executor.getActiveCount() >= executor.getMaximumPoolSize() && executor.getQueue().remainingCapacity() == 0;
   }
 
   @Override

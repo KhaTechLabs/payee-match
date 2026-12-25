@@ -35,20 +35,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("payeematch.matching")
-public record MatchingProperties(
-    String rulePack,
-    Double matchThreshold,
-    Double closeMatchThreshold,
-    Boolean singleJointHolderCanMatch,
-    Boolean tradingNameCanMatch,
-    MatchOutcome legalFormMismatch,
-    MatchOutcome unmatchedBusinessWords,
-    Boolean surnameAloneIsCloseMatch,
-    Boolean secondSurnameOmittedIsCloseMatch,
-    Boolean sepaConversionEquivalent,
-    Boolean phoneticMatch,
-    Boolean abbreviationIsCloseMatch,
-    @DefaultValue Disclosure disclosure) {
+public record MatchingProperties(String rulePack, Double matchThreshold, Double closeMatchThreshold, Boolean singleJointHolderCanMatch, Boolean tradingNameCanMatch, MatchOutcome legalFormMismatch,
+    MatchOutcome unmatchedBusinessWords, Boolean surnameAloneIsCloseMatch, Boolean secondSurnameOmittedIsCloseMatch, Boolean sepaConversionEquivalent, Boolean phoneticMatch,
+    Boolean abbreviationIsCloseMatch, @DefaultValue Disclosure disclosure) {
 
   /**
    * Disclosure of the registered name on a close match, a data-protection decision for the
@@ -57,7 +46,8 @@ public record MatchingProperties(
    * @param personal disclose for personal accounts; default true
    * @param business disclose for business accounts; default true
    */
-  public record Disclosure(Boolean personal, Boolean business) {}
+  public record Disclosure(Boolean personal, Boolean business) {
+  }
 
   /** The rule pack to load: the configured one, or {@code fallback}. */
   public String rulePackOr(String fallback) {
@@ -73,10 +63,7 @@ public record MatchingProperties(
   public MatchConfig toConfig(MatchConfig base) {
     MatchConfig c = base;
     if (matchThreshold != null || closeMatchThreshold != null) {
-      c =
-          c.withThresholds(
-              matchThreshold == null ? c.matchThreshold() : matchThreshold,
-              closeMatchThreshold == null ? c.closeMatchThreshold() : closeMatchThreshold);
+      c = c.withThresholds(matchThreshold == null ? c.matchThreshold() : matchThreshold, closeMatchThreshold == null ? c.closeMatchThreshold() : closeMatchThreshold);
     }
     if (singleJointHolderCanMatch != null) {
       c = c.withSingleJointHolderCanMatch(singleJointHolderCanMatch);
@@ -89,11 +76,8 @@ public record MatchingProperties(
     }
     DisclosurePolicy d = c.disclosurePolicy();
     if (disclosure.personal() != null || disclosure.business() != null) {
-      c =
-          c.withDisclosurePolicy(
-              new DisclosurePolicy(
-                  disclosure.personal() == null ? d.personalCloseMatch() : disclosure.personal(),
-                  disclosure.business() == null ? d.businessCloseMatch() : disclosure.business()));
+      c = c.withDisclosurePolicy(
+          new DisclosurePolicy(disclosure.personal() == null ? d.personalCloseMatch() : disclosure.personal(), disclosure.business() == null ? d.businessCloseMatch() : disclosure.business()));
     }
     if (tradingNameCanMatch != null) {
       c = c.withTradingNameCanMatch(tradingNameCanMatch);

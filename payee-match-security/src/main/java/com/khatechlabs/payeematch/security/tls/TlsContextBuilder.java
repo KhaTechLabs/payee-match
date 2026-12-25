@@ -59,8 +59,7 @@ public final class TlsContextBuilder {
   }
 
   /** Own certificate and key from a PKCS#12 file. */
-  public TlsContextBuilder pkcs12(Path file, char[] password)
-      throws IOException, GeneralSecurityException {
+  public TlsContextBuilder pkcs12(Path file, char[] password) throws IOException, GeneralSecurityException {
     KeyStore store = KeyStore.getInstance("PKCS12");
     try (InputStream in = Files.newInputStream(file)) {
       store.load(in, password);
@@ -72,8 +71,7 @@ public final class TlsContextBuilder {
    * Own certificate chain and key from PEM files. The key must be unencrypted PKCS#8 ({@code BEGIN
    * PRIVATE KEY}); keep it readable only by the service.
    */
-  public TlsContextBuilder pem(Path certificateChain, Path privateKey)
-      throws IOException, GeneralSecurityException {
+  public TlsContextBuilder pem(Path certificateChain, Path privateKey) throws IOException, GeneralSecurityException {
     List<X509Certificate> chain = Pem.certificates(certificateChain);
     PrivateKey key = Pem.privateKey(privateKey);
     KeyStore store = KeyStore.getInstance("PKCS12");
@@ -90,8 +88,7 @@ public final class TlsContextBuilder {
   }
 
   /** Trusted certificate authorities from a PEM file holding one or more certificates. */
-  public TlsContextBuilder trustPem(Path caCertificates)
-      throws IOException, GeneralSecurityException {
+  public TlsContextBuilder trustPem(Path caCertificates) throws IOException, GeneralSecurityException {
     KeyStore store = KeyStore.getInstance("PKCS12");
     store.load(null, null);
     int i = 0;
@@ -126,8 +123,7 @@ public final class TlsContextBuilder {
     if (trustStore == null) {
       throw new IllegalStateException("trusted certificate authorities are required");
     }
-    TrustManagerFactory tmf =
-        TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+    TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
     tmf.init(trustStore);
     KeyManagerFactory kmf = null;
     if (keyStore != null) {
@@ -139,8 +135,7 @@ public final class TlsContextBuilder {
       }
     }
     SSLContext context = SSLContext.getInstance("TLS");
-    context.init(
-        kmf == null ? null : kmf.getKeyManagers(), tmf.getTrustManagers(), new SecureRandom());
+    context.init(kmf == null ? null : kmf.getKeyManagers(), tmf.getTrustManagers(), new SecureRandom());
     SSLParameters parameters = new SSLParameters();
     parameters.setProtocols(protocols.clone());
     parameters.setNeedClientAuth(requireClientCertificate);

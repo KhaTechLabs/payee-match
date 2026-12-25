@@ -23,7 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class CachingParticipantDirectory implements ParticipantDirectory {
 
-  private record Entry(Optional<Participant> participant, Instant expiresAt) {}
+  private record Entry(Optional<Participant> participant, Instant expiresAt) {
+  }
 
   private final ParticipantDirectory delegate;
   private final Duration ttl;

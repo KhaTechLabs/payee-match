@@ -27,8 +27,7 @@ final class EdsCsvReader {
 
   private static final Pattern MULTI = Pattern.compile("\\|\\|");
   private static final Pattern PART = Pattern.compile("\\|");
-  private static final List<String> REQUIRED =
-      List.of("participantBic", "participantName", "countryCode", "scheme", "readinessDate");
+  private static final List<String> REQUIRED = List.of("participantBic", "participantName", "countryCode", "scheme", "readinessDate");
 
   private EdsCsvReader() {}
 
@@ -65,8 +64,7 @@ final class EdsCsvReader {
         uriBics.put(bic, new LinkedHashMap<>());
         uriFirst.put(bic, new LinkedHashMap<>());
       } else if (!merge(known, p)) {
-        throw new EdsFormatException(
-            "CSV row " + (r + 1) + ": the rows of participant " + bic + " do not agree");
+        throw new EdsFormatException("CSV row " + (r + 1) + ": the rows of participant " + bic + " do not agree");
       }
       String apiUri = cell(row, col, "apiUri");
       if (apiUri != null) {
@@ -88,17 +86,8 @@ final class EdsCsvReader {
       Map<String, EdsRaw.Uri> uris = uriFirst.get(e.getKey());
       for (Map.Entry<String, EdsRaw.Uri> u : uris.entrySet()) {
         EdsRaw.Uri v = u.getValue();
-        p.uris.add(
-            new EdsRaw.Uri(
-                v.environment(),
-                v.operation(),
-                v.apiUri(),
-                v.apiVersion(),
-                v.priorityNumber(),
-                uriBics.get(e.getKey()).get(u.getKey()),
-                v.startDateTime(),
-                v.endDateTime(),
-                v.note()));
+        p.uris
+            .add(new EdsRaw.Uri(v.environment(), v.operation(), v.apiUri(), v.apiVersion(), v.priorityNumber(), uriBics.get(e.getKey()).get(u.getKey()), v.startDateTime(), v.endDateTime(), v.note()));
       }
       out.add(p);
     }
@@ -136,15 +125,8 @@ final class EdsCsvReader {
    * values do disagree.
    */
   private static boolean merge(EdsRaw.Participant k, EdsRaw.Participant p) {
-    if (differ(k.name, p.name)
-        || differ(k.countryCode, p.countryCode)
-        || differ(k.readinessDate, p.readinessDate)
-        || differ(k.leavingDate, p.leavingDate)
-        || differ(k.nans, p.nans)
-        || differ(k.operationalContacts, p.operationalContacts)
-        || differ(k.schemeCodes, p.schemeCodes)
-        || differ(k.roles, p.roles)
-        || differ(k.options, p.options)) {
+    if (differ(k.name, p.name) || differ(k.countryCode, p.countryCode) || differ(k.readinessDate, p.readinessDate) || differ(k.leavingDate, p.leavingDate) || differ(k.nans, p.nans)
+        || differ(k.operationalContacts, p.operationalContacts) || differ(k.schemeCodes, p.schemeCodes) || differ(k.roles, p.roles) || differ(k.options, p.options)) {
       return false;
     }
     k.name = k.name != null ? k.name : p.name;
@@ -174,16 +156,8 @@ final class EdsCsvReader {
   }
 
   private static EdsRaw.Uri uri(List<String> row, Map<String, Integer> col) {
-    return new EdsRaw.Uri(
-        cell(row, col, "environment"),
-        cell(row, col, "operation"),
-        cell(row, col, "apiUri"),
-        cell(row, col, "apiVersion"),
-        cell(row, col, "priorityNumber"),
-        List.of(),
-        cell(row, col, "startDateTime"),
-        cell(row, col, "endDateTime"),
-        cell(row, col, "note"));
+    return new EdsRaw.Uri(cell(row, col, "environment"), cell(row, col, "operation"), cell(row, col, "apiUri"), cell(row, col, "apiVersion"), cell(row, col, "priorityNumber"), List.of(),
+        cell(row, col, "startDateTime"), cell(row, col, "endDateTime"), cell(row, col, "note"));
   }
 
   /**
@@ -193,15 +167,7 @@ final class EdsCsvReader {
    */
   private static String uriKey(List<String> row, Map<String, Integer> col) {
     StringBuilder k = new StringBuilder();
-    for (String c :
-        List.of(
-            "environment",
-            "operation",
-            "apiUri",
-            "apiVersion",
-            "priorityNumber",
-            "startDateTime",
-            "endDateTime")) {
+    for (String c : List.of("environment", "operation", "apiUri", "apiVersion", "priorityNumber", "startDateTime", "endDateTime")) {
       String v = cell(row, col, c);
       k.append(v == null ? "" : v).append('\u0001');
     }

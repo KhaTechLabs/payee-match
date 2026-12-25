@@ -33,17 +33,8 @@ public class LedgerDirectory implements UkAccountDirectory {
     if (!ledger.servesSortCode(sortCode)) {
       return AccountLookup.sortCodeNotServed();
     }
-    return ledger
-        .find(sortCode, account.accountNumber())
-        .map(
-            a ->
-                AccountLookup.found(
-                    new RegisteredAccount(
-                        a.holderName(),
-                        a.business() ? AccountType.BUSINESS : AccountType.PERSONAL,
-                        a.status(),
-                        a.tradingNames(),
-                        a.otherHolders())))
+    return ledger.find(sortCode, account.accountNumber())
+        .map(a -> AccountLookup.found(new RegisteredAccount(a.holderName(), a.business() ? AccountType.BUSINESS : AccountType.PERSONAL, a.status(), a.tradingNames(), a.otherHolders())))
         .orElse(AccountLookup.notFound());
   }
 }

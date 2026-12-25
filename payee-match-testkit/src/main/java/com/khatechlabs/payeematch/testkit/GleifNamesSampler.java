@@ -47,15 +47,14 @@ import java.util.zip.ZipInputStream;
 public final class GleifNamesSampler {
 
   /** EU and EEA countries. */
-  static final Set<String> COUNTRIES =
-      Set.of(
-          "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE",
-          "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "IS", "LI", "NO");
+  static final Set<String> COUNTRIES = Set.of("AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE",
+      "SI", "SK", "IS", "LI", "NO");
 
   private GleifNamesSampler() {}
 
   /** One sampled entity. */
-  record Entry(String country, String name, String transliteration, String type) {}
+  record Entry(String country, String name, String transliteration, String type) {
+  }
 
   /** Runs the sampler; see the class description. */
   public static void main(String[] args) throws IOException {
@@ -66,24 +65,18 @@ public final class GleifNamesSampler {
     }
     int perCountry = args.length > 2 ? Integer.parseInt(args[2]) : 2_000;
     List<Entry> sample;
-    try (InputStream in = Files.newInputStream(Path.of(args[0]));
-        ZipInputStream zip = new ZipInputStream(in)) {
+    try (InputStream in = Files.newInputStream(Path.of(args[0])); ZipInputStream zip = new ZipInputStream(in)) {
       ZipEntry entry = zip.getNextEntry();
       if (entry == null) {
         throw new IOException("empty zip");
       }
-      sample =
-          sample(new InputStreamReader(zip, StandardCharsets.UTF_8), perCountry, perCountry / 2);
+      sample = sample(new InputStreamReader(zip, StandardCharsets.UTF_8), perCountry, perCountry / 2);
     }
     try (Writer w = Files.newBufferedWriter(Path.of(args[1]), StandardCharsets.UTF_8)) {
-      w.write(
-          "# GLEIF LEI golden copy "
-              + Path.of(args[0]).getFileName()
-              + " (CC0 1.0). Active GENERAL entities with a legal address in the EU or EEA.\n");
+      w.write("# GLEIF LEI golden copy " + Path.of(args[0]).getFileName() + " (CC0 1.0). Active GENERAL entities with a legal address in the EU or EEA.\n");
       w.write("# country\tname\ttransliteration\ttype\n");
       for (Entry e : sample) {
-        w.write(
-            e.country() + "\t" + e.name() + "\t" + e.transliteration() + "\t" + e.type() + "\n");
+        w.write(e.country() + "\t" + e.name() + "\t" + e.transliteration() + "\t" + e.type() + "\n");
       }
     }
     System.out.println("Wrote " + sample.size() + " names to " + args[1]);
@@ -107,7 +100,7 @@ public final class GleifNamesSampler {
     List<int[]> translit = new ArrayList<>();
     for (int i = 1; i <= 5; i++) {
       String base = "Entity.TransliteratedOtherEntityNames.TransliteratedOtherEntityName." + i;
-      translit.add(new int[] {header.indexOf(base), header.indexOf(base + ".type")});
+      translit.add(new int[]{header.indexOf(base), header.indexOf(base + ".type")});
     }
     if (lei < 0 || name < 0 || country < 0 || category < 0 || status < 0) {
       throw new IOException("not a GLEIF golden copy: columns missing");
@@ -119,9 +112,7 @@ public final class GleifNamesSampler {
         continue;
       }
       String c = f.get(country);
-      if (!COUNTRIES.contains(c)
-          || !"ACTIVE".equals(f.get(status))
-          || !"GENERAL".equals(f.get(category))) {
+      if (!COUNTRIES.contains(c) || !"ACTIVE".equals(f.get(status)) || !"GENERAL".equals(f.get(category))) {
         continue;
       }
       String n = clean(f.get(name));
@@ -154,7 +145,8 @@ public final class GleifNamesSampler {
     return out;
   }
 
-  private record Ranked(long rank, Entry entry) {}
+  private record Ranked(long rank, Entry entry) {
+  }
 
   /** A stable pseudo-random rank (FNV-1a, then a mix) so the sample does not follow LEI order. */
   static long rank(String lei) {
@@ -183,16 +175,11 @@ public final class GleifNamesSampler {
 
   /** Whether every letter is Latin. */
   static boolean isLatin(String s) {
-    return s.codePoints()
-        .filter(Character::isLetter)
-        .allMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN);
+    return s.codePoints().filter(Character::isLetter).allMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN);
   }
 
-  private static void keep(
-      Map<String, PriorityQueue<Ranked>> m, String country, Ranked r, int limit) {
-    PriorityQueue<Ranked> q =
-        m.computeIfAbsent(
-            country, k -> new PriorityQueue<>(Comparator.comparingLong(Ranked::rank).reversed()));
+  private static void keep(Map<String, PriorityQueue<Ranked>> m, String country, Ranked r, int limit) {
+    PriorityQueue<Ranked> q = m.computeIfAbsent(country, k -> new PriorityQueue<>(Comparator.comparingLong(Ranked::rank).reversed()));
     if (q.size() < limit) {
       q.add(r);
     } else if (q.peek().rank() > r.rank()) {

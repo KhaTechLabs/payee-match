@@ -21,7 +21,8 @@ import java.util.TreeMap;
  */
 public final class StaticParticipantDirectory implements ParticipantDirectory {
 
-  private record Range(String last, Participant participant) {}
+  private record Range(String last, Participant participant) {
+  }
 
   private final NavigableMap<String, Range> ranges;
 
@@ -67,8 +68,7 @@ public final class StaticParticipantDirectory implements ParticipantDirectory {
       }
       Map.Entry<String, Range> before = ranges.floorEntry(to);
       if (before != null && before.getValue().last().compareTo(from) >= 0) {
-        throw new IllegalArgumentException(
-            "sort codes " + from + "-" + to + " overlap an earlier range");
+        throw new IllegalArgumentException("sort codes " + from + "-" + to + " overlap an earlier range");
       }
       ranges.put(from, new Range(to, participant));
       return this;

@@ -71,8 +71,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class UkCopClient implements PayeeVerificationClient, AutoCloseable {
 
   private static final System.Logger LOG = System.getLogger(UkCopClient.class.getName());
-  private static final Set<String> RESTRICTED_HEADERS =
-      Set.of("content-type", "accept", "authorization", "content-length", "host");
+  private static final Set<String> RESTRICTED_HEADERS = Set.of("content-type", "accept", "authorization", "content-length", "host");
 
   private final HttpClient http;
   private final ParticipantDirectory directory;
@@ -131,8 +130,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
    * @param directory finds the participant for a sort code
    * @param codec writes requests and reads answers in the scheme's message format
    */
-  public static Builder builder(
-      HttpClient http, ParticipantDirectory directory, ClientWireCodec codec) {
+  public static Builder builder(HttpClient http, ParticipantDirectory directory, ClientWireCodec codec) {
     return new Builder(http, directory, codec);
   }
 
@@ -171,14 +169,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
     try {
       return CompletableFuture.supplyAsync(() -> verify(request), executor);
     } catch (RejectedExecutionException e) {
-      VerificationResult busy =
-          VerificationResult.failed(
-              VerificationFailure.BUSY,
-              Optional.empty(),
-              Optional.empty(),
-              UUID.randomUUID().toString(),
-              0,
-              Duration.ZERO);
+      VerificationResult busy = VerificationResult.failed(VerificationFailure.BUSY, Optional.empty(), Optional.empty(), UUID.randomUUID().toString(), 0, Duration.ZERO);
       notifyListeners(busy);
       return CompletableFuture.completedFuture(busy);
     }
@@ -198,8 +189,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
     }
   }
 
-  private VerificationResult check(
-      PayeeCheckRequest request, UkAccount account, String interactionId, long start) {
+  private VerificationResult check(PayeeCheckRequest request, UkAccount account, String interactionId, long start) {
     Optional<Participant> found;
     try {
       found = directory.find(account.sortCode());
@@ -208,30 +198,15 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       }
     } catch (RuntimeException e) {
       // The directory is your code; any failure means it is unavailable.
-      LOG.log(
-          System.Logger.Level.WARNING, "Participant directory failed: " + e.getClass().getName());
-      return VerificationResult.failed(
-          VerificationFailure.DIRECTORY_UNAVAILABLE,
-          Optional.empty(),
-          Optional.empty(),
-          interactionId,
-          0,
-          since(start));
+      LOG.log(System.Logger.Level.WARNING, "Participant directory failed: " + e.getClass().getName());
+      return VerificationResult.failed(VerificationFailure.DIRECTORY_UNAVAILABLE, Optional.empty(), Optional.empty(), interactionId, 0, since(start));
     }
     if (found.isEmpty()) {
-      return VerificationResult.failed(
-          VerificationFailure.NOT_IN_DIRECTORY,
-          Optional.empty(),
-          Optional.empty(),
-          interactionId,
-          0,
-          since(start));
+      return VerificationResult.failed(VerificationFailure.NOT_IN_DIRECTORY, Optional.empty(), Optional.empty(), interactionId, 0, since(start));
     }
     Participant participant = found.get();
     byte[] body = codec.encodeRequest(request);
-    CircuitBreaker breaker =
-        breakers.computeIfAbsent(
-            participant.id(), id -> new CircuitBreaker(breakerThreshold, breakerOpenFor, clock));
+    CircuitBreaker breaker = breakers.computeIfAbsent(participant.id(), id -> new CircuitBreaker(breakerThreshold, breakerOpenFor, clock));
     long end = start + deadline.toNanos();
     int allowed = maxAttempts;
     boolean reauthorised = false;
@@ -257,8 +232,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         default -> breaker.onNeutral();
       }
       if (last.response() != null) {
-        return VerificationResult.answered(
-            last.response(), participant.id(), interactionId, attempts, since(start));
+        return VerificationResult.answered(last.response(), participant.id(), interactionId, attempts, since(start));
       }
       if (last.failure() == VerificationFailure.UNAUTHORIZED && !reauthorised) {
         reauthorised = true;
@@ -285,24 +259,15 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
     }
     VerificationFailure failure = last == null ? VerificationFailure.TIMEOUT : last.failure();
     Optional<Problem> problem = last == null ? Optional.empty() : last.problem();
-    return VerificationResult.failed(
-        failure, problem, Optional.of(participant.id()), interactionId, attempts, since(start));
+    return VerificationResult.failed(failure, problem, Optional.of(participant.id()), interactionId, attempts, since(start));
   }
 
   private enum Health {
-    UP,
-    DOWN,
-    NEUTRAL
+    UP, DOWN, NEUTRAL
   }
 
   /** What one HTTP request gave. Exactly one of response and failure is set. */
-  private record Attempt(
-      PayeeCheckResponse response,
-      VerificationFailure failure,
-      Optional<Problem> problem,
-      boolean retry,
-      Optional<Duration> retryAfter,
-      Health health) {
+  private record Attempt(PayeeCheckResponse response, VerificationFailure failure, Optional<Problem> problem, boolean retry, Optional<Duration> retryAfter, Health health) {
 
     static Attempt answer(PayeeCheckResponse r) {
       return new Attempt(r, null, Optional.empty(), false, Optional.empty(), Health.UP);
@@ -322,12 +287,8 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
   }
 
   private Attempt send(Participant p, byte[] body, String interactionId, Duration timeout) {
-    HttpRequest.Builder rb =
-        HttpRequest.newBuilder(p.endpoint())
-            .timeout(timeout)
-            .header("Content-Type", codec.requestContentType())
-            .header("Accept", "application/json, application/problem+json")
-            .POST(HttpRequest.BodyPublishers.ofByteArray(body));
+    HttpRequest.Builder rb = HttpRequest.newBuilder(p.endpoint()).timeout(timeout).header("Content-Type", codec.requestContentType()).header("Accept", "application/json, application/problem+json")
+        .POST(HttpRequest.BodyPublishers.ofByteArray(body));
     headers.forEach(rb::header);
     if (interactionIdHeader != null) {
       rb.header(interactionIdHeader, interactionId);
@@ -337,14 +298,11 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       authorization.authorization(p).ifPresent(a -> rb.header("Authorization", a));
     } catch (RuntimeException e) {
       // The credential provider is your code; any failure means there is no credential.
-      LOG.log(
-          System.Logger.Level.WARNING,
-          "No credential for participant " + p.id() + ": " + e.getClass().getName());
+      LOG.log(System.Logger.Level.WARNING, "No credential for participant " + p.id() + ": " + e.getClass().getName());
       return Attempt.stop(VerificationFailure.AUTHORIZATION_FAILED, Optional.empty());
     }
 
-    CompletableFuture<HttpResponse<byte[]>> future =
-        http.sendAsync(rb.build(), new LimitedBodyHandler(maxResponseBytes));
+    CompletableFuture<HttpResponse<byte[]>> future = http.sendAsync(rb.build(), new LimitedBodyHandler(maxResponseBytes));
     HttpResponse<byte[]> response;
     try {
       response = future.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
@@ -364,14 +322,10 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty());
       }
       if (cause instanceof IOException) {
-        return Attempt.again(
-            VerificationFailure.CONNECTION_FAILED, Optional.empty(), Optional.empty());
+        return Attempt.again(VerificationFailure.CONNECTION_FAILED, Optional.empty(), Optional.empty());
       }
-      LOG.log(
-          System.Logger.Level.WARNING,
-          "Request to participant " + p.id() + " failed: " + cause.getClass().getName());
-      return Attempt.again(
-          VerificationFailure.CONNECTION_FAILED, Optional.empty(), Optional.empty());
+      LOG.log(System.Logger.Level.WARNING, "Request to participant " + p.id() + " failed: " + cause.getClass().getName());
+      return Attempt.again(VerificationFailure.CONNECTION_FAILED, Optional.empty(), Optional.empty());
     }
     return read(p, response);
   }
@@ -383,9 +337,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       try {
         signing.verify(body, response.headers().firstValue(signatureHeader));
       } catch (JwsVerificationException e) {
-        LOG.log(
-            System.Logger.Level.WARNING,
-            "Answer from participant " + p.id() + " has a bad signature: " + e.getMessage());
+        LOG.log(System.Logger.Level.WARNING, "Answer from participant " + p.id() + " has a bad signature: " + e.getMessage());
         return Attempt.stop(VerificationFailure.INVALID_SIGNATURE, Optional.empty(), Health.UP);
       }
       PayeeCheckResponse decoded;
@@ -393,9 +345,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         decoded = codec.decodeResponse(body);
       } catch (RuntimeException e) {
         // The codec is your code; an answer it cannot read is a failed check.
-        LOG.log(
-            System.Logger.Level.WARNING,
-            "Answer from participant " + p.id() + " could not be read: " + e.getClass().getName());
+        LOG.log(System.Logger.Level.WARNING, "Answer from participant " + p.id() + " could not be read: " + e.getClass().getName());
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       if (decoded == null) {
@@ -408,20 +358,12 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       return Attempt.stop(VerificationFailure.UNAUTHORIZED, problem, Health.UP);
     }
     if (status == 429) {
-      return new Attempt(
-          null,
-          VerificationFailure.RATE_LIMITED,
-          problem,
-          true,
-          retryAfter(response),
-          Health.NEUTRAL);
+      return new Attempt(null, VerificationFailure.RATE_LIMITED, problem, true, retryAfter(response), Health.NEUTRAL);
     }
     if (status >= 500) {
       VerificationFailure f = VerificationFailure.RESPONDER_ERROR;
       boolean retry = status == 500 || status == 502 || status == 503 || status == 504;
-      return retry
-          ? Attempt.again(f, problem, retryAfter(response))
-          : Attempt.stop(f, problem, Health.DOWN);
+      return retry ? Attempt.again(f, problem, retryAfter(response)) : Attempt.stop(f, problem, Health.DOWN);
     }
     return Attempt.stop(VerificationFailure.REJECTED, problem, Health.UP);
   }
@@ -437,8 +379,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       }
     } catch (RuntimeException e) {
       // The codec is your code; fall back to the status alone.
-      LOG.log(
-          System.Logger.Level.DEBUG, "Problem body could not be read: " + e.getClass().getName());
+      LOG.log(System.Logger.Level.DEBUG, "Problem body could not be read: " + e.getClass().getName());
     }
     return Optional.of(Problem.of(status, "HTTP " + status));
   }
@@ -487,8 +428,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         l.onResult(result);
       } catch (RuntimeException e) {
         // A listener must never break a check.
-        LOG.log(
-            System.Logger.Level.WARNING, "Requester listener failed: " + e.getClass().getName());
+        LOG.log(System.Logger.Level.WARNING, "Requester listener failed: " + e.getClass().getName());
       }
     }
   }
@@ -499,18 +439,11 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
 
   private static ExecutorService defaultExecutor(int threads, int queue) {
     AtomicInteger n = new AtomicInteger();
-    return new ThreadPoolExecutor(
-        threads,
-        threads,
-        60,
-        TimeUnit.SECONDS,
-        new LinkedBlockingQueue<>(queue),
-        r -> {
-          Thread t = new Thread(r, "payeematch-requester-" + n.incrementAndGet());
-          t.setDaemon(true);
-          return t;
-        },
-        new ThreadPoolExecutor.AbortPolicy());
+    return new ThreadPoolExecutor(threads, threads, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(queue), r -> {
+      Thread t = new Thread(r, "payeematch-requester-" + n.incrementAndGet());
+      t.setDaemon(true);
+      return t;
+    }, new ThreadPoolExecutor.AbortPolicy());
   }
 
   /** Builder for {@link UkCopClient}. */
@@ -699,8 +632,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
     /** Builds the client. */
     public UkCopClient build() {
       if (signing == null) {
-        throw new IllegalStateException(
-            "messageSigning is required; use MessageSigning.none() if answers are not signed");
+        throw new IllegalStateException("messageSigning is required; use MessageSigning.none() if answers are not signed");
       }
       if (attemptTimeout.compareTo(deadline) > 0) {
         attemptTimeout = deadline;

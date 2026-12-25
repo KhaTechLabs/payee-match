@@ -65,17 +65,10 @@ final class StubVopResponder implements AutoCloseable {
     void handle(HttpExchange exchange, byte[] body) throws IOException;
   }
 
-  static final JsonMapper STRICT =
-      JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+  static final JsonMapper STRICT = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
 
-  private static final EpcVopResponder RESPONDER =
-      new EpcVopResponder(
-          PayeeMatcher.builder()
-              .rulePack(RulePack.classpath("eu"))
-              .config(MatchConfig.epcRecommendations())
-              .build(),
-          Set.of("LEI"),
-          Set.of(Bic.parse("BNPAFRPP")));
+  private static final EpcVopResponder RESPONDER = new EpcVopResponder(PayeeMatcher.builder().rulePack(RulePack.classpath("eu")).config(MatchConfig.epcRecommendations()).build(), Set.of("LEI"),
+      Set.of(Bic.parse("BNPAFRPP")));
 
   private final HttpServer server;
   private final ExecutorService threads = Executors.newCachedThreadPool();
@@ -85,15 +78,14 @@ final class StubVopResponder implements AutoCloseable {
   StubVopResponder() throws IOException {
     server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     server.setExecutor(threads);
-    com.sun.net.httpserver.HttpHandler handler =
-        exchange -> {
-          try (exchange) {
-            byte[] body = exchange.getRequestBody().readAllBytes();
-            received.add(new Received(Map.copyOf(exchange.getRequestHeaders()), body));
-            Behaviour b = queued.poll();
-            (b == null ? (Behaviour) StubVopResponder::answer : b).handle(exchange, body);
-          }
-        };
+    com.sun.net.httpserver.HttpHandler handler = exchange -> {
+      try (exchange) {
+        byte[] body = exchange.getRequestBody().readAllBytes();
+        received.add(new Received(Map.copyOf(exchange.getRequestHeaders()), body));
+        Behaviour b = queued.poll();
+        (b == null ? (Behaviour) StubVopResponder::answer : b).handle(exchange, body);
+      }
+    };
     server.createContext(VopWire.PATH, handler);
     server.createContext(PREFIXED_PATH, handler);
     server.start();
@@ -120,27 +112,17 @@ final class StubVopResponder implements AutoCloseable {
   static void answer(HttpExchange ex, byte[] body) throws IOException {
     String id = ex.getRequestHeaders().getFirst(VopWire.REQUEST_ID);
     try {
-      VopCheck check =
-          EpcVopCodec.decodeRequest(
-              id,
-              ex.getRequestHeaders().getFirst(VopWire.REQUEST_TIMESTAMP),
-              STRICT.readValue(body, VopWire.Request.class));
-      VopAccountLookup lookup =
-          switch (check.iban().value()) {
-            case PERSON_IBAN ->
-                VopAccountLookup.found(RegisteredAccount.of("Jürgen Müller", AccountType.PERSONAL));
-            case COMPANY_IBAN ->
-                VopAccountLookup.found(
-                    RegisteredAccount.of("Acme Handels GmbH", AccountType.BUSINESS),
-                    List.of(PartyIdentifier.lei(LEI)));
-            default -> VopAccountLookup.notFound();
-          };
+      VopCheck check = EpcVopCodec.decodeRequest(id, ex.getRequestHeaders().getFirst(VopWire.REQUEST_TIMESTAMP), STRICT.readValue(body, VopWire.Request.class));
+      VopAccountLookup lookup = switch (check.iban().value()) {
+        case PERSON_IBAN -> VopAccountLookup.found(RegisteredAccount.of("Jürgen Müller", AccountType.PERSONAL));
+        case COMPANY_IBAN -> VopAccountLookup.found(RegisteredAccount.of("Acme Handels GmbH", AccountType.BUSINESS), List.of(PartyIdentifier.lei(LEI)));
+        default -> VopAccountLookup.notFound();
+      };
       VopWire.Response response = EpcVopCodec.encodeResponse(RESPONDER.respond(check, lookup));
       ex.getResponseHeaders().add(VopWire.REQUEST_ID, id);
       send(ex, 200, "application/json", STRICT.writeValueAsBytes(response));
     } catch (VopException e) {
-      send(
-          ex, e.code().status(), VopWire.PROBLEM_JSON, STRICT.writeValueAsBytes(e.toProblemBody()));
+      send(ex, e.code().status(), VopWire.PROBLEM_JSON, STRICT.writeValueAsBytes(e.toProblemBody()));
     }
   }
 

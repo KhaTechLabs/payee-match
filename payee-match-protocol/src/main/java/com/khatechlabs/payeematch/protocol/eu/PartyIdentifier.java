@@ -75,9 +75,7 @@ public record PartyIdentifier(Kind kind, String scheme, String value, Optional<S
    * code.
    */
   public boolean sameCodeAs(PartyIdentifier other) {
-    return other != null
-        && scheme.equalsIgnoreCase(other.scheme)
-        && clean(value).equals(clean(other.value));
+    return other != null && scheme.equalsIgnoreCase(other.scheme) && clean(value).equals(clean(other.value));
   }
 
   static String clean(String code) {

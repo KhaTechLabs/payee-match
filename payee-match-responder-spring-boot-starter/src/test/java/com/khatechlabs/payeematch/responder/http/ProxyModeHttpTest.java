@@ -36,16 +36,9 @@ import tools.jackson.databind.json.JsonMapper;
  * @author Navjyot Joshi
  */
 /** Proxy mode over real HTTP, with signed requests and answers. */
-@SpringBootTest(
-    classes = {TestApplication.class, ProxyModeHttpTest.Keys.class},
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {
-      "payeematch.responder.mode=proxy",
-      "payeematch.responder.proxy.client-id-header=x-client-id",
-      "payeematch.responder.signing.kid=responder-1",
-      "payeematch.responder.signing.algorithm=ES256",
-      "payeematch.responder.audit.identifier-key=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="
-    })
+@SpringBootTest(classes = {TestApplication.class, ProxyModeHttpTest.Keys.class}, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"payeematch.responder.mode=proxy",
+    "payeematch.responder.proxy.client-id-header=x-client-id", "payeematch.responder.signing.kid=responder-1", "payeematch.responder.signing.algorithm=ES256",
+    "payeematch.responder.audit.identifier-key=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="})
 class ProxyModeHttpTest {
 
   private static final KeyPair REQUESTER;
@@ -71,8 +64,7 @@ class ProxyModeHttpTest {
     /** Key bank-a-1 belongs to bank-a. */
     @Bean
     SignerCheck keyOwners() {
-      return SignerCheck.keyOwner(
-          kid -> kid.equals("bank-a-1") ? Optional.of("bank-a") : Optional.empty());
+      return SignerCheck.keyOwner(kid -> kid.equals("bank-a-1") ? Optional.of("bank-a") : Optional.empty());
     }
   }
 
@@ -84,7 +76,8 @@ class ProxyModeHttpTest {
     registry.add("payeematch.responder.signing.private-key", () -> file.toUri().toString());
   }
 
-  @LocalServerPort int port;
+  @LocalServerPort
+  int port;
 
   private final HttpClient http = HttpClient.newHttpClient();
 
@@ -97,13 +90,9 @@ class ProxyModeHttpTest {
     return post(body, signature, "bank-a");
   }
 
-  private HttpResponse<byte[]> post(byte[] body, String signature, String clientId)
-      throws Exception {
-    HttpRequest.Builder b =
-        HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/payee-match/uk/cop"))
-            .header("Content-Type", "application/json")
-            .header("x-client-id", clientId)
-            .POST(HttpRequest.BodyPublishers.ofByteArray(body));
+  private HttpResponse<byte[]> post(byte[] body, String signature, String clientId) throws Exception {
+    HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/payee-match/uk/cop")).header("Content-Type", "application/json").header("x-client-id", clientId)
+        .POST(HttpRequest.BodyPublishers.ofByteArray(body));
     if (signature != null) {
       b.header("x-jws-signature", signature);
     }
@@ -111,9 +100,7 @@ class ProxyModeHttpTest {
   }
 
   private static String sign(byte[] body) {
-    return DetachedJwsSigner.builder(REQUESTER.getPrivate(), JwsAlgorithm.ES256, "bank-a-1")
-        .build()
-        .sign(body);
+    return DetachedJwsSigner.builder(REQUESTER.getPrivate(), JwsAlgorithm.ES256, "bank-a-1").build().sign(body);
   }
 
   @Test
@@ -122,8 +109,7 @@ class ProxyModeHttpTest {
     HttpResponse<byte[]> res = post(body, sign(body));
 
     assertThat(res.statusCode()).isEqualTo(200);
-    assertThat(res.headers().firstValue("Content-Type"))
-        .hasValueSatisfying(v -> assertThat(v).startsWith("application/json"));
+    assertThat(res.headers().firstValue("Content-Type")).hasValueSatisfying(v -> assertThat(v).startsWith("application/json"));
     assertThat(res.headers().firstValue("Cache-Control")).contains("no-store");
     JsonNode json = new JsonMapper().readTree(res.body());
     assertThat(json.get("reasonCode").asString()).isEqualTo("MBAM");
@@ -131,20 +117,13 @@ class ProxyModeHttpTest {
 
     // The signature covers the exact bytes received.
     String signature = res.headers().firstValue("x-jws-signature").orElseThrow();
-    DetachedJwsVerifier.builder(
-            kid ->
-                kid.equals("responder-1") ? Optional.of(RESPONDER.getPublic()) : Optional.empty())
-        .build()
-        .verify(signature, res.body());
+    DetachedJwsVerifier.builder(kid -> kid.equals("responder-1") ? Optional.of(RESPONDER.getPublic()) : Optional.empty()).build().verify(signature, res.body());
 
-    assertThat(TestApplication.RECORDS)
-        .singleElement()
-        .satisfies(
-            r -> {
-              assertThat(r.clientId()).contains("bank-a");
-              assertThat(r.reasonCode()).contains("MBAM");
-              assertThat(r.accountReference()).isPresent();
-            });
+    assertThat(TestApplication.RECORDS).singleElement().satisfies(r -> {
+      assertThat(r.clientId()).contains("bank-a");
+      assertThat(r.reasonCode()).contains("MBAM");
+      assertThat(r.accountReference()).isPresent();
+    });
   }
 
   @Test
@@ -152,8 +131,7 @@ class ProxyModeHttpTest {
     HttpResponse<byte[]> res = post(Fixtures.body("12345678", "Jonathan Smith", null), null);
 
     assertThat(res.statusCode()).isEqualTo(400);
-    assertThat(res.headers().firstValue("Content-Type"))
-        .hasValueSatisfying(v -> assertThat(v).startsWith("application/problem+json"));
+    assertThat(res.headers().firstValue("Content-Type")).hasValueSatisfying(v -> assertThat(v).startsWith("application/problem+json"));
     assertThat(new String(res.body(), StandardCharsets.UTF_8)).contains("Invalid signature");
     assertThat(TestApplication.RECORDS).extracting(CheckRecord::status).containsExactly(400);
   }
@@ -164,15 +142,11 @@ class ProxyModeHttpTest {
     HttpResponse<byte[]> res = post(body, sign(body), "bank-b");
 
     assertThat(res.statusCode()).isEqualTo(403);
-    assertThat(new String(res.body(), StandardCharsets.UTF_8))
-        .contains("Signing key does not belong to the requester");
-    assertThat(TestApplication.RECORDS)
-        .singleElement()
-        .satisfies(
-            r -> {
-              assertThat(r.clientId()).contains("bank-b");
-              assertThat(r.status()).isEqualTo(403);
-            });
+    assertThat(new String(res.body(), StandardCharsets.UTF_8)).contains("Signing key does not belong to the requester");
+    assertThat(TestApplication.RECORDS).singleElement().satisfies(r -> {
+      assertThat(r.clientId()).contains("bank-b");
+      assertThat(r.status()).isEqualTo(403);
+    });
   }
 
   @Test

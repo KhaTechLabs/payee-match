@@ -19,26 +19,13 @@ import java.util.Set;
  *
  * @author Navjyot Joshi
  */
-public record VopEndpoint(
-    URI uri,
-    EdsEnvironment environment,
-    int apiVersion,
-    int priority,
-    Instant validFrom,
-    Optional<Instant> validUntil,
-    Set<Bic> accountHoldingBics) {
+public record VopEndpoint(URI uri, EdsEnvironment environment, int apiVersion, int priority, Instant validFrom, Optional<Instant> validUntil, Set<Bic> accountHoldingBics) {
 
   /** The only API version there is so far. */
   public static final int CURRENT_VERSION = 1;
 
   /** An address that serves every BIC of its participant. */
-  public VopEndpoint(
-      URI uri,
-      EdsEnvironment environment,
-      int apiVersion,
-      int priority,
-      Instant validFrom,
-      Optional<Instant> validUntil) {
+  public VopEndpoint(URI uri, EdsEnvironment environment, int apiVersion, int priority, Instant validFrom, Optional<Instant> validUntil) {
     this(uri, environment, apiVersion, priority, validFrom, validUntil, Set.of());
   }
 
@@ -56,8 +43,7 @@ public record VopEndpoint(
 
   /** A live, primary address of the current version, valid at all times. */
   public static VopEndpoint live(URI uri) {
-    return new VopEndpoint(
-        uri, EdsEnvironment.LIVE, CURRENT_VERSION, 1, Instant.MIN, Optional.empty());
+    return new VopEndpoint(uri, EdsEnvironment.LIVE, CURRENT_VERSION, 1, Instant.MIN, Optional.empty());
   }
 
   /** Whether the record is valid at {@code now}. */

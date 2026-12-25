@@ -39,26 +39,15 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("payeematch.responder.eu")
-public record EuResponderProperties(
-    @DefaultValue("false") boolean enabled,
-    @DefaultValue("/vop/v1/payee-verifications") String path,
-    List<String> bics,
-    List<String> identificationSchemes,
-    List<String> characterAgreements,
-    @DefaultValue("true") boolean requireQwac,
-    @DefaultValue("60s") Duration timestampMaxAge,
-    @DefaultValue("10s") Duration timestampMaxAhead,
-    String clientCertificateHeader,
-    @DefaultValue Directory directory,
-    @DefaultValue MatchingProperties matching) {
+public record EuResponderProperties(@DefaultValue("false") boolean enabled, @DefaultValue("/vop/v1/payee-verifications") String path, List<String> bics, List<String> identificationSchemes,
+    List<String> characterAgreements, @DefaultValue("true") boolean requireQwac, @DefaultValue("60s") Duration timestampMaxAge, @DefaultValue("10s") Duration timestampMaxAhead,
+    String clientCertificateHeader, @DefaultValue Directory directory, @DefaultValue MatchingProperties matching) {
 
   /** Copies the lists. */
   public EuResponderProperties {
     bics = bics == null ? List.of() : List.copyOf(bics);
-    characterAgreements =
-        characterAgreements == null ? List.of() : List.copyOf(characterAgreements);
-    identificationSchemes =
-        identificationSchemes == null ? List.of() : List.copyOf(identificationSchemes);
+    characterAgreements = characterAgreements == null ? List.of() : List.copyOf(characterAgreements);
+    identificationSchemes = identificationSchemes == null ? List.of() : List.copyOf(identificationSchemes);
   }
 
   /**
@@ -74,9 +63,6 @@ public record EuResponderProperties(
    * @param reload how often to look for a newer file at the same path; off by default. A new file
    *     that cannot be read is logged and the last good directory stays in use
    */
-  public record Directory(
-      Path file,
-      EdsFileLoader.Format format,
-      Path checksumFile,
-      @DefaultValue("0s") Duration reload) {}
+  public record Directory(Path file, EdsFileLoader.Format format, Path checksumFile, @DefaultValue("0s") Duration reload) {
+  }
 }

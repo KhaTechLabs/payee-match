@@ -88,15 +88,14 @@ final class TextNormalizer {
     StringBuilder sb = null;
     for (int i = 0; i < lowerWord.length(); i++) {
       char ch = lowerWord.charAt(i);
-      String two =
-          switch (ch) {
-            case 'ä' -> "ae";
-            case 'ö', 'ø' -> "oe";
-            case 'ü' -> "ue";
-            case 'å' -> "aa";
-            case 'æ' -> "a";
-            default -> null;
-          };
+      String two = switch (ch) {
+        case 'ä' -> "ae";
+        case 'ö', 'ø' -> "oe";
+        case 'ü' -> "ue";
+        case 'å' -> "aa";
+        case 'æ' -> "a";
+        default -> null;
+      };
       if (two != null && sb == null) {
         sb = new StringBuilder(lowerWord.length() + 2).append(lowerWord, 0, i);
       }
@@ -126,7 +125,7 @@ final class TextNormalizer {
       return null;
     }
     Character.UnicodeScript script = null;
-    for (int i = 0; i < lowerWord.length(); ) {
+    for (int i = 0; i < lowerWord.length();) {
       int cp = lowerWord.codePointAt(i);
       i += Character.charCount(cp);
       if (!Character.isLetter(cp)) {
@@ -217,8 +216,7 @@ final class TextNormalizer {
       }
       Character.UnicodeScript script = Character.UnicodeScript.of(cp);
       latin |= script == Character.UnicodeScript.LATIN;
-      other |=
-          script == Character.UnicodeScript.GREEK || script == Character.UnicodeScript.CYRILLIC;
+      other |= script == Character.UnicodeScript.GREEK || script == Character.UnicodeScript.CYRILLIC;
     }
     return latin && other;
   }
@@ -258,7 +256,7 @@ final class TextNormalizer {
       return lower(raw);
     }
     StringBuilder sb = new StringBuilder(raw.length());
-    for (int i = 0; i < raw.length(); ) {
+    for (int i = 0; i < raw.length();) {
       int cp = raw.codePointAt(i);
       i += Character.charCount(cp);
       Character.UnicodeScript script = Character.UnicodeScript.of(cp);
@@ -648,7 +646,8 @@ final class TextNormalizer {
   }
 
   /** A word and whether a hyphen directly joined it to the previous word. */
-  record Piece(String text, boolean joinedToPrevious) {}
+  record Piece(String text, boolean joinedToPrevious) {
+  }
 
   /**
    * Table of which prefixes of {@code a} and {@code b} can be read as the same, filled forwards, so
@@ -740,12 +739,7 @@ final class TextNormalizer {
   private static boolean hasGreekOrCyrillic(String s) {
     for (int i = 0; i < s.length(); i++) {
       char c = s.charAt(i);
-      if ((c >= 0x370 && c <= 0x52F)
-          || (c >= 0x1C80 && c <= 0x1C8F)
-          || (c >= 0x1D26 && c <= 0x1D2B)
-          || (c >= 0x1F00 && c <= 0x1FFF)
-          || (c >= 0x2DE0 && c <= 0x2DFF)
-          || (c >= 0xA640 && c <= 0xA69F)) {
+      if ((c >= 0x370 && c <= 0x52F) || (c >= 0x1C80 && c <= 0x1C8F) || (c >= 0x1D26 && c <= 0x1D2B) || (c >= 0x1F00 && c <= 0x1FFF) || (c >= 0x2DE0 && c <= 0x2DFF) || (c >= 0xA640 && c <= 0xA69F)) {
         return true;
       }
     }

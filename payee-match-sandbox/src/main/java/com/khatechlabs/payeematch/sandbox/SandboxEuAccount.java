@@ -16,8 +16,7 @@ import java.util.List;
  *
  * @author Navjyot Joshi
  */
-public record SandboxEuAccount(
-    Iban iban, RegisteredAccount holder, List<PartyIdentifier> identifiers, String note) {
+public record SandboxEuAccount(Iban iban, RegisteredAccount holder, List<PartyIdentifier> identifiers, String note) {
 
   /** Validates and copies. */
   public SandboxEuAccount {

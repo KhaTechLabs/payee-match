@@ -54,12 +54,8 @@ public final class SandboxFormat {
    * @param name the name the payer typed
    * @param accountType PERSONAL or BUSINESS, or null if not chosen
    */
-  public record Request(
-      String sortCode,
-      String accountNumber,
-      String secondaryReference,
-      String name,
-      String accountType) {}
+  public record Request(String sortCode, String accountNumber, String secondaryReference, String name, String accountType) {
+  }
 
   /**
    * An answer in the sandbox format.
@@ -68,7 +64,8 @@ public final class SandboxFormat {
    * @param reasonCode the UK reason code, or null
    * @param accountName the registered name, when it is returned
    */
-  public record Response(String outcome, String reasonCode, String accountName) {}
+  public record Response(String outcome, String reasonCode, String accountName) {
+  }
 
   /** The codec between the sandbox messages and the scheme-independent request and response. */
   public static SchemeCodec<Request, Response> schemeCodec() {
@@ -90,26 +87,17 @@ public final class SandboxFormat {
     @Override
     public PayeeCheckRequest decodeRequest(Request m) {
       try {
-        UkAccount account =
-            new UkAccount(
-                SortCode.parse(m.sortCode()),
-                m.accountNumber(),
-                Optional.ofNullable(m.secondaryReference()));
-        AccountType type =
-            m.accountType() == null
-                ? AccountType.UNKNOWN
-                : AccountType.valueOf(m.accountType().toUpperCase(Locale.ROOT));
+        UkAccount account = new UkAccount(SortCode.parse(m.sortCode()), m.accountNumber(), Optional.ofNullable(m.secondaryReference()));
+        AccountType type = m.accountType() == null ? AccountType.UNKNOWN : AccountType.valueOf(m.accountType().toUpperCase(Locale.ROOT));
         return new PayeeCheckRequest(account, m.name(), type);
       } catch (IllegalArgumentException | NullPointerException e) {
-        throw new SchemeException(
-            Problem.of(400, "Bad request", "Invalid sort code, account number, name or type"));
+        throw new SchemeException(Problem.of(400, "Bad request", "Invalid sort code, account number, name or type"));
       }
     }
 
     @Override
     public Response encodeResponse(PayeeCheckResponse r) {
-      return new Response(
-          r.outcome().name(), r.reasonCode().orElse(null), r.accountName().orElse(null));
+      return new Response(r.outcome().name(), r.reasonCode().orElse(null), r.accountName().orElse(null));
     }
 
     @Override
@@ -117,21 +105,13 @@ public final class SandboxFormat {
       if (!(r.account() instanceof UkAccount a)) {
         throw new IllegalArgumentException("the sandbox format carries UK accounts only");
       }
-      return new Request(
-          a.sortCode().digits(),
-          a.accountNumber(),
-          a.secondaryReference().orElse(null),
-          r.name(),
-          r.accountType() == AccountType.UNKNOWN ? null : r.accountType().name());
+      return new Request(a.sortCode().digits(), a.accountNumber(), a.secondaryReference().orElse(null), r.name(), r.accountType() == AccountType.UNKNOWN ? null : r.accountType().name());
     }
 
     @Override
     public PayeeCheckResponse decodeResponse(Response m) {
       try {
-        return new PayeeCheckResponse(
-            CheckOutcome.valueOf(m.outcome()),
-            Optional.ofNullable(m.reasonCode()),
-            Optional.ofNullable(m.accountName()));
+        return new PayeeCheckResponse(CheckOutcome.valueOf(m.outcome()), Optional.ofNullable(m.reasonCode()), Optional.ofNullable(m.accountName()));
       } catch (IllegalArgumentException | NullPointerException e) {
         throw new SchemeException(Problem.of(502, "Invalid response", "Unknown outcome"));
       }

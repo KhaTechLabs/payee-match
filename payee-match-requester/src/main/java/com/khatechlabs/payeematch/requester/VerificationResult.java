@@ -26,17 +26,8 @@ import java.util.Optional;
  *
  * @author Navjyot Joshi
  */
-public record VerificationResult(
-    CheckOutcome outcome,
-    Optional<String> reasonCode,
-    Optional<String> accountName,
-    Optional<VerificationFailure> failure,
-    Optional<Problem> problem,
-    Optional<String> participantId,
-    String interactionId,
-    int attempts,
-    Duration elapsed,
-    boolean fromCache) {
+public record VerificationResult(CheckOutcome outcome, Optional<String> reasonCode, Optional<String> accountName, Optional<VerificationFailure> failure, Optional<Problem> problem,
+    Optional<String> participantId, String interactionId, int attempts, Duration elapsed, boolean fromCache) {
 
   /** Validates. */
   public VerificationResult {
@@ -57,47 +48,17 @@ public record VerificationResult(
   }
 
   /** A result from the institution's answer. */
-  public static VerificationResult answered(
-      PayeeCheckResponse response,
-      String participantId,
-      String interactionId,
-      int attempts,
-      Duration elapsed) {
-    return new VerificationResult(
-        response.outcome(),
-        response.reasonCode(),
-        response.accountName(),
-        Optional.empty(),
-        Optional.empty(),
-        Optional.ofNullable(participantId),
-        interactionId,
-        attempts,
-        elapsed,
-        false);
+  public static VerificationResult answered(PayeeCheckResponse response, String participantId, String interactionId, int attempts, Duration elapsed) {
+    return new VerificationResult(response.outcome(), response.reasonCode(), response.accountName(), Optional.empty(), Optional.empty(), Optional.ofNullable(participantId), interactionId, attempts,
+        elapsed, false);
   }
 
   /** A "not possible" result. */
-  public static VerificationResult failed(
-      VerificationFailure failure,
-      Optional<Problem> problem,
-      Optional<String> participantId,
-      String interactionId,
-      int attempts,
-      Duration elapsed) {
+  public static VerificationResult failed(VerificationFailure failure, Optional<Problem> problem, Optional<String> participantId, String interactionId, int attempts, Duration elapsed) {
     if (failure == null) {
       throw new IllegalArgumentException("failure must not be null");
     }
-    return new VerificationResult(
-        CheckOutcome.NOT_POSSIBLE,
-        Optional.empty(),
-        Optional.empty(),
-        Optional.of(failure),
-        problem,
-        participantId,
-        interactionId,
-        attempts,
-        elapsed,
-        false);
+    return new VerificationResult(CheckOutcome.NOT_POSSIBLE, Optional.empty(), Optional.empty(), Optional.of(failure), problem, participantId, interactionId, attempts, elapsed, false);
   }
 
   /** Whether the other institution answered. */
@@ -112,41 +73,13 @@ public record VerificationResult(
 
   /** This result as served from the verified-pair cache. */
   VerificationResult fromCache(String newInteractionId, Duration newElapsed) {
-    return new VerificationResult(
-        outcome,
-        reasonCode,
-        accountName,
-        failure,
-        problem,
-        participantId,
-        newInteractionId,
-        0,
-        newElapsed,
-        true);
+    return new VerificationResult(outcome, reasonCode, accountName, failure, problem, participantId, newInteractionId, 0, newElapsed, true);
   }
 
   @Override
   public String toString() {
-    return "VerificationResult[outcome="
-        + outcome
-        + ", reasonCode="
-        + reasonCode.orElse("-")
-        + ", accountName="
-        + (accountName.isPresent() ? "(present)" : "-")
-        + ", failure="
-        + failure.map(Enum::name).orElse("-")
-        + ", problemStatus="
-        + problem.map(p -> String.valueOf(p.status())).orElse("-")
-        + ", participant="
-        + participantId.orElse("-")
-        + ", interactionId="
-        + interactionId
-        + ", attempts="
-        + attempts
-        + ", elapsedMs="
-        + elapsed.toMillis()
-        + ", fromCache="
-        + fromCache
-        + "]";
+    return "VerificationResult[outcome=" + outcome + ", reasonCode=" + reasonCode.orElse("-") + ", accountName=" + (accountName.isPresent() ? "(present)" : "-") + ", failure="
+        + failure.map(Enum::name).orElse("-") + ", problemStatus=" + problem.map(p -> String.valueOf(p.status())).orElse("-") + ", participant=" + participantId.orElse("-") + ", interactionId="
+        + interactionId + ", attempts=" + attempts + ", elapsedMs=" + elapsed.toMillis() + ", fromCache=" + fromCache + "]";
   }
 }

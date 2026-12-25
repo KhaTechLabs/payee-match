@@ -47,19 +47,12 @@ class BenchCompareTest {
   @Test
   void readsJmhJson(@TempDir Path dir) throws IOException {
     Path f = dir.resolve("r.json");
-    Files.writeString(
-        f,
-        "[{\"benchmark\":\"com.x.bench.ResponderEngineBenchmark.handle\",\"mode\":\"thrpt\","
-            + "\"params\":{\"signing\":\"ES256\"},"
-            + "\"primaryMetric\":{\"score\":12.5,\"scoreError\":0.5,\"scoreUnit\":\"ops/ms\"}},"
-            + "{\"benchmark\":\"com.x.bench.PayeeMatcherBenchmark.exactPersonal\",\"mode\":\"sample\","
+    Files.writeString(f,
+        "[{\"benchmark\":\"com.x.bench.ResponderEngineBenchmark.handle\",\"mode\":\"thrpt\"," + "\"params\":{\"signing\":\"ES256\"},"
+            + "\"primaryMetric\":{\"score\":12.5,\"scoreError\":0.5,\"scoreUnit\":\"ops/ms\"}}," + "{\"benchmark\":\"com.x.bench.PayeeMatcherBenchmark.exactPersonal\",\"mode\":\"sample\","
             + "\"primaryMetric\":{\"score\":9.1,\"scoreError\":\"NaN\",\"scoreUnit\":\"us/op\"}}]");
     Map<String, BenchCompare.Score> m = BenchCompare.read(f);
-    assertEquals(
-        new BenchCompare.Score(12.5, 0.5, "ops/ms"),
-        m.get("ResponderEngineBenchmark.handle thrpt signing=ES256"));
-    assertEquals(
-        new BenchCompare.Score(9.1, 0.0, "us/op"),
-        m.get("PayeeMatcherBenchmark.exactPersonal sample"));
+    assertEquals(new BenchCompare.Score(12.5, 0.5, "ops/ms"), m.get("ResponderEngineBenchmark.handle thrpt signing=ES256"));
+    assertEquals(new BenchCompare.Score(9.1, 0.0, "us/op"), m.get("PayeeMatcherBenchmark.exactPersonal sample"));
   }
 }

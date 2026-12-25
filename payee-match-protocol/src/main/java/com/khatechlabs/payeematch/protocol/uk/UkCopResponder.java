@@ -90,31 +90,16 @@ public final class UkCopResponder {
     }
     MatchResult result;
     try {
-      result =
-          matcher.evaluate(
-              MatchRequest.of(
-                      request.name(), account.name(), account.type(), request.account().country())
-                  .withTradingNames(account.tradingNames())
-                  .withJointHolders(account.jointHolders()));
+      result = matcher
+          .evaluate(MatchRequest.of(request.name(), account.name(), account.type(), request.account().country()).withTradingNames(account.tradingNames()).withJointHolders(account.jointHolders()));
     } catch (RequestLimitExceededException e) {
       throw new SchemeException(Problem.of(400, "Request too large", e.getMessage()));
     }
-    boolean otherType =
-        request.accountType() != AccountType.UNKNOWN
-            && account.type() != AccountType.UNKNOWN
-            && request.accountType() != account.type();
+    boolean otherType = request.accountType() != AccountType.UNKNOWN && account.type() != AccountType.UNKNOWN && request.accountType() != account.type();
     boolean business = account.type() == AccountType.BUSINESS;
     return switch (result.outcome()) {
-      case MATCH ->
-          otherType
-              ? answer(business ? UkCopReasonCode.BANM : UkCopReasonCode.PANM, result)
-              : new PayeeCheckResponse(CheckOutcome.MATCH, Optional.empty(), Optional.empty());
-      case CLOSE_MATCH ->
-          answer(
-              otherType
-                  ? (business ? UkCopReasonCode.BAMM : UkCopReasonCode.PAMM)
-                  : UkCopReasonCode.MBAM,
-              result);
+      case MATCH -> otherType ? answer(business ? UkCopReasonCode.BANM : UkCopReasonCode.PANM, result) : new PayeeCheckResponse(CheckOutcome.MATCH, Optional.empty(), Optional.empty());
+      case CLOSE_MATCH -> answer(otherType ? (business ? UkCopReasonCode.BAMM : UkCopReasonCode.PAMM) : UkCopReasonCode.MBAM, result);
       case NO_MATCH -> reject(UkCopReasonCode.ANNM);
     };
   }

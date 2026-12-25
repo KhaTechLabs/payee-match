@@ -31,8 +31,7 @@ final class ResponderEndpoint {
   ResponderEndpoint(ResponderEngine engine, String signatureHeader, String clientIdHeader) {
     this.engine = engine;
     this.signatureHeader = signatureHeader;
-    this.clientIdHeader =
-        clientIdHeader == null || clientIdHeader.isBlank() ? null : clientIdHeader;
+    this.clientIdHeader = clientIdHeader == null || clientIdHeader.isBlank() ? null : clientIdHeader;
   }
 
   RouterFunction<ServerResponse> route(String path) {
@@ -46,26 +45,15 @@ final class ResponderEndpoint {
       // One byte more than allowed, so the engine can tell an oversized body.
       body = in.readNBytes(engine.maxBodyBytes() + 1);
     }
-    Optional<String> forwarded =
-        clientIdHeader == null ? Optional.empty() : header(servlet, clientIdHeader);
-    ResponderEngine.Outbound out =
-        engine.handle(
-            new ResponderEngine.Inbound(
-                body,
-                header(servlet, signatureHeader),
-                header(servlet, "Authorization"),
-                certificate(servlet),
-                forwarded));
-    return ServerResponse.status(out.status())
-        .build(
-            (req, res) -> {
-              write(res, out);
-              return null;
-            });
+    Optional<String> forwarded = clientIdHeader == null ? Optional.empty() : header(servlet, clientIdHeader);
+    ResponderEngine.Outbound out = engine.handle(new ResponderEngine.Inbound(body, header(servlet, signatureHeader), header(servlet, "Authorization"), certificate(servlet), forwarded));
+    return ServerResponse.status(out.status()).build((req, res) -> {
+      write(res, out);
+      return null;
+    });
   }
 
-  private static void write(HttpServletResponse res, ResponderEngine.Outbound out)
-      throws IOException {
+  private static void write(HttpServletResponse res, ResponderEngine.Outbound out) throws IOException {
     res.setContentType(out.contentType());
     res.setHeader("Cache-Control", "no-store");
     out.headers().forEach(res::setHeader);

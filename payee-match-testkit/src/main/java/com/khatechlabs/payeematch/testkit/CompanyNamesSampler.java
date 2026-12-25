@@ -43,7 +43,8 @@ import java.util.zip.ZipInputStream;
  */
 public final class CompanyNamesSampler {
 
-  private record Entry(String name, String number, long rank) {}
+  private record Entry(String name, String number, long rank) {
+  }
 
   private CompanyNamesSampler() {}
 
@@ -77,8 +78,7 @@ public final class CompanyNamesSampler {
    * Reads the snapshot CSV from {@code in} and returns {@code count} names in ascending rank order.
    */
   static List<String> sample(InputStream in, int count) throws IOException {
-    PriorityQueue<Entry> keep =
-        new PriorityQueue<>(Comparator.comparingLong(Entry::rank).reversed());
+    PriorityQueue<Entry> keep = new PriorityQueue<>(Comparator.comparingLong(Entry::rank).reversed());
     MessageDigest sha;
     try {
       sha = MessageDigest.getInstance("SHA-256");

@@ -34,8 +34,7 @@ public final class SepaConversionTable {
 
   private static Map<Integer, String> load() {
     Map<Integer, String> table = new HashMap<>();
-    try (InputStream in =
-        SepaConversionTable.class.getResourceAsStream("sepa-conversion-table.tsv")) {
+    try (InputStream in = SepaConversionTable.class.getResourceAsStream("sepa-conversion-table.tsv")) {
       if (in == null) {
         throw new IllegalStateException("sepa-conversion-table.tsv is missing");
       }

@@ -37,20 +37,10 @@ import java.util.TreeSet;
  *
  * @author Navjyot Joshi
  */
-public record VopParticipant(
-    Bic bic,
-    Set<String> authorisations,
-    List<VopEndpoint> endpoints,
-    Map<String, OptionPeriod> options,
-    Set<VopRole> roles,
-    Set<Bic> accountHoldingBics,
-    Optional<LocalDate> readiness,
-    Optional<LocalDate> leaving) {
+public record VopParticipant(Bic bic, Set<String> authorisations, List<VopEndpoint> endpoints, Map<String, OptionPeriod> options, Set<VopRole> roles, Set<Bic> accountHoldingBics,
+    Optional<LocalDate> readiness, Optional<LocalDate> leaving) {
 
-  private static final Set<String> ISO_CODES =
-      Set.of(
-          "BANK", "CBID", "CHID", "CINC", "COID", "CUST", "DUNS", "EMPL", "GS1G", "SREN", "SRET",
-          "TXID", "BDID", "BOID");
+  private static final Set<String> ISO_CODES = Set.of("BANK", "CBID", "CHID", "CINC", "COID", "CUST", "DUNS", "EMPL", "GS1G", "SREN", "SRET", "TXID", "BDID", "BOID");
 
   /** Validates and copies. */
   public VopParticipant {
@@ -76,21 +66,8 @@ public record VopParticipant(
    * VERBIC}; one of the ISO codes ({@code TXID} and so on) becomes {@code VC} and the code; any
    * other name stands for {@code VCPROP}.
    */
-  public VopParticipant(
-      Bic bic,
-      Set<String> authorisations,
-      Optional<URI> endpoint,
-      Set<String> identificationSchemes) {
-    this(
-        bic,
-        authorisations,
-        endpoint == null
-            ? List.of()
-            : endpoint.map(u -> List.of(VopEndpoint.live(u))).orElse(List.of()),
-        optionsFor(identificationSchemes),
-        Set.of(),
-        Set.of(),
-        Optional.empty(),
+  public VopParticipant(Bic bic, Set<String> authorisations, Optional<URI> endpoint, Set<String> identificationSchemes) {
+    this(bic, authorisations, endpoint == null ? List.of() : endpoint.map(u -> List.of(VopEndpoint.live(u))).orElse(List.of()), optionsFor(identificationSchemes), Set.of(), Set.of(), Optional.empty(),
         Optional.empty());
   }
 
@@ -121,8 +98,7 @@ public record VopParticipant(
 
   /** Whether the participant adheres to the scheme on {@code day}. */
   public boolean isActiveOn(LocalDate day) {
-    return readiness.map(r -> !day.isBefore(r)).orElse(true)
-        && leaving.map(l -> !day.isAfter(l)).orElse(true);
+    return readiness.map(r -> !day.isBefore(r)).orElse(true) && leaving.map(l -> !day.isAfter(l)).orElse(true);
   }
 
   /**
@@ -165,14 +141,10 @@ public record VopParticipant(
    * As {@link #addresses(EdsEnvironment, int, Instant)}, but only the addresses that answer for the
    * account of a bank with BIC {@code payeeBic}. A {@code null} BIC takes every address.
    */
-  public List<URI> addresses(
-      EdsEnvironment environment, int apiVersion, Instant now, Bic payeeBic) {
+  public List<URI> addresses(EdsEnvironment environment, int apiVersion, Instant now, Bic payeeBic) {
     List<VopEndpoint> valid = new ArrayList<>();
     for (VopEndpoint e : endpoints) {
-      if (e.environment() == environment
-          && e.apiVersion() == apiVersion
-          && e.isValidAt(now)
-          && (payeeBic == null || e.serves(payeeBic))) {
+      if (e.environment() == environment && e.apiVersion() == apiVersion && e.isValidAt(now) && (payeeBic == null || e.serves(payeeBic))) {
         valid.add(e);
       }
     }
@@ -203,19 +175,18 @@ public record VopParticipant(
 
   private Set<String> schemes(LocalDate day) {
     TreeSet<String> out = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-    options.forEach(
-        (code, period) -> {
-          if (day != null && !period.isActiveOn(day)) {
-            return;
-          }
-          if (code.equals("VERLEI")) {
-            out.add("LEI");
-          } else if (code.equals("VERBIC")) {
-            out.add("BIC");
-          } else if (code.startsWith("VC") && !code.equals("VCPROP")) {
-            out.add(code.substring(2));
-          }
-        });
+    options.forEach((code, period) -> {
+      if (day != null && !period.isActiveOn(day)) {
+        return;
+      }
+      if (code.equals("VERLEI")) {
+        out.add("LEI");
+      } else if (code.equals("VERBIC")) {
+        out.add("BIC");
+      } else if (code.startsWith("VC") && !code.equals("VCPROP")) {
+        out.add(code.substring(2));
+      }
+    });
     return out;
   }
 }
