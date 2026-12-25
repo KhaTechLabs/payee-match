@@ -39,196 +39,6 @@ public final class SandboxEuAccounts {
   private static final int GENERATED = 120;
   private static final long SEED = 20_261_217L;
 
-  private final Map<String, SandboxEuAccount> byIban;
-
-  private SandboxEuAccounts(Map<String, SandboxEuAccount> byIban) {
-    this.byIban = Collections.unmodifiableMap(new LinkedHashMap<>(byIban));
-  }
-
-  /** The scenario accounts and the generated ones. */
-  public static SandboxEuAccounts standard() {
-    Builder b = builder();
-    scenarios(b);
-    generate(b);
-    return b.build();
-  }
-
-  /** Starts an empty builder. */
-  public static Builder builder() {
-    return new Builder();
-  }
-
-  /** A builder holding these accounts, to add more. */
-  public Builder toBuilder() {
-    Builder b = new Builder();
-    byIban.values().forEach(b::add);
-    return b;
-  }
-
-  /** Every account, in the order they were added. */
-  public List<SandboxEuAccount> all() {
-    return List.copyOf(byIban.values());
-  }
-
-  /** Number of accounts. */
-  public int size() {
-    return byIban.size();
-  }
-
-  /** The account with this IBAN. */
-  public Optional<SandboxEuAccount> find(Iban iban) {
-    return Optional.ofNullable(byIban.get(iban.value()));
-  }
-
-  /** What a responding PSP holding these accounts finds for {@code iban}. */
-  public VopAccountLookup lookup(Iban iban) {
-    SandboxEuAccount held = byIban.get(iban.value());
-    return held == null
-        ? VopAccountLookup.notFound()
-        : VopAccountLookup.found(held.holder(), held.identifiers());
-  }
-
-  /** Writes the accounts as CSV, header first. */
-  public void writeCsv(Writer out) throws IOException {
-    out.write(CSV_HEADER);
-    out.write('\n');
-    for (SandboxEuAccount a : byIban.values()) {
-      RegisteredAccount h = a.holder();
-      List<String> ids = new ArrayList<>();
-      for (PartyIdentifier id : a.identifiers()) {
-        ids.add(id.scheme() + ":" + id.value());
-      }
-      List<String> fields =
-          List.of(
-              a.iban().value(),
-              h.name(),
-              h.type().name(),
-              h.status().name(),
-              String.join("|", h.tradingNames()),
-              String.join("|", h.jointHolders()),
-              String.join("|", ids),
-              a.note());
-      for (int i = 0; i < fields.size(); i++) {
-        if (i > 0) {
-          out.write(',');
-        }
-        out.write(SandboxAccounts.quote(fields.get(i)));
-      }
-      out.write('\n');
-    }
-  }
-
-  /**
-   * Reads accounts written by {@link #writeCsv} or by hand. Blank lines and lines starting with
-   * {@code #} are skipped; the header line is optional.
-   *
-   * @throws IllegalArgumentException if a line is invalid; the message names the line number
-   */
-  public static SandboxEuAccounts fromCsv(Reader in) throws IOException {
-    Builder b = builder();
-    BufferedReader r = in instanceof BufferedReader br ? br : new BufferedReader(in);
-    String line;
-    int number = 0;
-    while ((line = r.readLine()) != null) {
-      number++;
-      String trimmed = line.strip();
-      if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.equals(CSV_HEADER)) {
-        continue;
-      }
-      try {
-        b.add(parse(SandboxAccounts.split(line)));
-      } catch (IllegalArgumentException e) {
-        throw new IllegalArgumentException("line " + number + ": " + e.getMessage(), e);
-      }
-    }
-    return b.build();
-  }
-
-  private static SandboxEuAccount parse(List<String> f) {
-    if (f.size() < 4 || f.size() > 8) {
-      throw new IllegalArgumentException("expected 4 to 8 fields, found " + f.size());
-    }
-    Iban iban = Iban.parse(f.get(0));
-    RegisteredAccount holder =
-        new RegisteredAccount(
-            f.get(1),
-            SandboxAccounts.enumValue(AccountType.class, f.get(2), "type"),
-            SandboxAccounts.enumValue(AccountStatus.class, f.get(3), "status"),
-            SandboxAccounts.list(f.size() > 4 ? f.get(4) : ""),
-            SandboxAccounts.list(f.size() > 5 ? f.get(5) : ""));
-    List<PartyIdentifier> ids = new ArrayList<>();
-    for (String id : SandboxAccounts.list(f.size() > 6 ? f.get(6) : "")) {
-      ids.add(identifier(id));
-    }
-    return new SandboxEuAccount(iban, holder, ids, f.size() > 7 ? f.get(7) : "");
-  }
-
-  private static PartyIdentifier identifier(String text) {
-    int colon = text.indexOf(':');
-    if (colon <= 0 || colon == text.length() - 1) {
-      throw new IllegalArgumentException("identifier must be SCHEME:code");
-    }
-    String scheme = text.substring(0, colon).strip();
-    String value = text.substring(colon + 1).strip();
-    return switch (scheme.toUpperCase(Locale.ROOT)) {
-      case "LEI" -> PartyIdentifier.lei(value);
-      case "BIC" -> PartyIdentifier.bic(value);
-      default ->
-          scheme.matches("[A-Z0-9]{1,4}")
-              ? PartyIdentifier.code(scheme, value)
-              : PartyIdentifier.proprietary(scheme, value);
-    };
-  }
-
-  // --- Standard accounts -----------------------------------------------------------------------
-
-  private static void scenarios(Builder b) {
-    b.add(SandboxEuScenarios.PERSONAL, active("Jürgen Müller", AccountType.PERSONAL), "personal");
-    b.add(
-        SandboxEuScenarios.JOINT,
-        new RegisteredAccount(
-            "Marie Dupont",
-            AccountType.PERSONAL,
-            AccountStatus.ACTIVE,
-            List.of(),
-            List.of("Pierre Dupont")),
-        "joint");
-    b.add(
-        new SandboxEuAccount(
-            SandboxEuScenarios.BUSINESS,
-            active("Acme Handels GmbH", AccountType.BUSINESS),
-            List.of(SandboxEuScenarios.LEI, SandboxEuScenarios.TAX_ID),
-            "business with LEI and tax number"));
-    b.add(
-        SandboxEuScenarios.TRADING_AS,
-        new RegisteredAccount(
-            "Sofia Rossi",
-            AccountType.BUSINESS,
-            AccountStatus.ACTIVE,
-            List.of("Pasticceria Rossi"),
-            List.of()),
-        "sole trader with trading name");
-    b.add(
-        SandboxEuScenarios.GREEK,
-        active("Γεώργιος Παπαδόπουλος", AccountType.PERSONAL),
-        "name held in Greek script");
-    b.add(
-        SandboxEuScenarios.CLOSED,
-        active("Lukas Schmidt", AccountType.PERSONAL).withStatus(AccountStatus.CLOSED),
-        "closed");
-    b.add(SandboxEuScenarios.FAULT_SLOW, active("Anna Becker", AccountType.PERSONAL), "slow");
-    for (Iban fault :
-        List.of(
-            SandboxEuScenarios.FAULT_TIMEOUT,
-            SandboxEuScenarios.FAULT_SERVER_ERROR,
-            SandboxEuScenarios.FAULT_UNAVAILABLE,
-            SandboxEuScenarios.FAULT_RATE_LIMITED,
-            SandboxEuScenarios.FAULT_MALFORMED,
-            SandboxEuScenarios.FAULT_CONNECTION_CLOSED)) {
-      b.add(fault, active("Fault Account", AccountType.PERSONAL), "fault");
-    }
-  }
-
   private static final String[] GIVEN = {
     "Anna",
     "Lena",
@@ -392,6 +202,196 @@ public final class SandboxEuAccounts {
     "Fontanería",
     "Loodgieter"
   };
+
+  private final Map<String, SandboxEuAccount> byIban;
+
+  private SandboxEuAccounts(Map<String, SandboxEuAccount> byIban) {
+    this.byIban = Collections.unmodifiableMap(new LinkedHashMap<>(byIban));
+  }
+
+  /** The scenario accounts and the generated ones. */
+  public static SandboxEuAccounts standard() {
+    Builder b = builder();
+    scenarios(b);
+    generate(b);
+    return b.build();
+  }
+
+  /**
+   * Reads accounts written by {@link #writeCsv} or by hand. Blank lines and lines starting with
+   * {@code #} are skipped; the header line is optional.
+   *
+   * @throws IllegalArgumentException if a line is invalid; the message names the line number
+   */
+  public static SandboxEuAccounts fromCsv(Reader in) throws IOException {
+    Builder b = builder();
+    BufferedReader r = in instanceof BufferedReader br ? br : new BufferedReader(in);
+    String line;
+    int number = 0;
+    while ((line = r.readLine()) != null) {
+      number++;
+      String trimmed = line.strip();
+      if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.equals(CSV_HEADER)) {
+        continue;
+      }
+      try {
+        b.add(parse(SandboxAccounts.split(line)));
+      } catch (IllegalArgumentException e) {
+        throw new IllegalArgumentException("line " + number + ": " + e.getMessage(), e);
+      }
+    }
+    return b.build();
+  }
+
+  /** Starts an empty builder. */
+  public static Builder builder() {
+    return new Builder();
+  }
+
+  /** A builder holding these accounts, to add more. */
+  public Builder toBuilder() {
+    Builder b = new Builder();
+    byIban.values().forEach(b::add);
+    return b;
+  }
+
+  /** Every account, in the order they were added. */
+  public List<SandboxEuAccount> all() {
+    return List.copyOf(byIban.values());
+  }
+
+  /** Number of accounts. */
+  public int size() {
+    return byIban.size();
+  }
+
+  /** The account with this IBAN. */
+  public Optional<SandboxEuAccount> find(Iban iban) {
+    return Optional.ofNullable(byIban.get(iban.value()));
+  }
+
+  /** What a responding PSP holding these accounts finds for {@code iban}. */
+  public VopAccountLookup lookup(Iban iban) {
+    SandboxEuAccount held = byIban.get(iban.value());
+    return held == null
+        ? VopAccountLookup.notFound()
+        : VopAccountLookup.found(held.holder(), held.identifiers());
+  }
+
+  /** Writes the accounts as CSV, header first. */
+  public void writeCsv(Writer out) throws IOException {
+    out.write(CSV_HEADER);
+    out.write('\n');
+    for (SandboxEuAccount a : byIban.values()) {
+      RegisteredAccount h = a.holder();
+      List<String> ids = new ArrayList<>();
+      for (PartyIdentifier id : a.identifiers()) {
+        ids.add(id.scheme() + ":" + id.value());
+      }
+      List<String> fields =
+          List.of(
+              a.iban().value(),
+              h.name(),
+              h.type().name(),
+              h.status().name(),
+              String.join("|", h.tradingNames()),
+              String.join("|", h.jointHolders()),
+              String.join("|", ids),
+              a.note());
+      for (int i = 0; i < fields.size(); i++) {
+        if (i > 0) {
+          out.write(',');
+        }
+        out.write(SandboxAccounts.quote(fields.get(i)));
+      }
+      out.write('\n');
+    }
+  }
+
+  private static SandboxEuAccount parse(List<String> f) {
+    if (f.size() < 4 || f.size() > 8) {
+      throw new IllegalArgumentException("expected 4 to 8 fields, found " + f.size());
+    }
+    Iban iban = Iban.parse(f.get(0));
+    RegisteredAccount holder =
+        new RegisteredAccount(
+            f.get(1),
+            SandboxAccounts.enumValue(AccountType.class, f.get(2), "type"),
+            SandboxAccounts.enumValue(AccountStatus.class, f.get(3), "status"),
+            SandboxAccounts.list(f.size() > 4 ? f.get(4) : ""),
+            SandboxAccounts.list(f.size() > 5 ? f.get(5) : ""));
+    List<PartyIdentifier> ids = new ArrayList<>();
+    for (String id : SandboxAccounts.list(f.size() > 6 ? f.get(6) : "")) {
+      ids.add(identifier(id));
+    }
+    return new SandboxEuAccount(iban, holder, ids, f.size() > 7 ? f.get(7) : "");
+  }
+
+  private static PartyIdentifier identifier(String text) {
+    int colon = text.indexOf(':');
+    if (colon <= 0 || colon == text.length() - 1) {
+      throw new IllegalArgumentException("identifier must be SCHEME:code");
+    }
+    String scheme = text.substring(0, colon).strip();
+    String value = text.substring(colon + 1).strip();
+    return switch (scheme.toUpperCase(Locale.ROOT)) {
+      case "LEI" -> PartyIdentifier.lei(value);
+      case "BIC" -> PartyIdentifier.bic(value);
+      default ->
+          scheme.matches("[A-Z0-9]{1,4}")
+              ? PartyIdentifier.code(scheme, value)
+              : PartyIdentifier.proprietary(scheme, value);
+    };
+  }
+
+  // --- Standard accounts -----------------------------------------------------------------------
+
+  private static void scenarios(Builder b) {
+    b.add(SandboxEuScenarios.PERSONAL, active("Jürgen Müller", AccountType.PERSONAL), "personal");
+    b.add(
+        SandboxEuScenarios.JOINT,
+        new RegisteredAccount(
+            "Marie Dupont",
+            AccountType.PERSONAL,
+            AccountStatus.ACTIVE,
+            List.of(),
+            List.of("Pierre Dupont")),
+        "joint");
+    b.add(
+        new SandboxEuAccount(
+            SandboxEuScenarios.BUSINESS,
+            active("Acme Handels GmbH", AccountType.BUSINESS),
+            List.of(SandboxEuScenarios.LEI, SandboxEuScenarios.TAX_ID),
+            "business with LEI and tax number"));
+    b.add(
+        SandboxEuScenarios.TRADING_AS,
+        new RegisteredAccount(
+            "Sofia Rossi",
+            AccountType.BUSINESS,
+            AccountStatus.ACTIVE,
+            List.of("Pasticceria Rossi"),
+            List.of()),
+        "sole trader with trading name");
+    b.add(
+        SandboxEuScenarios.GREEK,
+        active("Γεώργιος Παπαδόπουλος", AccountType.PERSONAL),
+        "name held in Greek script");
+    b.add(
+        SandboxEuScenarios.CLOSED,
+        active("Lukas Schmidt", AccountType.PERSONAL).withStatus(AccountStatus.CLOSED),
+        "closed");
+    b.add(SandboxEuScenarios.FAULT_SLOW, active("Anna Becker", AccountType.PERSONAL), "slow");
+    for (Iban fault :
+        List.of(
+            SandboxEuScenarios.FAULT_TIMEOUT,
+            SandboxEuScenarios.FAULT_SERVER_ERROR,
+            SandboxEuScenarios.FAULT_UNAVAILABLE,
+            SandboxEuScenarios.FAULT_RATE_LIMITED,
+            SandboxEuScenarios.FAULT_MALFORMED,
+            SandboxEuScenarios.FAULT_CONNECTION_CLOSED)) {
+      b.add(fault, active("Fault Account", AccountType.PERSONAL), "fault");
+    }
+  }
 
   /** Deterministic: {@link Random} with a fixed seed gives the same sequence on every JVM. */
   private static void generate(Builder b) {

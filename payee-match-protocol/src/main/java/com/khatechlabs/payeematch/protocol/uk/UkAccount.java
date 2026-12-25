@@ -44,6 +44,11 @@ public record UkAccount(
     return new UkAccount(SortCode.parse(sortCode), accountNumber, Optional.empty());
   }
 
+  @Override
+  public String country() {
+    return "GB";
+  }
+
   private static void checkReference(String reference) {
     if (reference.length() > MAX_SECONDARY_REFERENCE) {
       throw new IllegalArgumentException(
@@ -55,10 +60,5 @@ public record UkAccount(
         throw new IllegalArgumentException("secondary reference has an unsupported character");
       }
     }
-  }
-
-  @Override
-  public String country() {
-    return "GB";
   }
 }

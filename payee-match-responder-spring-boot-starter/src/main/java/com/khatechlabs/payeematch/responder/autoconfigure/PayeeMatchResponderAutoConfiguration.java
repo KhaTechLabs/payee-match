@@ -105,23 +105,6 @@ public class PayeeMatchResponderAutoConfiguration {
     return wrap(codec, mapper);
   }
 
-  @SuppressWarnings("unchecked") // The request type is read from the codec's own declaration.
-  private static <Q, S> WireCodec wrap(SchemeCodec<Q, S> codec, JsonMapper mapper) {
-    Class<?> type =
-        ResolvableType.forClass(ClassUtils.getUserClass(codec))
-            .as(SchemeCodec.class)
-            .getGeneric(0)
-            .resolve();
-    if (type == null || type == Object.class) {
-      throw new IllegalStateException(
-          "Cannot tell the request message class of "
-              + codec.getClass().getName()
-              + "; implement SchemeCodec<YourRequest, YourResponse> in a named class, or declare"
-              + " a WireCodec bean with JacksonWireCodec.of(codec, YourRequest.class, mapper)");
-    }
-    return JacksonWireCodec.of(codec, (Class<Q>) type, mapper);
-  }
-
   /** Remembers request signatures to reject replays; one instance only, so replace when scaled. */
   @Bean
   @ConditionalOnMissingBean
@@ -170,38 +153,6 @@ public class PayeeMatchResponderAutoConfiguration {
     }
     DetachedJwsSigner signer = signers.getIfUnique(() -> signer(s, issuedAt));
     return MessageSigning.detachedJws(signer, verifier.build());
-  }
-
-  private static DetachedJwsSigner signer(ResponderProperties.Signing s, String issuedAt) {
-    if (s.kid() == null || s.kid().isBlank() || s.privateKey() == null) {
-      throw new IllegalStateException(
-          "Message signing needs payeematch.responder.signing.kid and"
-              + " payeematch.responder.signing.private-key, or a DetachedJwsSigner bean");
-    }
-    PrivateKey key;
-    try (InputStream in = s.privateKey().getInputStream()) {
-      key = PemContent.load(in).getPrivateKey();
-    } catch (IOException | RuntimeException e) {
-      throw new IllegalStateException(
-          "Cannot read the signing key " + s.privateKey().getDescription(), e);
-    }
-    if (key == null) {
-      throw new IllegalStateException("No private key in " + s.privateKey().getDescription());
-    }
-    DetachedJwsSigner.Builder b =
-        DetachedJwsSigner.builder(key, s.algorithm(), s.kid())
-            .issuedAtHeader(issuedAt)
-            .uniqueIdHeader(
-                s.uniqueIdHeader() == null || s.uniqueIdHeader().isBlank()
-                    ? null
-                    : s.uniqueIdHeader());
-    for (Map.Entry<String, String> e : s.criticalHeaders().entrySet()) {
-      b.criticalHeader(e.getKey(), e.getValue());
-    }
-    if (s.type() != null && !s.type().isBlank()) {
-      b.type(s.type());
-    }
-    return b.build();
   }
 
   /** The bounded pool account lookups run on. */
@@ -288,6 +239,64 @@ public class PayeeMatchResponderAutoConfiguration {
     return b.build();
   }
 
+  /** The HTTP endpoint. */
+  @Bean
+  public RouterFunction<ServerResponse> payeeMatchResponderRoute(
+      ResponderEngine engine, ResponderProperties properties) {
+    return new ResponderEndpoint(
+            engine, properties.signing().header(), properties.proxy().clientIdHeader())
+        .route(properties.path());
+  }
+
+  @SuppressWarnings("unchecked") // The request type is read from the codec's own declaration.
+  private static <Q, S> WireCodec wrap(SchemeCodec<Q, S> codec, JsonMapper mapper) {
+    Class<?> type =
+        ResolvableType.forClass(ClassUtils.getUserClass(codec))
+            .as(SchemeCodec.class)
+            .getGeneric(0)
+            .resolve();
+    if (type == null || type == Object.class) {
+      throw new IllegalStateException(
+          "Cannot tell the request message class of "
+              + codec.getClass().getName()
+              + "; implement SchemeCodec<YourRequest, YourResponse> in a named class, or declare"
+              + " a WireCodec bean with JacksonWireCodec.of(codec, YourRequest.class, mapper)");
+    }
+    return JacksonWireCodec.of(codec, (Class<Q>) type, mapper);
+  }
+
+  private static DetachedJwsSigner signer(ResponderProperties.Signing s, String issuedAt) {
+    if (s.kid() == null || s.kid().isBlank() || s.privateKey() == null) {
+      throw new IllegalStateException(
+          "Message signing needs payeematch.responder.signing.kid and"
+              + " payeematch.responder.signing.private-key, or a DetachedJwsSigner bean");
+    }
+    PrivateKey key;
+    try (InputStream in = s.privateKey().getInputStream()) {
+      key = PemContent.load(in).getPrivateKey();
+    } catch (IOException | RuntimeException e) {
+      throw new IllegalStateException(
+          "Cannot read the signing key " + s.privateKey().getDescription(), e);
+    }
+    if (key == null) {
+      throw new IllegalStateException("No private key in " + s.privateKey().getDescription());
+    }
+    DetachedJwsSigner.Builder b =
+        DetachedJwsSigner.builder(key, s.algorithm(), s.kid())
+            .issuedAtHeader(issuedAt)
+            .uniqueIdHeader(
+                s.uniqueIdHeader() == null || s.uniqueIdHeader().isBlank()
+                    ? null
+                    : s.uniqueIdHeader());
+    for (Map.Entry<String, String> e : s.criticalHeaders().entrySet()) {
+      b.criticalHeader(e.getKey(), e.getValue());
+    }
+    if (s.type() != null && !s.type().isBlank()) {
+      b.type(s.type());
+    }
+    return b.build();
+  }
+
   private static SignerCheck signerCheck(
       ResponderProperties.Signing s, MessageSigning signing, ObjectProvider<SignerCheck> checks) {
     SignerCheck check = checks.getIfUnique();
@@ -305,15 +314,6 @@ public class PayeeMatchResponderAutoConfiguration {
             + " example SignerCheck.keyOwner(directory::ownerOfKey); or set"
             + " payeematch.responder.signing.any-signer=true if a gateway in front makes this"
             + " check");
-  }
-
-  /** The HTTP endpoint. */
-  @Bean
-  public RouterFunction<ServerResponse> payeeMatchResponderRoute(
-      ResponderEngine engine, ResponderProperties properties) {
-    return new ResponderEndpoint(
-            engine, properties.signing().header(), properties.proxy().clientIdHeader())
-        .route(properties.path());
   }
 
   /** Records metrics when Micrometer is in use. */

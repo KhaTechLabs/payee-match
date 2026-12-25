@@ -57,6 +57,18 @@ final class TokenService implements AccessTokenVerifier {
     this.clock = clock;
   }
 
+  @Override
+  public Optional<String> verify(String token, X509Certificate clientCertificate) {
+    Issued issued = tokens.get(token);
+    if (issued == null || !clock.instant().isBefore(issued.expires())) {
+      return Optional.empty();
+    }
+    if (issued.certificate().isPresent() && !issued.certificate().get().equals(clientCertificate)) {
+      return Optional.empty();
+    }
+    return Optional.of(issued.clientId());
+  }
+
   /** Lets {@code clientId} authenticate with assertions signed by {@code key} under {@code kid}. */
   void register(String clientId, String kid, PublicKey key) {
     clientsByKid.put(kid, new Client(clientId, key));
@@ -88,18 +100,6 @@ final class TokenService implements AccessTokenVerifier {
             + "\",\"token_type\":\"Bearer\",\"expires_in\":"
             + LIFETIME.toSeconds()
             + "}");
-  }
-
-  @Override
-  public Optional<String> verify(String token, X509Certificate clientCertificate) {
-    Issued issued = tokens.get(token);
-    if (issued == null || !clock.instant().isBefore(issued.expires())) {
-      return Optional.empty();
-    }
-    if (issued.certificate().isPresent() && !issued.certificate().get().equals(clientCertificate)) {
-      return Optional.empty();
-    }
-    return Optional.of(issued.clientId());
   }
 
   private Optional<String> authenticate(String assertion) {

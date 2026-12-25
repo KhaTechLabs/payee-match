@@ -176,19 +176,6 @@ public final class SandboxPki {
     }
   }
 
-  /** TLS for the sandbox server; demands a client certificate when {@code mutual}. */
-  TlsSetup serverTls(boolean mutual) {
-    try {
-      return TlsContextBuilder.create()
-          .keyStore(keyStore(serverKeys, server), password())
-          .trustStore(trustStore())
-          .requireClientCertificate(mutual)
-          .build();
-    } catch (GeneralSecurityException | IOException e) {
-      throw new IllegalStateException("Server TLS could not be set up", e);
-    }
-  }
-
   /**
    * Message signing for a requester: signs with the requester key and accepts answers signed with
    * the sandbox key.
@@ -223,6 +210,19 @@ public final class SandboxPki {
     Files.writeString(
         dir.resolve("responder-signing.pub"),
         pem("PUBLIC KEY", responderSigning.getPublic().getEncoded()));
+  }
+
+  /** TLS for the sandbox server; demands a client certificate when {@code mutual}. */
+  TlsSetup serverTls(boolean mutual) {
+    try {
+      return TlsContextBuilder.create()
+          .keyStore(keyStore(serverKeys, server), password())
+          .trustStore(trustStore())
+          .requireClientCertificate(mutual)
+          .build();
+    } catch (GeneralSecurityException | IOException e) {
+      throw new IllegalStateException("Server TLS could not be set up", e);
+    }
   }
 
   static String pem(String type, byte[] der) {

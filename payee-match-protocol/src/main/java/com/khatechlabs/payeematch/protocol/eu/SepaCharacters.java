@@ -25,11 +25,35 @@ public final class SepaCharacters {
     return true;
   }
 
-  private static boolean isBasic(char ch) {
-    return (ch >= 'a' && ch <= 'z')
-        || (ch >= 'A' && ch <= 'Z')
-        || (ch >= '0' && ch <= '9')
-        || " /-?:().,'+".indexOf(ch) >= 0;
+  /**
+   * Converts a name to the basic set for sending, character by character with the EPC217-08 SEPA
+   * Conversion Table: accents are removed, ß, Æ and Œ written as s, A and O as the table says,
+   * Greek and Cyrillic transliterated, {@code &} written as {@code +} and symbols the table does
+   * not keep written as a full stop. Runs of spaces are collapsed, the result is trimmed and cut to
+   * {@code max} characters.
+   *
+   * @return the converted name, empty if nothing of it is left
+   */
+  public static String toBasic(String name, int max) {
+    String text = compose(name);
+    StringBuilder sb = new StringBuilder(text.length());
+    for (int i = 0; i < text.length(); ) {
+      int cp = text.codePointAt(i);
+      i += Character.charCount(cp);
+      String out = convert(cp);
+      for (int k = 0; k < out.length(); k++) {
+        char ch = out.charAt(k);
+        if (ch == ' ' && (sb.length() == 0 || sb.charAt(sb.length() - 1) == ' ')) {
+          continue;
+        }
+        sb.append(ch);
+      }
+    }
+    int end = sb.length();
+    while (end > 0 && sb.charAt(end - 1) == ' ') {
+      end--;
+    }
+    return sb.substring(0, Math.min(end, max)).stripTrailing();
   }
 
   /**
@@ -64,6 +88,13 @@ public final class SepaCharacters {
     return isBasic(latin) ? latin : " ";
   }
 
+  private static boolean isBasic(char ch) {
+    return (ch >= 'a' && ch <= 'z')
+        || (ch >= 'A' && ch <= 'Z')
+        || (ch >= '0' && ch <= '9')
+        || " /-?:().,'+".indexOf(ch) >= 0;
+  }
+
   /**
    * Composes decomposed letters (e and a combining accent) into the single characters the table
    * lists, leaving the few table characters that composition would change, such as U+0344, as they
@@ -82,36 +113,5 @@ public final class SepaCharacters {
       }
     }
     return Normalizer.normalize(sb, Normalizer.Form.NFC);
-  }
-
-  /**
-   * Converts a name to the basic set for sending, character by character with the EPC217-08 SEPA
-   * Conversion Table: accents are removed, ß, Æ and Œ written as s, A and O as the table says,
-   * Greek and Cyrillic transliterated, {@code &} written as {@code +} and symbols the table does
-   * not keep written as a full stop. Runs of spaces are collapsed, the result is trimmed and cut to
-   * {@code max} characters.
-   *
-   * @return the converted name, empty if nothing of it is left
-   */
-  public static String toBasic(String name, int max) {
-    String text = compose(name);
-    StringBuilder sb = new StringBuilder(text.length());
-    for (int i = 0; i < text.length(); ) {
-      int cp = text.codePointAt(i);
-      i += Character.charCount(cp);
-      String out = convert(cp);
-      for (int k = 0; k < out.length(); k++) {
-        char ch = out.charAt(k);
-        if (ch == ' ' && (sb.length() == 0 || sb.charAt(sb.length() - 1) == ' ')) {
-          continue;
-        }
-        sb.append(ch);
-      }
-    }
-    int end = sb.length();
-    while (end > 0 && sb.charAt(end - 1) == ' ') {
-      end--;
-    }
-    return sb.substring(0, Math.min(end, max)).stripTrailing();
   }
 }

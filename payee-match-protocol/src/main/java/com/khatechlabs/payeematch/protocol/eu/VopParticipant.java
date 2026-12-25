@@ -94,16 +94,6 @@ public record VopParticipant(
         Optional.empty());
   }
 
-  private static Map<String, OptionPeriod> optionsFor(Set<String> schemes) {
-    Map<String, OptionPeriod> out = new TreeMap<>();
-    if (schemes != null) {
-      for (String s : schemes) {
-        out.put(optionFor(s), OptionPeriod.always());
-      }
-    }
-    return out;
-  }
-
   /** The option code that stands for supporting an identification code of this name. */
   public static String optionFor(String scheme) {
     String s = scheme.toUpperCase(Locale.ROOT);
@@ -112,17 +102,6 @@ public record VopParticipant(
       case "BIC" -> "VERBIC";
       default -> ISO_CODES.contains(s) ? "VC" + s : "VCPROP";
     };
-  }
-
-  private static Set<String> upper(Set<String> values) {
-    if (values == null) {
-      return Set.of();
-    }
-    TreeSet<String> out = new TreeSet<>();
-    for (String v : values) {
-      out.add(v.toUpperCase(Locale.ROOT));
-    }
-    return Collections.unmodifiableSet(out);
   }
 
   /** Whether {@code authorisation} (as in a certificate) is one of this participant's. */
@@ -157,24 +136,6 @@ public record VopParticipant(
   /** The names of all identification codes the entry declares, whatever their dates. */
   public Set<String> identificationSchemes() {
     return schemes(null);
-  }
-
-  private Set<String> schemes(LocalDate day) {
-    TreeSet<String> out = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-    options.forEach(
-        (code, period) -> {
-          if (day != null && !period.isActiveOn(day)) {
-            return;
-          }
-          if (code.equals("VERLEI")) {
-            out.add("LEI");
-          } else if (code.equals("VERBIC")) {
-            out.add("BIC");
-          } else if (code.startsWith("VC") && !code.equals("VCPROP")) {
-            out.add(code.substring(2));
-          }
-        });
-    return out;
   }
 
   /** Whether a proprietary identification code is supported on {@code day} ({@code VCPROP}). */
@@ -217,5 +178,44 @@ public record VopParticipant(
     }
     valid.sort(Comparator.comparingInt(VopEndpoint::priority));
     return valid.stream().map(VopEndpoint::uri).distinct().toList();
+  }
+
+  private static Map<String, OptionPeriod> optionsFor(Set<String> schemes) {
+    Map<String, OptionPeriod> out = new TreeMap<>();
+    if (schemes != null) {
+      for (String s : schemes) {
+        out.put(optionFor(s), OptionPeriod.always());
+      }
+    }
+    return out;
+  }
+
+  private static Set<String> upper(Set<String> values) {
+    if (values == null) {
+      return Set.of();
+    }
+    TreeSet<String> out = new TreeSet<>();
+    for (String v : values) {
+      out.add(v.toUpperCase(Locale.ROOT));
+    }
+    return Collections.unmodifiableSet(out);
+  }
+
+  private Set<String> schemes(LocalDate day) {
+    TreeSet<String> out = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    options.forEach(
+        (code, period) -> {
+          if (day != null && !period.isActiveOn(day)) {
+            return;
+          }
+          if (code.equals("VERLEI")) {
+            out.add("LEI");
+          } else if (code.equals("VERBIC")) {
+            out.add("BIC");
+          } else if (code.startsWith("VC") && !code.equals("VCPROP")) {
+            out.add(code.substring(2));
+          }
+        });
+    return out;
   }
 }

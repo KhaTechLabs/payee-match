@@ -49,6 +49,9 @@ public final class RulePack {
   private static final String BASE = "payeematch/rules/";
   private static final String DEFAULT_JOINT_WORD = "and";
 
+  /** Fewest letters a surname keeps once its ending is taken off, for the endings rule. */
+  private static final int MIN_SURNAME_STEM = 3;
+
   private final String id;
   private final String version;
   private final Set<String> countries;
@@ -141,6 +144,135 @@ public final class RulePack {
     return load(ids, cl != null ? cl : RulePack.class.getClassLoader());
   }
 
+  /** Entries collected across a pack and its parents. Groups map a canonical to its variants. */
+  private static final class Data {
+    // The loaded pack's version first, then each parent as id@version.
+    final List<String> versions = new ArrayList<>();
+    // The countries of each pack read so far, so a pack named twice (a shared parent) is read once.
+    final Map<String, Set<String>> packCountries = new HashMap<>();
+    final Set<String> honorifics = new HashSet<>();
+    final Set<String> noiseWords = new HashSet<>();
+    final Set<String> tradingMarkers = new LinkedHashSet<>();
+    final Set<String> jointWords = new LinkedHashSet<>(List.of(DEFAULT_JOINT_WORD));
+    final Map<String, Set<String>> legalForms = new LinkedHashMap<>();
+    final Map<String, Set<String>> nicknames = new LinkedHashMap<>();
+    final Map<String, Set<String>> abbreviations = new LinkedHashMap<>();
+    final Set<List<String>> surnameEndings = new LinkedHashSet<>();
+  }
+
+  /** Pack identifier, for example {@code uk}. */
+  public String id() {
+    return id;
+  }
+
+  /** Pack version; for an extending pack it also names each parent, as in {@code 1+uk@0.1.0}. */
+  public String version() {
+    return version;
+  }
+
+  /** Upper-case ISO country codes this pack serves. */
+  public Set<String> countries() {
+    return countries;
+  }
+
+  /** Identifier recorded in every result for audit reproducibility, for example {@code uk@1}. */
+  String ruleSetVersion() {
+    return id + "@" + version;
+  }
+
+  boolean isHonorific(String normToken) {
+    return honorifics.contains(normToken);
+  }
+
+  boolean isNoiseWord(String normToken) {
+    return noiseWords.contains(normToken);
+  }
+
+  List<LegalForm> legalForms() {
+    return legalForms;
+  }
+
+  /**
+   * True when both names are known and share at least one nickname group (Harry: Henry, Harold).
+   */
+  boolean sharesNicknameGroup(String a, String b) {
+    Set<String> groupsA = nicknames.get(a);
+    Set<String> groupsB = nicknames.get(b);
+    if (groupsA == null || groupsB == null) {
+      return false;
+    }
+    for (String group : groupsA) {
+      if (groupsB.contains(group)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Whether two folded words are forms of one surname under the pack's {@code surname-endings.csv}:
+   * Novák and Nováková, Novotný and Novotná, Kazlauskas and Kazlauskienė. Both share everything but
+   * the ending, and at least three letters.
+   */
+  boolean areSurnameForms(String a, String b) {
+    if (a.equals(b)) {
+      return false;
+    }
+    for (List<String> group : surnameEndings) {
+      for (String ea : group) {
+        int stem = a.length() - ea.length();
+        if (stem < MIN_SURNAME_STEM || !a.endsWith(ea)) {
+          continue;
+        }
+        for (String eb : group) {
+          if (!eb.equals(ea)
+              && b.length() == stem + eb.length()
+              && b.endsWith(eb)
+              && b.regionMatches(0, a, 0, stem)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  String abbreviationCanonical(String normToken) {
+    return abbreviations.getOrDefault(normToken, normToken);
+  }
+
+  /** Pattern matching a trading-name marker such as "t/a", or null if the pack has none. */
+  Pattern tradingMarker() {
+    return tradingMarker;
+  }
+
+  /**
+   * Pattern matching the word that joins the holders of a joint account, with the spaces around it:
+   * an ampersand, "and", or a word from the pack's {@code joint-words.txt} ("et", "und").
+   */
+  Pattern jointPattern() {
+    return jointPattern;
+  }
+
+  /**
+   * Cheap test that lets names without an ampersand or any joining word skip the joint-holder
+   * pattern. It may answer true for a name that has no joint holders.
+   */
+  boolean mayContainJoint(String name) {
+    if (name.indexOf('&') >= 0) {
+      return true;
+    }
+    for (String word : jointWords) {
+      int last = name.length() - word.length();
+      for (int i = 0; i <= last; i++) {
+        if (name.regionMatches(true, i, word, 0, word.length())) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   private static RulePack load(List<String> ids, ClassLoader loader) {
     Data data = new Data();
     Set<String> countries = new HashSet<>();
@@ -181,22 +313,6 @@ public final class RulePack {
         trading,
         List.copyOf(data.jointWords),
         List.copyOf(data.surnameEndings));
-  }
-
-  /** Entries collected across a pack and its parents. Groups map a canonical to its variants. */
-  private static final class Data {
-    // The loaded pack's version first, then each parent as id@version.
-    final List<String> versions = new ArrayList<>();
-    // The countries of each pack read so far, so a pack named twice (a shared parent) is read once.
-    final Map<String, Set<String>> packCountries = new HashMap<>();
-    final Set<String> honorifics = new HashSet<>();
-    final Set<String> noiseWords = new HashSet<>();
-    final Set<String> tradingMarkers = new LinkedHashSet<>();
-    final Set<String> jointWords = new LinkedHashSet<>(List.of(DEFAULT_JOINT_WORD));
-    final Map<String, Set<String>> legalForms = new LinkedHashMap<>();
-    final Map<String, Set<String>> nicknames = new LinkedHashMap<>();
-    final Map<String, Set<String>> abbreviations = new LinkedHashMap<>();
-    final Set<List<String>> surnameEndings = new LinkedHashSet<>();
   }
 
   /**
@@ -431,122 +547,6 @@ public final class RulePack {
           }
         });
     return map;
-  }
-
-  /** Pack identifier, for example {@code uk}. */
-  public String id() {
-    return id;
-  }
-
-  /** Pack version; for an extending pack it also names each parent, as in {@code 1+uk@0.1.0}. */
-  public String version() {
-    return version;
-  }
-
-  /** Upper-case ISO country codes this pack serves. */
-  public Set<String> countries() {
-    return countries;
-  }
-
-  /** Identifier recorded in every result for audit reproducibility, for example {@code uk@1}. */
-  String ruleSetVersion() {
-    return id + "@" + version;
-  }
-
-  boolean isHonorific(String normToken) {
-    return honorifics.contains(normToken);
-  }
-
-  boolean isNoiseWord(String normToken) {
-    return noiseWords.contains(normToken);
-  }
-
-  List<LegalForm> legalForms() {
-    return legalForms;
-  }
-
-  /**
-   * True when both names are known and share at least one nickname group (Harry: Henry, Harold).
-   */
-  boolean sharesNicknameGroup(String a, String b) {
-    Set<String> groupsA = nicknames.get(a);
-    Set<String> groupsB = nicknames.get(b);
-    if (groupsA == null || groupsB == null) {
-      return false;
-    }
-    for (String group : groupsA) {
-      if (groupsB.contains(group)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /** Fewest letters a surname keeps once its ending is taken off, for the endings rule. */
-  private static final int MIN_SURNAME_STEM = 3;
-
-  /**
-   * Whether two folded words are forms of one surname under the pack's {@code surname-endings.csv}:
-   * Novák and Nováková, Novotný and Novotná, Kazlauskas and Kazlauskienė. Both share everything but
-   * the ending, and at least three letters.
-   */
-  boolean areSurnameForms(String a, String b) {
-    if (a.equals(b)) {
-      return false;
-    }
-    for (List<String> group : surnameEndings) {
-      for (String ea : group) {
-        int stem = a.length() - ea.length();
-        if (stem < MIN_SURNAME_STEM || !a.endsWith(ea)) {
-          continue;
-        }
-        for (String eb : group) {
-          if (!eb.equals(ea)
-              && b.length() == stem + eb.length()
-              && b.endsWith(eb)
-              && b.regionMatches(0, a, 0, stem)) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
-
-  String abbreviationCanonical(String normToken) {
-    return abbreviations.getOrDefault(normToken, normToken);
-  }
-
-  /** Pattern matching a trading-name marker such as "t/a", or null if the pack has none. */
-  Pattern tradingMarker() {
-    return tradingMarker;
-  }
-
-  /**
-   * Pattern matching the word that joins the holders of a joint account, with the spaces around it:
-   * an ampersand, "and", or a word from the pack's {@code joint-words.txt} ("et", "und").
-   */
-  Pattern jointPattern() {
-    return jointPattern;
-  }
-
-  /**
-   * Cheap test that lets names without an ampersand or any joining word skip the joint-holder
-   * pattern. It may answer true for a name that has no joint holders.
-   */
-  boolean mayContainJoint(String name) {
-    if (name.indexOf('&') >= 0) {
-      return true;
-    }
-    for (String word : jointWords) {
-      int last = name.length() - word.length();
-      for (int i = 0; i <= last; i++) {
-        if (name.regionMatches(true, i, word, 0, word.length())) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   @Override

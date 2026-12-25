@@ -262,6 +262,90 @@ public final class GleifNameDataset implements PairDataset {
     return uncertainSkipped;
   }
 
+  /** Entities left out because a name is longer than the 140 characters a request can carry. */
+  public int tooLong() {
+    return tooLong;
+  }
+
+  // ---- Variations and comparison ----
+
+  /** The name without a legal form at its end, or null if none is recognised. */
+  static String withoutLegalForm(String name) {
+    String folded = fold(name).replace(".", "").replace(",", " ").replaceAll(" {2,}", " ").strip();
+    for (String form : LEGAL_FORMS) {
+      if (folded.endsWith(" " + form)) {
+        int words = form.split(" ").length;
+        String[] original = name.strip().split("[\\s,]+");
+        if (original.length <= words) {
+          return null;
+        }
+        String core = String.join(" ", List.of(original).subList(0, original.length - words));
+        core = core.replaceAll("[,\\s]+$", "").strip();
+        return core.length() < 2 ? null : core;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * A name with one letter swapped for a lookalike. A lookalike of the Latin kind (a capital I for
+   * the l of {@code S.à r.l.}, or a zero for an o) inside the legal form leaves the identifying
+   * part of the name as it was, so it is no impersonation of another entity and the pair is
+   * dropped. A Greek or Cyrillic letter is kept wherever it lands: mixing scripts is a spoof in any
+   * word.
+   */
+  static String spoofName(String registered, SplittableRandom r) {
+    String spoofed = SyntheticDataset.spoof(registered, r);
+    if (spoofed == null) {
+      return null;
+    }
+    String core = withoutLegalForm(registered);
+    if (core == null || !registered.startsWith(core)) {
+      return spoofed;
+    }
+    int at = 0;
+    while (at < registered.length() && registered.charAt(at) == spoofed.charAt(at)) {
+      at++;
+    }
+    boolean latinLookalike = spoofed.charAt(at) == 'I' || spoofed.charAt(at) == '0';
+    return at >= core.length() && latinLookalike ? null : spoofed;
+  }
+
+  /**
+   * The name with umlauts written as two letters in words of two or more letters, leaving the legal
+   * form as it is: a payer writes Mueller for Müller, but not OUe for the Estonian OÜ.
+   */
+  static String umlautsWrittenOut(String name) {
+    String found = withoutLegalForm(name);
+    String core = found != null && name.startsWith(found) ? found : null;
+    String head = core == null ? name : name.substring(0, core.length());
+    String tail = core == null ? "" : name.substring(core.length());
+    StringBuilder sb = new StringBuilder();
+    for (String word : head.split(" ", -1)) {
+      if (sb.length() > 0) {
+        sb.append(' ');
+      }
+      long letters = word.codePoints().filter(Character::isLetter).count();
+      String two = letters < 2 ? null : EuSyntheticDataset.twoLetters(word);
+      sb.append(two == null ? word : two);
+    }
+    String out = sb + tail;
+    return out.equals(name) ? null : out;
+  }
+
+  /** The name with case, accents, punctuation, legal form and common words ignored. */
+  static String sameAs(String name) {
+    String core = withoutLegalForm(name);
+    String t = fold(core == null ? name : core).replace("&", " ").replaceAll("[^A-Z0-9 ]", " ");
+    StringBuilder sb = new StringBuilder();
+    for (String w : t.split(" ", -1)) {
+      if (!w.isEmpty() && !IGNORED.contains(w)) {
+        sb.append(w);
+      }
+    }
+    return sb.toString();
+  }
+
   // ---------------------------------------------------------------------------------------------
 
   private List<LabeledPair> generate(List<Entity> entities, long seed) {
@@ -400,79 +484,8 @@ public final class GleifNameDataset implements PairDataset {
         SOURCE);
   }
 
-  /** Entities left out because a name is longer than the 140 characters a request can carry. */
-  public int tooLong() {
-    return tooLong;
-  }
-
   private static int length(String s) {
     return s.codePointCount(0, s.length());
-  }
-
-  // ---- Variations and comparison ----
-
-  /** The name without a legal form at its end, or null if none is recognised. */
-  static String withoutLegalForm(String name) {
-    String folded = fold(name).replace(".", "").replace(",", " ").replaceAll(" {2,}", " ").strip();
-    for (String form : LEGAL_FORMS) {
-      if (folded.endsWith(" " + form)) {
-        int words = form.split(" ").length;
-        String[] original = name.strip().split("[\\s,]+");
-        if (original.length <= words) {
-          return null;
-        }
-        String core = String.join(" ", List.of(original).subList(0, original.length - words));
-        core = core.replaceAll("[,\\s]+$", "").strip();
-        return core.length() < 2 ? null : core;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * A name with one letter swapped for a lookalike. A lookalike of the Latin kind (a capital I for
-   * the l of {@code S.à r.l.}, or a zero for an o) inside the legal form leaves the identifying
-   * part of the name as it was, so it is no impersonation of another entity and the pair is
-   * dropped. A Greek or Cyrillic letter is kept wherever it lands: mixing scripts is a spoof in any
-   * word.
-   */
-  static String spoofName(String registered, SplittableRandom r) {
-    String spoofed = SyntheticDataset.spoof(registered, r);
-    if (spoofed == null) {
-      return null;
-    }
-    String core = withoutLegalForm(registered);
-    if (core == null || !registered.startsWith(core)) {
-      return spoofed;
-    }
-    int at = 0;
-    while (at < registered.length() && registered.charAt(at) == spoofed.charAt(at)) {
-      at++;
-    }
-    boolean latinLookalike = spoofed.charAt(at) == 'I' || spoofed.charAt(at) == '0';
-    return at >= core.length() && latinLookalike ? null : spoofed;
-  }
-
-  /**
-   * The name with umlauts written as two letters in words of two or more letters, leaving the legal
-   * form as it is: a payer writes Mueller for Müller, but not OUe for the Estonian OÜ.
-   */
-  static String umlautsWrittenOut(String name) {
-    String found = withoutLegalForm(name);
-    String core = found != null && name.startsWith(found) ? found : null;
-    String head = core == null ? name : name.substring(0, core.length());
-    String tail = core == null ? "" : name.substring(core.length());
-    StringBuilder sb = new StringBuilder();
-    for (String word : head.split(" ", -1)) {
-      if (sb.length() > 0) {
-        sb.append(' ');
-      }
-      long letters = word.codePoints().filter(Character::isLetter).count();
-      String two = letters < 2 ? null : EuSyntheticDataset.twoLetters(word);
-      sb.append(two == null ? word : two);
-    }
-    String out = sb + tail;
-    return out.equals(name) ? null : out;
   }
 
   private static String typoInLongestWord(String s, SplittableRandom r) {
@@ -510,19 +523,6 @@ public final class GleifNameDataset implements PairDataset {
         .replace("\u00e6", "ae")
         .replace("\u00c6", "AE")
         .toUpperCase(Locale.ROOT);
-  }
-
-  /** The name with case, accents, punctuation, legal form and common words ignored. */
-  static String sameAs(String name) {
-    String core = withoutLegalForm(name);
-    String t = fold(core == null ? name : core).replace("&", " ").replaceAll("[^A-Z0-9 ]", " ");
-    StringBuilder sb = new StringBuilder();
-    for (String w : t.split(" ", -1)) {
-      if (!w.isEmpty() && !IGNORED.contains(w)) {
-        sb.append(w);
-      }
-    }
-    return sb.toString();
   }
 
   private static List<String> distinctiveWords(String name) {

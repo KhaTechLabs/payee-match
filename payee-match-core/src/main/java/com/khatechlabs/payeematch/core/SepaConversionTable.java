@@ -22,6 +22,16 @@ public final class SepaConversionTable {
 
   private SepaConversionTable() {}
 
+  /** What the table makes of this character, or null if it does not list it or keeps it. */
+  public static String replacement(int codePoint) {
+    return TABLE.get(codePoint);
+  }
+
+  /** Whether the table lists the character. */
+  public static boolean contains(int codePoint) {
+    return TABLE.containsKey(codePoint);
+  }
+
   private static Map<Integer, String> load() {
     Map<Integer, String> table = new HashMap<>();
     try (InputStream in =
@@ -46,15 +56,5 @@ public final class SepaConversionTable {
       throw new UncheckedIOException(e);
     }
     return Map.copyOf(table);
-  }
-
-  /** What the table makes of this character, or null if it does not list it or keeps it. */
-  public static String replacement(int codePoint) {
-    return TABLE.get(codePoint);
-  }
-
-  /** Whether the table lists the character. */
-  public static boolean contains(int codePoint) {
-    return TABLE.containsKey(codePoint);
   }
 }

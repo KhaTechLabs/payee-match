@@ -108,9 +108,9 @@ public final class DetachedJwsSigner {
     private final PrivateKey key;
     private final JwsAlgorithm algorithm;
     private final String kid;
+    private final Map<String, Object> headers = new LinkedHashMap<>();
     private String issuedAtHeader = "iat";
     private String uniqueIdHeader = "jti";
-    private final Map<String, Object> headers = new LinkedHashMap<>();
     private String type;
     private Clock clock = Clock.systemUTC();
 

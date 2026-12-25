@@ -133,6 +133,52 @@ public record Iban(String value) implements AccountIdentifier {
     return problem(e) == null ? Optional.of(new Iban(e)) : Optional.empty();
   }
 
+  /** The ISO 3166 country of the account, the first two letters. */
+  @Override
+  public String country() {
+    return value.substring(0, 2);
+  }
+
+  /** The country-specific part after the check digits. */
+  public String bban() {
+    return value.substring(4);
+  }
+
+  /** The IBAN in groups of four, as printed: {@code DE89 3704 0044 0532 0130 00}. */
+  public String printed() {
+    StringBuilder sb = new StringBuilder(value.length() + value.length() / 4);
+    for (int i = 0; i < value.length(); i++) {
+      if (i > 0 && i % 4 == 0) {
+        sb.append(' ');
+      }
+      sb.append(value.charAt(i));
+    }
+    return sb.toString();
+  }
+
+  /** The IBAN with all but the country, check digits and last four characters masked, for logs. */
+  public String masked() {
+    StringBuilder sb = new StringBuilder(value.length());
+    for (int i = 0; i < value.length(); i++) {
+      sb.append(i < 4 || i >= value.length() - 4 ? value.charAt(i) : '*');
+    }
+    return sb.toString();
+  }
+
+  /** ISO 7064 mod 97-10 over digits and letters (A=10 ... Z=35). */
+  static int mod97(String text) {
+    int rest = 0;
+    for (int i = 0; i < text.length(); i++) {
+      char ch = text.charAt(i);
+      if (ch >= '0' && ch <= '9') {
+        rest = (rest * 10 + (ch - '0')) % 97;
+      } else {
+        rest = (rest * 100 + (ch - 'A' + 10)) % 97;
+      }
+    }
+    return rest;
+  }
+
   private static String electronic(String text) {
     StringBuilder sb = new StringBuilder(text.length());
     for (int i = 0; i < text.length(); i++) {
@@ -171,52 +217,6 @@ public record Iban(String value) implements AccountIdentifier {
       return "wrong check digits";
     }
     return null;
-  }
-
-  /** ISO 7064 mod 97-10 over digits and letters (A=10 ... Z=35). */
-  static int mod97(String text) {
-    int rest = 0;
-    for (int i = 0; i < text.length(); i++) {
-      char ch = text.charAt(i);
-      if (ch >= '0' && ch <= '9') {
-        rest = (rest * 10 + (ch - '0')) % 97;
-      } else {
-        rest = (rest * 100 + (ch - 'A' + 10)) % 97;
-      }
-    }
-    return rest;
-  }
-
-  /** The ISO 3166 country of the account, the first two letters. */
-  @Override
-  public String country() {
-    return value.substring(0, 2);
-  }
-
-  /** The country-specific part after the check digits. */
-  public String bban() {
-    return value.substring(4);
-  }
-
-  /** The IBAN in groups of four, as printed: {@code DE89 3704 0044 0532 0130 00}. */
-  public String printed() {
-    StringBuilder sb = new StringBuilder(value.length() + value.length() / 4);
-    for (int i = 0; i < value.length(); i++) {
-      if (i > 0 && i % 4 == 0) {
-        sb.append(' ');
-      }
-      sb.append(value.charAt(i));
-    }
-    return sb.toString();
-  }
-
-  /** The IBAN with all but the country, check digits and last four characters masked, for logs. */
-  public String masked() {
-    StringBuilder sb = new StringBuilder(value.length());
-    for (int i = 0; i < value.length(); i++) {
-      sb.append(i < 4 || i >= value.length() - 4 ? value.charAt(i) : '*');
-    }
-    return sb.toString();
   }
 
   @Override

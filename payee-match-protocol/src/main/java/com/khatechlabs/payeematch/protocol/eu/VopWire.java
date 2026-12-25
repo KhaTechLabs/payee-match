@@ -16,8 +16,6 @@ import java.util.List;
  */
 public final class VopWire {
 
-  private VopWire() {}
-
   /** Path of the API, relative to the responding PSP's base URI from the EPC Directory Service. */
   public static final String PATH = "/vop/v1/payee-verifications";
 
@@ -32,6 +30,8 @@ public final class VopWire {
 
   /** Media type of an error response. */
   public static final String PROBLEM_JSON = "application/problem+json";
+
+  private VopWire() {}
 
   /**
    * A VOP request.

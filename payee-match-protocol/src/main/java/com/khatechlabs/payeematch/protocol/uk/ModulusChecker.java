@@ -120,48 +120,6 @@ public final class ModulusChecker {
     return new ModulusChecker(List.copyOf(rules), Map.copyOf(subs));
   }
 
-  private static Rule parseRule(String line, int lineNo) {
-    String[] f = fields(line);
-    if ((f.length != 17 && f.length != 18) || !isSortCode(f[0]) || !isSortCode(f[1])) {
-      throw new IllegalArgumentException("Malformed weight table line " + lineNo);
-    }
-    try {
-      Method method = Method.valueOf(f[2].toUpperCase(Locale.ROOT));
-      int[] weights = new int[14];
-      for (int i = 0; i < 14; i++) {
-        weights[i] = Integer.parseInt(f[3 + i]);
-      }
-      int exception = f.length == 18 ? Integer.parseInt(f[17]) : 0;
-      return new Rule(Integer.parseInt(f[0]), Integer.parseInt(f[1]), method, weights, exception);
-    } catch (IllegalArgumentException e) {
-      throw new IllegalArgumentException("Malformed weight table line " + lineNo, e);
-    }
-  }
-
-  /** Splits a line on runs of spaces or tabs. */
-  private static String[] fields(String line) {
-    List<String> out = new ArrayList<>();
-    int i = 0;
-    int n = line.length();
-    while (i < n) {
-      while (i < n && Character.isWhitespace(line.charAt(i))) {
-        i++;
-      }
-      int start = i;
-      while (i < n && !Character.isWhitespace(line.charAt(i))) {
-        i++;
-      }
-      if (i > start) {
-        out.add(line.substring(start, i));
-      }
-    }
-    return out.toArray(new String[0]);
-  }
-
-  private static boolean isSortCode(String s) {
-    return s.length() == 6 && SortCode.allDigits(s);
-  }
-
   /** Checks an account; see {@link UkAccountNumbers} for numbers that are not eight digits. */
   public ModulusResult check(UkAccount account) {
     return check(account.sortCode(), account.accountNumber());
@@ -212,6 +170,48 @@ public final class ModulusChecker {
       return eitherSuffices ? ModulusResult.VALID : result(passes(second, digits));
     }
     return eitherSuffices ? result(passes(second, digits)) : ModulusResult.INVALID;
+  }
+
+  private static Rule parseRule(String line, int lineNo) {
+    String[] f = fields(line);
+    if ((f.length != 17 && f.length != 18) || !isSortCode(f[0]) || !isSortCode(f[1])) {
+      throw new IllegalArgumentException("Malformed weight table line " + lineNo);
+    }
+    try {
+      Method method = Method.valueOf(f[2].toUpperCase(Locale.ROOT));
+      int[] weights = new int[14];
+      for (int i = 0; i < 14; i++) {
+        weights[i] = Integer.parseInt(f[3 + i]);
+      }
+      int exception = f.length == 18 ? Integer.parseInt(f[17]) : 0;
+      return new Rule(Integer.parseInt(f[0]), Integer.parseInt(f[1]), method, weights, exception);
+    } catch (IllegalArgumentException e) {
+      throw new IllegalArgumentException("Malformed weight table line " + lineNo, e);
+    }
+  }
+
+  /** Splits a line on runs of spaces or tabs. */
+  private static String[] fields(String line) {
+    List<String> out = new ArrayList<>();
+    int i = 0;
+    int n = line.length();
+    while (i < n) {
+      while (i < n && Character.isWhitespace(line.charAt(i))) {
+        i++;
+      }
+      int start = i;
+      while (i < n && !Character.isWhitespace(line.charAt(i))) {
+        i++;
+      }
+      if (i > start) {
+        out.add(line.substring(start, i));
+      }
+    }
+    return out.toArray(new String[0]);
+  }
+
+  private static boolean isSortCode(String s) {
+    return s.length() == 6 && SortCode.allDigits(s);
   }
 
   private static boolean eitherSuffices(int exception) {

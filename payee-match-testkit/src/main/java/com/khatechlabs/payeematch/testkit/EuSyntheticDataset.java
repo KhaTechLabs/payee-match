@@ -147,6 +147,45 @@ public final class EuSyntheticDataset implements PairDataset {
     return pairs;
   }
 
+  /** The name with accents left out, or null if it has none. */
+  static String stripAccents(String s) {
+    String decomposed = Normalizer.normalize(s, Normalizer.Form.NFD);
+    String stripped =
+        decomposed
+            .replaceAll("\\p{M}", "")
+            .replace("ł", "l")
+            .replace("Ł", "L")
+            .replace("ø", "o")
+            .replace("Ø", "O")
+            .replace("ß", "ss")
+            .replace("æ", "ae");
+    return stripped.equals(s) ? null : stripped;
+  }
+
+  /** A person; in Spain {@code surname} holds both surnames. */
+  private record Person(String given, String middle, String surname, String country) {
+    String full() {
+      return middle.isEmpty() ? given + " " + surname : given + " " + middle + " " + surname;
+    }
+  }
+
+  /** The name with umlauts and similar letters written as two letters, or null if it has none. */
+  static String twoLetters(String s) {
+    String out =
+        s.replace("ä", "ae")
+            .replace("ö", "oe")
+            .replace("ü", "ue")
+            .replace("Ä", "Ae")
+            .replace("Ö", "Oe")
+            .replace("Ü", "Ue")
+            .replace("ß", "ss")
+            .replace("å", "aa")
+            .replace("Å", "Aa")
+            .replace("ø", "oe")
+            .replace("æ", "ae");
+    return out.equals(s) ? null : out;
+  }
+
   // ---------------------------------------------------------------------------------------------
 
   private List<LabeledPair> generate() {
@@ -162,13 +201,6 @@ public final class EuSyntheticDataset implements PairDataset {
       }
     }
     return out;
-  }
-
-  /** A person; in Spain {@code surname} holds both surnames. */
-  private record Person(String given, String middle, String surname, String country) {
-    String full() {
-      return middle.isEmpty() ? given + " " + surname : given + " " + middle + " " + surname;
-    }
   }
 
   private Person randomPerson(SplittableRandom r, String country) {
@@ -452,38 +484,6 @@ public final class EuSyntheticDataset implements PairDataset {
   private static String lastWord(String s) {
     int space = s.lastIndexOf(' ');
     return space < 0 ? s : s.substring(space + 1);
-  }
-
-  /** The name with accents left out, or null if it has none. */
-  static String stripAccents(String s) {
-    String decomposed = Normalizer.normalize(s, Normalizer.Form.NFD);
-    String stripped =
-        decomposed
-            .replaceAll("\\p{M}", "")
-            .replace("ł", "l")
-            .replace("Ł", "L")
-            .replace("ø", "o")
-            .replace("Ø", "O")
-            .replace("ß", "ss")
-            .replace("æ", "ae");
-    return stripped.equals(s) ? null : stripped;
-  }
-
-  /** The name with umlauts and similar letters written as two letters, or null if it has none. */
-  static String twoLetters(String s) {
-    String out =
-        s.replace("ä", "ae")
-            .replace("ö", "oe")
-            .replace("ü", "ue")
-            .replace("Ä", "Ae")
-            .replace("Ö", "Oe")
-            .replace("Ü", "Ue")
-            .replace("ß", "ss")
-            .replace("å", "aa")
-            .replace("Å", "Aa")
-            .replace("ø", "oe")
-            .replace("æ", "ae");
-    return out.equals(s) ? null : out;
   }
 
   private String nicknameFor(String name, SplittableRandom r) {

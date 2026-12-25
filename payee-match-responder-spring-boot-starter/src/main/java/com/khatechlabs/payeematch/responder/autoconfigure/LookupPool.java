@@ -44,10 +44,6 @@ public final class LookupPool implements DisposableBean {
     executor.allowCoreThreadTimeOut(true);
   }
 
-  ExecutorService executor() {
-    return executor;
-  }
-
   /** Lookups running now. */
   public int active() {
     return executor.getActiveCount();
@@ -70,5 +66,9 @@ public final class LookupPool implements DisposableBean {
     if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
       executor.shutdownNow();
     }
+  }
+
+  ExecutorService executor() {
+    return executor;
   }
 }

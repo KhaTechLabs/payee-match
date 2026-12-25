@@ -119,18 +119,6 @@ public final class CsvPairDataset implements PairDataset {
     }
   }
 
-  private static int require(List<String> header, String column) {
-    int idx = header.indexOf(column);
-    if (idx < 0) {
-      throw new IllegalArgumentException("Missing required column: " + column);
-    }
-    return idx;
-  }
-
-  private static String cell(List<String> row, int idx) {
-    return idx < 0 || idx >= row.size() ? "" : row.get(idx);
-  }
-
   @Override
   public String name() {
     return name;
@@ -144,5 +132,17 @@ public final class CsvPairDataset implements PairDataset {
   @Override
   public List<LabeledPair> pairs() {
     return pairs;
+  }
+
+  private static int require(List<String> header, String column) {
+    int idx = header.indexOf(column);
+    if (idx < 0) {
+      throw new IllegalArgumentException("Missing required column: " + column);
+    }
+    return idx;
+  }
+
+  private static String cell(List<String> row, int idx) {
+    return idx < 0 || idx >= row.size() ? "" : row.get(idx);
   }
 }

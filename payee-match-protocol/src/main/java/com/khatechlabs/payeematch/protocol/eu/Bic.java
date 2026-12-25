@@ -46,21 +46,6 @@ public record Bic(String value) {
     return isWellFormed(upper) ? Optional.of(new Bic(upper)) : Optional.empty();
   }
 
-  private static boolean isWellFormed(String v) {
-    if (v == null || (v.length() != 8 && v.length() != 11)) {
-      return false;
-    }
-    for (int i = 0; i < v.length(); i++) {
-      char ch = v.charAt(i);
-      boolean letter = ch >= 'A' && ch <= 'Z';
-      boolean digit = ch >= '0' && ch <= '9';
-      if ((i >= 4 && i < 6) ? !letter : !(letter || digit)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
   /** The country of the institution. */
   public String country() {
     return value.substring(4, 6);
@@ -74,6 +59,21 @@ public record Bic(String value) {
   /** Whether both name the same institution and branch, treating BICs of 8 and 11 alike. */
   public boolean sameAs(Bic other) {
     return other != null && bic11().equals(other.bic11());
+  }
+
+  private static boolean isWellFormed(String v) {
+    if (v == null || (v.length() != 8 && v.length() != 11)) {
+      return false;
+    }
+    for (int i = 0; i < v.length(); i++) {
+      char ch = v.charAt(i);
+      boolean letter = ch >= 'A' && ch <= 'Z';
+      boolean digit = ch >= '0' && ch <= '9';
+      if ((i >= 4 && i < 6) ? !letter : !(letter || digit)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @Override

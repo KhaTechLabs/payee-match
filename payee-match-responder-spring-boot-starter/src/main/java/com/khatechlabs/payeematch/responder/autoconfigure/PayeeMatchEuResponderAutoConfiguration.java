@@ -230,17 +230,17 @@ public class PayeeMatchEuResponderAutoConfiguration {
       return engine;
     }
 
+    @Override
+    public void destroy() throws InterruptedException {
+      pool.destroy();
+    }
+
     String certificateHeader() {
       return certificateHeader;
     }
 
     LookupPool pool() {
       return pool;
-    }
-
-    @Override
-    public void destroy() throws InterruptedException {
-      pool.destroy();
     }
   }
 

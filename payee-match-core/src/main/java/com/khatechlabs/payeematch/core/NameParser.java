@@ -54,6 +54,39 @@ final class NameParser {
         parsed.lookalikeWords());
   }
 
+  /**
+   * Joins each run of two or more one-character words of a business name into one word, so that
+   * initials written with dots or spaces ("A.B.C.", "A B C") read the same as written together
+   * ("ABC"). Personal names keep their initials apart: "J R Smith" has two initials.
+   *
+   * <p>A run that ends the name with a legal form written as single letters ("s.r.o.", "a.s.") is
+   * split before the legal form, so that a one-character word in front of it ("Hall 3 s.r.o.", "C
+   * &amp; K, a.s.") does not hide the legal form.
+   */
+  static List<TextNormalizer.Piece> joinSingleCharacters(
+      List<TextNormalizer.Piece> pieces, RulePack pack) {
+    List<TextNormalizer.Piece> out = new ArrayList<>(pieces.size());
+    int i = 0;
+    while (i < pieces.size()) {
+      int end = i;
+      while (end < pieces.size() && isSingleCharacter(pieces.get(end).text())) {
+        end++;
+      }
+      if (end - i >= 2) {
+        int split = end == pieces.size() ? legalFormStart(pieces, i, end, pack) : i;
+        if (split > i) {
+          out.add(join(pieces, i, split));
+        }
+        out.add(join(pieces, split, end));
+        i = end;
+      } else {
+        out.add(pieces.get(i));
+        i++;
+      }
+    }
+    return out;
+  }
+
   private static boolean hasLigature(String text) {
     return text.indexOf(0x0132) >= 0 || text.indexOf(0x0133) >= 0;
   }
@@ -162,39 +195,6 @@ final class NameParser {
     }
     return new ParsedName(
         List.copyOf(tokens), honorificStripped, legalForm, legalFormText, lookalikes);
-  }
-
-  /**
-   * Joins each run of two or more one-character words of a business name into one word, so that
-   * initials written with dots or spaces ("A.B.C.", "A B C") read the same as written together
-   * ("ABC"). Personal names keep their initials apart: "J R Smith" has two initials.
-   *
-   * <p>A run that ends the name with a legal form written as single letters ("s.r.o.", "a.s.") is
-   * split before the legal form, so that a one-character word in front of it ("Hall 3 s.r.o.", "C
-   * &amp; K, a.s.") does not hide the legal form.
-   */
-  static List<TextNormalizer.Piece> joinSingleCharacters(
-      List<TextNormalizer.Piece> pieces, RulePack pack) {
-    List<TextNormalizer.Piece> out = new ArrayList<>(pieces.size());
-    int i = 0;
-    while (i < pieces.size()) {
-      int end = i;
-      while (end < pieces.size() && isSingleCharacter(pieces.get(end).text())) {
-        end++;
-      }
-      if (end - i >= 2) {
-        int split = end == pieces.size() ? legalFormStart(pieces, i, end, pack) : i;
-        if (split > i) {
-          out.add(join(pieces, i, split));
-        }
-        out.add(join(pieces, split, end));
-        i = end;
-      } else {
-        out.add(pieces.get(i));
-        i++;
-      }
-    }
-    return out;
   }
 
   /**

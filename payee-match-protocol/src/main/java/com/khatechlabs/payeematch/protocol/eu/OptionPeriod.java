@@ -14,16 +14,6 @@ import java.util.Optional;
  */
 public record OptionPeriod(LocalDate readiness, Optional<LocalDate> leaving) {
 
-  /** An option that has no end, from {@code readiness}. */
-  public static OptionPeriod from(LocalDate readiness) {
-    return new OptionPeriod(readiness, Optional.empty());
-  }
-
-  /** An option in force on every day. */
-  public static OptionPeriod always() {
-    return new OptionPeriod(LocalDate.MIN, Optional.empty());
-  }
-
   /** Validates. */
   public OptionPeriod {
     if (readiness == null) {
@@ -33,6 +23,16 @@ public record OptionPeriod(LocalDate readiness, Optional<LocalDate> leaving) {
     if (leaving.isPresent() && leaving.get().isBefore(readiness)) {
       throw new IllegalArgumentException("leaving date is before the readiness date");
     }
+  }
+
+  /** An option that has no end, from {@code readiness}. */
+  public static OptionPeriod from(LocalDate readiness) {
+    return new OptionPeriod(readiness, Optional.empty());
+  }
+
+  /** An option in force on every day. */
+  public static OptionPeriod always() {
+    return new OptionPeriod(LocalDate.MIN, Optional.empty());
   }
 
   /** Whether the option is in force on {@code day}. */

@@ -19,13 +19,13 @@ public enum MatchOutcome {
     this.rank = rank;
   }
 
-  /** Higher is better: MATCH 2, CLOSE_MATCH 1, NO_MATCH 0. */
-  int rank() {
-    return rank;
-  }
-
   /** Returns the weaker of the two outcomes. */
   static MatchOutcome weaker(MatchOutcome a, MatchOutcome b) {
     return a.rank <= b.rank ? a : b;
+  }
+
+  /** Higher is better: MATCH 2, CLOSE_MATCH 1, NO_MATCH 0. */
+  int rank() {
+    return rank;
   }
 }

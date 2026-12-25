@@ -42,15 +42,6 @@ public final class FileEpcDirectory implements EpcDirectory, AutoCloseable {
   private record Loaded(StaticEpcDirectory directory, EdsFile content, FileTime time, long size) {}
 
   /**
-   * Reads {@code file}, whose format is taken from its extension.
-   *
-   * @throws EdsFormatException if the file cannot be read or breaks a rule of the EPC schema
-   */
-  public static FileEpcDirectory of(Path file) {
-    return new FileEpcDirectory(file, EdsFileLoader.Format.of(file.getFileName().toString()), null);
-  }
-
-  /**
    * Reads {@code file} in the given format. If {@code checksumFile} is not null, each read first
    * checks the file against that {@code sha256sum.txt}.
    *
@@ -66,18 +57,13 @@ public final class FileEpcDirectory implements EpcDirectory, AutoCloseable {
     this.current = read();
   }
 
-  private Loaded read() {
-    try {
-      FileTime time = Files.getLastModifiedTime(file);
-      long size = Files.size(file);
-      if (checksumFile != null) {
-        EdsFileLoader.verifyChecksum(file, checksumFile);
-      }
-      EdsFile content = EdsFileLoader.load(file, format);
-      return new Loaded(content.directory(), content, time, size);
-    } catch (IOException e) {
-      throw new EdsFormatException("The EDS file could not be read", e);
-    }
+  /**
+   * Reads {@code file}, whose format is taken from its extension.
+   *
+   * @throws EdsFormatException if the file cannot be read or breaks a rule of the EPC schema
+   */
+  public static FileEpcDirectory of(Path file) {
+    return new FileEpcDirectory(file, EdsFileLoader.Format.of(file.getFileName().toString()), null);
   }
 
   /**
@@ -171,5 +157,19 @@ public final class FileEpcDirectory implements EpcDirectory, AutoCloseable {
   /** The date of the file now in use, when its format carries one (not CSV). */
   public Optional<LocalDate> fileDate() {
     return current.content().fileDate();
+  }
+
+  private Loaded read() {
+    try {
+      FileTime time = Files.getLastModifiedTime(file);
+      long size = Files.size(file);
+      if (checksumFile != null) {
+        EdsFileLoader.verifyChecksum(file, checksumFile);
+      }
+      EdsFile content = EdsFileLoader.load(file, format);
+      return new Loaded(content.directory(), content, time, size);
+    } catch (IOException e) {
+      throw new EdsFormatException("The EDS file could not be read", e);
+    }
   }
 }

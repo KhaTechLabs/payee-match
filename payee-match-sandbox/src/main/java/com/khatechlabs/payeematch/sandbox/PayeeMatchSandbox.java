@@ -261,14 +261,14 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     server.start();
   }
 
-  /** Starts a builder with the standard accounts and faults. */
-  public static Builder builder() {
-    return new Builder();
-  }
-
   /** Starts a sandbox with the default settings. */
   public static PayeeMatchSandbox start() {
     return builder().start();
+  }
+
+  /** Starts a builder with the standard accounts and faults. */
+  public static Builder builder() {
+    return new Builder();
   }
 
   // --- Addresses and client set-up -----------------------------------------------------------
@@ -458,19 +458,6 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     return StaticEpcDirectory.of(list);
   }
 
-  /** The same participant with one role, as the EDS lists the sandbox PSP and its requesters. */
-  private static VopParticipant withRoles(VopParticipant p, VopRole role) {
-    return new VopParticipant(
-        p.bic(),
-        p.authorisations(),
-        p.endpoints(),
-        p.options(),
-        Set.of(role),
-        p.accountHoldingBics(),
-        p.readiness(),
-        p.leaving());
-  }
-
   /**
    * Finds the PSP for the sandbox's IBANs: bank code {@value SandboxEuScenarios#BANK_CODE} is the
    * sandbox, {@value SandboxEuScenarios#NOT_IN_SCHEME_BANK_CODE} a PSP outside the scheme.
@@ -551,6 +538,19 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
     }
+  }
+
+  /** The same participant with one role, as the EDS lists the sandbox PSP and its requesters. */
+  private static VopParticipant withRoles(VopParticipant p, VopRole role) {
+    return new VopParticipant(
+        p.bic(),
+        p.authorisations(),
+        p.endpoints(),
+        p.options(),
+        Set.of(role),
+        p.accountHoldingBics(),
+        p.readiness(),
+        p.leaving());
   }
 
   // --- HTTP ------------------------------------------------------------------------------------
@@ -833,20 +833,24 @@ public final class PayeeMatchSandbox implements AutoCloseable {
 
     private record ExtraClient(String id, java.security.PublicKey key) {}
 
-    private Transport transport = Transport.MUTUAL_TLS;
-    private boolean signing = true;
-    private SandboxPki pki;
     private final List<String> serverNames = new ArrayList<>();
-    private SandboxAccounts accounts = SandboxAccounts.standard();
-    private SandboxEuAccounts euAccounts = SandboxEuAccounts.standard();
-    private PayeeMatcher euMatcher;
     private final Map<Bic, String> euRequesters =
         new LinkedHashMap<>(
             Map.of(SandboxEuScenarios.REQUESTER_BIC, SandboxPki.REQUESTER_AUTHORISATION));
     private final Set<Bic> euCharacterAgreements = new LinkedHashSet<>();
+    private final Map<String, Fault> faults = new LinkedHashMap<>(standardFaults());
+    private final List<ResponderListener> listeners = new ArrayList<>();
+    private final Map<String, ExtraClient> extraClients = new LinkedHashMap<>();
+    private final Map<String, java.security.PublicKey> extraSigningKeys = new LinkedHashMap<>();
+
+    private Transport transport = Transport.MUTUAL_TLS;
+    private boolean signing = true;
+    private SandboxPki pki;
+    private SandboxAccounts accounts = SandboxAccounts.standard();
+    private SandboxEuAccounts euAccounts = SandboxEuAccounts.standard();
+    private PayeeMatcher euMatcher;
     private WireCodec codec = SandboxFormat.wireCodec();
     private PayeeMatcher matcher;
-    private final Map<String, Fault> faults = new LinkedHashMap<>(standardFaults());
     private Duration latencyMin = Duration.ZERO;
     private Duration latencyMax = Duration.ZERO;
     private double randomFaultRate;
@@ -855,9 +859,6 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     private String bindHost = "127.0.0.1";
     private String publicHost;
     private int port;
-    private final List<ResponderListener> listeners = new ArrayList<>();
-    private final Map<String, ExtraClient> extraClients = new LinkedHashMap<>();
-    private final Map<String, java.security.PublicKey> extraSigningKeys = new LinkedHashMap<>();
 
     private Builder() {}
 
