@@ -43,8 +43,7 @@ class EdsFileLoaderTest {
   }
 
   private static EdsFile read(String text, EdsFileLoader.Format format) {
-    return EdsFileLoader.read(
-        new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), format);
+    return EdsFileLoader.read(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), format);
   }
 
   private static EdsFile sample(EdsFileLoader.Format format) throws IOException {
@@ -116,23 +115,14 @@ class EdsFileLoaderTest {
       URI backup = URI.create("https://vop-backup.alpha.example.com/vop/v1/payee-verifications");
       URI test = URI.create("https://vop-test.alpha.example.com/vop/v1/payee-verifications");
 
-      assertEquals(
-          List.of(primary, backup),
-          alpha.addresses(EdsEnvironment.LIVE, 1, NOW, Bic.parse("ALPHDEFFXXX")));
+      assertEquals(List.of(primary, backup), alpha.addresses(EdsEnvironment.LIVE, 1, NOW, Bic.parse("ALPHDEFFXXX")));
       // The branch BIC is served by the first address only.
-      assertEquals(
-          List.of(primary), alpha.addresses(EdsEnvironment.LIVE, 1, NOW, Bic.parse("ALPHDEFF100")));
+      assertEquals(List.of(primary), alpha.addresses(EdsEnvironment.LIVE, 1, NOW, Bic.parse("ALPHDEFF100")));
       assertEquals(List.of(test), alpha.addresses(EdsEnvironment.TEST, 1, NOW));
       // A bank the participant does not answer for gets no address.
       assertTrue(alpha.addresses(EdsEnvironment.LIVE, 1, NOW, Bic.parse("GAMMITMMXXX")).isEmpty());
       // The backup record stops at its end time.
-      assertEquals(
-          List.of(primary),
-          alpha.addresses(
-              EdsEnvironment.LIVE,
-              1,
-              Instant.parse("2031-01-01T00:00:00Z"),
-              Bic.parse("ALPHDEFFXXX")));
+      assertEquals(List.of(primary), alpha.addresses(EdsEnvironment.LIVE, 1, Instant.parse("2031-01-01T00:00:00Z"), Bic.parse("ALPHDEFFXXX")));
     }
   }
 
@@ -151,9 +141,7 @@ class EdsFileLoaderTest {
 
   @Test
   void quotedCsvValuesMayHoldQuotesAndLineBreaks() {
-    String csv =
-        "participantBic,participantName,countryCode,scheme,readinessDate\r\n"
-            + "ALPHDEFFXXX,\"Alpha \"\"Bank\"\"\nSE\",DE,VOP,2025-02-01\r\n";
+    String csv = "participantBic,participantName,countryCode,scheme,readinessDate\r\n" + "ALPHDEFFXXX,\"Alpha \"\"Bank\"\"\nSE\",DE,VOP,2025-02-01\r\n";
     EdsFile file = read(csv, EdsFileLoader.Format.CSV);
     assertEquals(1, file.participants().size());
   }
@@ -166,52 +154,33 @@ class EdsFileLoaderTest {
    */
   @Test
   void csvRowsOfOneParticipantMayLeaveCellsBlankButNotDisagree() {
-    String head =
-        "participantBic,participantName,countryCode,scheme,readinessDate,leavingDate,environment,"
-            + "operation,apiUri,apiVersion,priorityNumber,accountHoldingBic,startDateTime,endDateTime,note\n";
+    String head = "participantBic,participantName,countryCode,scheme,readinessDate,leavingDate,environment,"
+        + "operation,apiUri,apiVersion,priorityNumber,accountHoldingBic,startDateTime,endDateTime,note\n";
     String uri = "L,postVerificationOfPayeeRequests,https://vop.alpha.example.com/p,1,1,";
     String a = "ALPHDEFFXXX,Alpha Bank,DE,VOP,2025-02-01,2025-12-31," + uri;
     String b = "ALPHDEFFXXX,Alpha Bank,DE,VOP,2025-02-01,," + uri;
-    EdsFile file =
-        read(
-            head
-                + a
-                + "ALPHDEFFXXX,2025-01-01T00:00:00Z,,first note\n"
-                + b
-                + "ALPHDEFF100,2025-01-01T00:00:00Z,,another note\n",
-            EdsFileLoader.Format.CSV);
+    EdsFile file = read(head + a + "ALPHDEFFXXX,2025-01-01T00:00:00Z,,first note\n" + b + "ALPHDEFF100,2025-01-01T00:00:00Z,,another note\n", EdsFileLoader.Format.CSV);
     VopParticipant alpha = file.participants().get(0);
     assertEquals(LocalDate.of(2025, 12, 31), alpha.leaving().orElseThrow());
     assertEquals(1, alpha.endpoints().size());
     assertEquals(2, alpha.endpoints().get(0).accountHoldingBics().size());
 
     String other = "ALPHDEFFXXX,Alpha Bank,DE,VOP,2025-02-01,2026-06-30," + uri;
-    rejected(
-        EdsFileLoader.Format.CSV,
-        head
-            + a
-            + "ALPHDEFFXXX,2025-01-01T00:00:00Z,,\n"
-            + other
-            + "ALPHDEFF100,2025-01-01T00:00:00Z,,\n");
+    rejected(EdsFileLoader.Format.CSV, head + a + "ALPHDEFFXXX,2025-01-01T00:00:00Z,,\n" + other + "ALPHDEFF100,2025-01-01T00:00:00Z,,\n");
   }
 
   @Test
   void csvColumnsMayComeInAnyOrderAndWithAByteOrderMark() {
-    String csv =
-        "﻿readinessDate,scheme,countryCode,participantName,participantBic\n"
-            + "2025-02-01,VOP,DE,Alpha Bank,ALPHDEFFXXX\n";
+    String csv = "﻿readinessDate,scheme,countryCode,participantName,participantBic\n" + "2025-02-01,VOP,DE,Alpha Bank,ALPHDEFFXXX\n";
     EdsFile file = read(csv, EdsFileLoader.Format.CSV);
     assertEquals(Bic.parse("ALPHDEFFXXX"), file.participants().get(0).bic());
   }
 
   @Test
   void otherOperationsAndUnknownRolesAreSkipped() throws IOException {
-    String json =
-        resource("sample.json")
-            .replace(
-                "\"operation\": \"postVerificationOfPayeeRequests\",\n            \"apiUri\": \"https://vop.gamma",
-                "\"operation\": \"somethingElse\",\n            \"apiUri\": \"https://vop.gamma")
-            .replace("\"code\": \"RESPON\"}]", "\"code\": \"RESPON\"}, {\"code\": \"NEWROL\"}]");
+    String json = resource("sample.json")
+        .replace("\"operation\": \"postVerificationOfPayeeRequests\",\n            \"apiUri\": \"https://vop.gamma", "\"operation\": \"somethingElse\",\n            \"apiUri\": \"https://vop.gamma")
+        .replace("\"code\": \"RESPON\"}]", "\"code\": \"RESPON\"}, {\"code\": \"NEWROL\"}]");
     VopParticipant gamma = read(json, EdsFileLoader.Format.JSON).participants().get(2);
     assertTrue(gamma.endpoints().isEmpty());
     assertEquals(Set.of(VopRole.RESPON), gamma.roles());
@@ -231,11 +200,7 @@ class EdsFileLoaderTest {
   void theChecksumFileIsChecked(@TempDir Path dir) throws Exception {
     Path file = dir.resolve("EDS-VOP-V1-F-2026-03-04.csv");
     Files.writeString(file, resource("sample.csv"), StandardCharsets.UTF_8);
-    String digest =
-        HexFormat.of()
-            .formatHex(
-                java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(Files.readAllBytes(file)));
+    String digest = HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
     Path sums = dir.resolve("sha256sum.txt");
 
     Files.writeString(sums, digest + "  " + file.getFileName() + "\n");
@@ -257,8 +222,7 @@ class EdsFileLoaderTest {
     assertThrows(EdsFormatException.class, () -> read(text, format));
   }
 
-  private static void rejectedInAll(String from, String xmlTo, String jsonTo, String csvTo)
-      throws IOException {
+  private static void rejectedInAll(String from, String xmlTo, String jsonTo, String csvTo) throws IOException {
     rejected(EdsFileLoader.Format.XML, resource("sample.xml").replace(from, xmlTo));
     rejected(EdsFileLoader.Format.JSON, resource("sample.json").replace(from, jsonTo));
     rejected(EdsFileLoader.Format.CSV, resource("sample.csv").replace(from, csvTo));
@@ -276,22 +240,13 @@ class EdsFileLoaderTest {
 
   @Test
   void anAddressThatIsNotHttpsIsRejected() throws IOException {
-    rejectedInAll(
-        "https://vop.gamma.example.com",
-        "http://vop.gamma.example.com",
-        "http://vop.gamma.example.com",
-        "http://vop.gamma.example.com");
+    rejectedInAll("https://vop.gamma.example.com", "http://vop.gamma.example.com", "http://vop.gamma.example.com", "http://vop.gamma.example.com");
   }
 
   @Test
   void anUnknownEnvironmentIsRejected() throws IOException {
-    rejected(
-        EdsFileLoader.Format.XML,
-        resource("sample.xml")
-            .replace("<environment>T</environment>", "<environment>X</environment>"));
-    rejected(
-        EdsFileLoader.Format.JSON,
-        resource("sample.json").replace("\"environment\": \"T\"", "\"environment\": \"X\""));
+    rejected(EdsFileLoader.Format.XML, resource("sample.xml").replace("<environment>T</environment>", "<environment>X</environment>"));
+    rejected(EdsFileLoader.Format.JSON, resource("sample.json").replace("\"environment\": \"T\"", "\"environment\": \"X\""));
     rejected(EdsFileLoader.Format.CSV, resource("sample.csv").replace(",T,post", ",X,post"));
   }
 
@@ -303,27 +258,19 @@ class EdsFileLoaderTest {
   @Test
   void aWrongSchemeOrProductIsRejected() throws IOException {
     rejected(EdsFileLoader.Format.XML, resource("sample.xml").replace("eds-vop-v1", "eds-srtp-v1"));
-    rejected(
-        EdsFileLoader.Format.JSON, resource("sample.json").replace("eds-vop-v1", "eds-srtp-v1"));
-    rejected(
-        EdsFileLoader.Format.XML,
-        resource("sample.xml").replace("<code>VOP</code>", "<code>SRTP</code>"));
+    rejected(EdsFileLoader.Format.JSON, resource("sample.json").replace("eds-vop-v1", "eds-srtp-v1"));
+    rejected(EdsFileLoader.Format.XML, resource("sample.xml").replace("<code>VOP</code>", "<code>SRTP</code>"));
     rejected(EdsFileLoader.Format.CSV, resource("sample.csv").replace(",VOP,", ",SRTP,"));
   }
 
   @Test
   void aDeltaFileIsRejected() throws IOException {
-    rejected(
-        EdsFileLoader.Format.XML,
-        resource("sample.xml").replace("fileType=\"full\"", "fileType=\"delta\""));
+    rejected(EdsFileLoader.Format.XML, resource("sample.xml").replace("fileType=\"full\"", "fileType=\"delta\""));
   }
 
   @Test
   void anAddressWithoutAnAccountHoldingBicIsRejected() throws IOException {
-    rejected(
-        EdsFileLoader.Format.JSON,
-        resource("sample.json")
-            .replace("\"accountHoldingBics\": [\"GAMMITMMXXX\"],", "\"accountHoldingBics\": [],"));
+    rejected(EdsFileLoader.Format.JSON, resource("sample.json").replace("\"accountHoldingBics\": [\"GAMMITMMXXX\"],", "\"accountHoldingBics\": [],"));
   }
 
   @Test
@@ -337,19 +284,12 @@ class EdsFileLoaderTest {
     int start = xml.lastIndexOf("<schemeParticipant>");
     int end = xml.indexOf("</schemeParticipant>", start) + "</schemeParticipant>".length();
     String again = xml.substring(start, end);
-    rejected(
-        EdsFileLoader.Format.XML,
-        xml.replace("</schemeParticipants>", again + "</schemeParticipants>"));
+    rejected(EdsFileLoader.Format.XML, xml.replace("</schemeParticipants>", again + "</schemeParticipants>"));
   }
 
   @Test
-  void twoParticipantsAnsweringForTheSameBicAreRejectedWhenTheDirectoryIsBuilt()
-      throws IOException {
-    String json =
-        resource("sample.json")
-            .replace(
-                "\"accountHoldingBics\": [\"GAMMITMMXXX\"]",
-                "\"accountHoldingBics\": [\"GAMMITMMXXX\", \"ALPHDEFF100\", \"ZZZZDEFFXXX\"]");
+  void twoParticipantsAnsweringForTheSameBicAreRejectedWhenTheDirectoryIsBuilt() throws IOException {
+    String json = resource("sample.json").replace("\"accountHoldingBics\": [\"GAMMITMMXXX\"]", "\"accountHoldingBics\": [\"GAMMITMMXXX\", \"ALPHDEFF100\", \"ZZZZDEFFXXX\"]");
     EdsFile file = read(json, EdsFileLoader.Format.JSON);
     // Alpha lists ALPHDEFF100 as well as Gamma: ambiguous, so no directory.
     assertThrows(EdsFormatException.class, file::directory);
@@ -359,14 +299,9 @@ class EdsFileLoaderTest {
   void anXmlFileWithADoctypeIsRefused(@TempDir Path dir) throws IOException {
     Path secret = dir.resolve("secret.txt");
     Files.writeString(secret, "do-not-read");
-    String xml =
-        "<?xml version=\"1.0\"?><!DOCTYPE schemeParticipants [<!ENTITY x SYSTEM \""
-            + secret.toUri()
-            + "\">]><schemeParticipants product=\"eds-vop-v1\" fileType=\"full\" "
-            + "fileDate=\"2026-03-04\" effectiveDateTime=\"2026-03-05T00:00:00Z\">&x;"
-            + "</schemeParticipants>";
-    EdsFormatException e =
-        assertThrows(EdsFormatException.class, () -> read(xml, EdsFileLoader.Format.XML));
+    String xml = "<?xml version=\"1.0\"?><!DOCTYPE schemeParticipants [<!ENTITY x SYSTEM \"" + secret.toUri() + "\">]><schemeParticipants product=\"eds-vop-v1\" fileType=\"full\" "
+        + "fileDate=\"2026-03-04\" effectiveDateTime=\"2026-03-05T00:00:00Z\">&x;" + "</schemeParticipants>";
+    EdsFormatException e = assertThrows(EdsFormatException.class, () -> read(xml, EdsFileLoader.Format.XML));
     assertFalse(String.valueOf(e.getMessage()).contains("do-not-read"));
   }
 
@@ -382,22 +317,14 @@ class EdsFileLoaderTest {
 
   @Test
   void anErrorNamesTheFieldButNotTheValue() throws IOException {
-    EdsFormatException e =
-        assertThrows(
-            EdsFormatException.class,
-            () ->
-                read(
-                    resource("sample.json").replace("PSDDE-BAFIN-100001", "SECRET-VALUE"),
-                    EdsFileLoader.Format.JSON));
+    EdsFormatException e = assertThrows(EdsFormatException.class, () -> read(resource("sample.json").replace("PSDDE-BAFIN-100001", "SECRET-VALUE"), EdsFileLoader.Format.JSON));
     assertTrue(e.getMessage().contains("nan"));
     assertFalse(e.getMessage().contains("SECRET-VALUE"));
   }
 
   @Test
   void anEmptyListOfParticipantsIsAnEmptyDirectory() {
-    String json =
-        "{\"product\":\"eds-vop-v1\",\"fileType\":\"full\",\"fileDate\":\"2026-03-04\","
-            + "\"effectiveDateTime\":\"2026-03-05T00:00:00Z\",\"schemeParticipants\":[]}";
+    String json = "{\"product\":\"eds-vop-v1\",\"fileType\":\"full\",\"fileDate\":\"2026-03-04\"," + "\"effectiveDateTime\":\"2026-03-05T00:00:00Z\",\"schemeParticipants\":[]}";
     EdsFile file = read(json, EdsFileLoader.Format.JSON);
     assertEquals(0, file.directory().size());
   }

@@ -63,25 +63,19 @@ public final class EpcVopResponder {
    *     basic Latin set; empty by default. Compared by BIC11
    * @throws IllegalArgumentException if the matcher would not disclose the name on a close match
    */
-  public EpcVopResponder(
-      PayeeMatcher matcher, Set<String> supportedSchemes, Set<Bic> characterAgreements) {
+  public EpcVopResponder(PayeeMatcher matcher, Set<String> supportedSchemes, Set<Bic> characterAgreements) {
     if (matcher == null || supportedSchemes == null || characterAgreements == null) {
       throw new IllegalArgumentException("arguments must not be null");
     }
     DisclosurePolicy d = matcher.config().disclosurePolicy();
     if (!d.personalCloseMatch() || !d.businessCloseMatch()) {
-      throw new IllegalArgumentException(
-          "The VOP scheme returns the name with every close match: the matcher's disclosure"
-              + " policy must allow it for personal and business accounts");
+      throw new IllegalArgumentException("The VOP scheme returns the name with every close match: the matcher's disclosure" + " policy must allow it for personal and business accounts");
     }
     this.matcher = matcher;
     TreeSet<String> schemes = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     schemes.addAll(supportedSchemes);
     this.supportedSchemes = schemes;
-    this.characterAgreements =
-        characterAgreements.stream()
-            .map(Bic::bic11)
-            .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    this.characterAgreements = characterAgreements.stream().map(Bic::bic11).collect(java.util.stream.Collectors.toUnmodifiableSet());
   }
 
   /** A responder for name checks only, with no character agreements. */
@@ -101,13 +95,8 @@ public final class EpcVopResponder {
    * @throws VopException with {@link VopErrorCode#FORMAT_ERROR} pointing at {@code /party/name}
    */
   public void requireAllowedCharacters(VopCheck check) {
-    if (check.name().isPresent()
-        && !SepaCharacters.isBasic(check.name().get())
-        && !hasCharacterAgreement(check.requester())) {
-      throw new VopException(
-          VopErrorCode.FORMAT_ERROR,
-          "Name has characters outside the basic Latin set",
-          "/party/name");
+    if (check.name().isPresent() && !SepaCharacters.isBasic(check.name().get()) && !hasCharacterAgreement(check.requester())) {
+      throw new VopException(VopErrorCode.FORMAT_ERROR, "Name has characters outside the basic Latin set", "/party/name");
     }
   }
 
@@ -123,41 +112,26 @@ public final class EpcVopResponder {
     if (check.identifier().isPresent()) {
       return respondToIdentifier(check.identifier().get(), lookup);
     }
-    if (!(lookup instanceof VopAccountLookup.Found found)
-        || found.account().status() != AccountStatus.ACTIVE) {
+    if (!(lookup instanceof VopAccountLookup.Found found) || found.account().status() != AccountStatus.ACTIVE) {
       return VopAnswer.name(VopMatchCode.NOAP);
     }
     RegisteredAccount account = found.account();
     MatchResult result;
     try {
-      result =
-          matcher.evaluate(
-              MatchRequest.of(
-                      check.name().get(), account.name(), account.type(), check.iban().country())
-                  .withTradingNames(account.tradingNames())
-                  .withJointHolders(account.jointHolders()));
+      result = matcher
+          .evaluate(MatchRequest.of(check.name().get(), account.name(), account.type(), check.iban().country()).withTradingNames(account.tradingNames()).withJointHolders(account.jointHolders()));
     } catch (RequestLimitExceededException e) {
       throw new VopException(VopErrorCode.FORMAT_ERROR, "Name too long", "/party/name");
     }
     return switch (result.outcome()) {
       case MATCH -> VopAnswer.name(VopMatchCode.MTCH);
       case NO_MATCH -> VopAnswer.name(VopMatchCode.NMTC);
-      case CLOSE_MATCH ->
-          matchedName(result, check.requester())
-              .map(VopAnswer::closeMatch)
-              .orElseGet(() -> VopAnswer.name(VopMatchCode.NOAP));
+      case CLOSE_MATCH -> matchedName(result, check.requester()).map(VopAnswer::closeMatch).orElseGet(() -> VopAnswer.name(VopMatchCode.NOAP));
     };
   }
 
   private Optional<String> matchedName(MatchResult result, Bic requester) {
-    return result
-        .matchedName()
-        .map(
-            name ->
-                hasCharacterAgreement(requester)
-                    ? cut(name.strip())
-                    : SepaCharacters.toBasic(name, NAME_MAX))
-        .filter(name -> EpcVopCodec.isText(name, NAME_MAX));
+    return result.matchedName().map(name -> hasCharacterAgreement(requester) ? cut(name.strip()) : SepaCharacters.toBasic(name, NAME_MAX)).filter(name -> EpcVopCodec.isText(name, NAME_MAX));
   }
 
   private static String cut(String name) {
@@ -169,13 +143,9 @@ public final class EpcVopResponder {
 
   private VopAnswer respondToIdentifier(PartyIdentifier requested, VopAccountLookup lookup) {
     if (!supportedSchemes.contains(requested.scheme())) {
-      throw new VopException(
-          VopErrorCode.FORMAT_ERROR,
-          "Identification code type not supported: " + requested.scheme().toUpperCase(Locale.ROOT),
-          "/party/identification/organisationId");
+      throw new VopException(VopErrorCode.FORMAT_ERROR, "Identification code type not supported: " + requested.scheme().toUpperCase(Locale.ROOT), "/party/identification/organisationId");
     }
-    if (!(lookup instanceof VopAccountLookup.Found found)
-        || found.account().status() != AccountStatus.ACTIVE) {
+    if (!(lookup instanceof VopAccountLookup.Found found) || found.account().status() != AccountStatus.ACTIVE) {
       return VopAnswer.id(VopMatchCode.NOAP);
     }
     if (found.account().type() == AccountType.PERSONAL) {

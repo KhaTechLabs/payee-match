@@ -64,15 +64,13 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * @author Navjyot Joshi
  */
-@AutoConfiguration(
-    afterName = "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration")
+@AutoConfiguration(afterName = "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnBooleanProperty(name = "payeematch.responder.enabled", matchIfMissing = true)
 @EnableConfigurationProperties({ResponderProperties.class, MatchingProperties.class})
 public class PayeeMatchResponderAutoConfiguration {
 
-  private static final Logger LOG =
-      LoggerFactory.getLogger(PayeeMatchResponderAutoConfiguration.class);
+  private static final Logger LOG = LoggerFactory.getLogger(PayeeMatchResponderAutoConfiguration.class);
 
   /** The matcher, with the configured rule pack and settings. */
   @Bean
@@ -93,13 +91,10 @@ public class PayeeMatchResponderAutoConfiguration {
   /** Wraps the application's {@link SchemeCodec} for JSON bodies. */
   @Bean
   @ConditionalOnMissingBean
-  public WireCodec payeeMatchWireCodec(
-      ObjectProvider<SchemeCodec<?, ?>> codecs, ObjectProvider<JsonMapper> mappers) {
+  public WireCodec payeeMatchWireCodec(ObjectProvider<SchemeCodec<?, ?>> codecs, ObjectProvider<JsonMapper> mappers) {
     SchemeCodec<?, ?> codec = codecs.getIfUnique();
     if (codec == null) {
-      throw new IllegalStateException(
-          "The payee-match responder needs one SchemeCodec bean for the request and response"
-              + " messages of the scheme specification, or a WireCodec bean");
+      throw new IllegalStateException("The payee-match responder needs one SchemeCodec bean for the request and response" + " messages of the scheme specification, or a WireCodec bean");
     }
     JsonMapper mapper = mappers.getIfAvailable(JsonMapper::new);
     return wrap(codec, mapper);
@@ -108,9 +103,7 @@ public class PayeeMatchResponderAutoConfiguration {
   /** Remembers request signatures to reject replays; one instance only, so replace when scaled. */
   @Bean
   @ConditionalOnMissingBean
-  @ConditionalOnBooleanProperty(
-      name = "payeematch.responder.signing.enabled",
-      matchIfMissing = true)
+  @ConditionalOnBooleanProperty(name = "payeematch.responder.signing.enabled", matchIfMissing = true)
   public ReplayCache payeeMatchReplayCache(ResponderProperties properties) {
     return new InMemoryReplayCache(properties.signing().replayCacheSize(), Clock.systemUTC());
   }
@@ -118,10 +111,7 @@ public class PayeeMatchResponderAutoConfiguration {
   /** Verifies request signatures and signs answers. */
   @Bean
   @ConditionalOnMissingBean
-  public MessageSigning payeeMatchMessageSigning(
-      ResponderProperties properties,
-      ObjectProvider<PublicKeyResolver> resolvers,
-      ObjectProvider<ReplayCache> replayCaches,
+  public MessageSigning payeeMatchMessageSigning(ResponderProperties properties, ObjectProvider<PublicKeyResolver> resolvers, ObjectProvider<ReplayCache> replayCaches,
       ObjectProvider<DetachedJwsSigner> signers) {
     ResponderProperties.Signing s = properties.signing();
     if (!s.enabled()) {
@@ -131,19 +121,11 @@ public class PayeeMatchResponderAutoConfiguration {
     PublicKeyResolver resolver = resolvers.getIfUnique();
     if (resolver == null) {
       throw new IllegalStateException(
-          "Message signing needs a PublicKeyResolver bean that finds requesters' signing keys,"
-              + " for example from the scheme directory;"
-              + " or set payeematch.responder.signing.enabled=false");
+          "Message signing needs a PublicKeyResolver bean that finds requesters' signing keys," + " for example from the scheme directory;" + " or set payeematch.responder.signing.enabled=false");
     }
-    String issuedAt =
-        s.issuedAtHeader() == null || s.issuedAtHeader().isBlank() ? null : s.issuedAtHeader();
-    DetachedJwsVerifier.Builder verifier =
-        DetachedJwsVerifier.builder(resolver)
-            .issuedAtHeader(issuedAt)
-            .requiredHeaders(s.requiredHeaders().toArray(String[]::new))
-            .optionalCriticalHeaders(s.optionalHeaders().toArray(String[]::new))
-            .maxAge(s.maxAge())
-            .clockSkew(s.clockSkew());
+    String issuedAt = s.issuedAtHeader() == null || s.issuedAtHeader().isBlank() ? null : s.issuedAtHeader();
+    DetachedJwsVerifier.Builder verifier = DetachedJwsVerifier.builder(resolver).issuedAtHeader(issuedAt).requiredHeaders(s.requiredHeaders().toArray(String[]::new))
+        .optionalCriticalHeaders(s.optionalHeaders().toArray(String[]::new)).maxAge(s.maxAge()).clockSkew(s.clockSkew());
     if (!s.allowedAlgorithms().isEmpty()) {
       verifier.allowedAlgorithms(s.allowedAlgorithms().toArray(JwsAlgorithm[]::new));
     }
@@ -171,56 +153,34 @@ public class PayeeMatchResponderAutoConfiguration {
   /** The request pipeline. */
   @Bean
   @ConditionalOnMissingBean
-  public ResponderEngine payeeMatchResponderEngine(
-      ResponderProperties properties,
-      UkCopResponder responder,
-      ObjectProvider<UkAccountDirectory> directories,
-      WireCodec codec,
-      MessageSigning signing,
-      ObjectProvider<AccessTokenVerifier> tokenVerifiers,
-      ObjectProvider<SignerCheck> signerChecks,
-      ObjectProvider<RequestGate> gates,
-      ObjectProvider<ResponderListener> listeners,
-      LookupPool pool,
+  public ResponderEngine payeeMatchResponderEngine(ResponderProperties properties, UkCopResponder responder, ObjectProvider<UkAccountDirectory> directories, WireCodec codec, MessageSigning signing,
+      ObjectProvider<AccessTokenVerifier> tokenVerifiers, ObjectProvider<SignerCheck> signerChecks, ObjectProvider<RequestGate> gates, ObjectProvider<ResponderListener> listeners, LookupPool pool,
       Environment environment) {
     ResponderMode mode = properties.mode();
     if (mode == null) {
-      throw new IllegalStateException(
-          "Set payeematch.responder.mode to direct (the responder faces requesters and checks"
-              + " mutual TLS and tokens) or proxy (a gateway in front does)");
+      throw new IllegalStateException("Set payeematch.responder.mode to direct (the responder faces requesters and checks" + " mutual TLS and tokens) or proxy (a gateway in front does)");
     }
     UkAccountDirectory directory = directories.getIfUnique();
     if (directory == null) {
-      throw new IllegalStateException(
-          "The payee-match responder needs one UkAccountDirectory bean that looks accounts up");
+      throw new IllegalStateException("The payee-match responder needs one UkAccountDirectory bean that looks accounts up");
     }
     AccessTokenVerifier tokens = tokenVerifiers.getIfUnique();
     if (mode == ResponderMode.DIRECT) {
       String clientAuth = environment.getProperty("server.ssl.client-auth", "");
       if (!clientAuth.toLowerCase(Locale.ROOT).equals("need")) {
-        throw new IllegalStateException(
-            "Direct mode needs mutual TLS: set server.ssl.client-auth=need with server SSL");
+        throw new IllegalStateException("Direct mode needs mutual TLS: set server.ssl.client-auth=need with server SSL");
       }
       if (tokens == null) {
-        throw new IllegalStateException(
-            "Direct mode needs an AccessTokenVerifier bean that checks requesters' access tokens");
+        throw new IllegalStateException("Direct mode needs an AccessTokenVerifier bean that checks requesters' access tokens");
       }
     }
     if (properties.maxBodySize().toBytes() > Integer.MAX_VALUE - 1) {
       throw new IllegalStateException("payeematch.responder.max-body-size is too large");
     }
     List<ResponderListener> all = listeners.orderedStream().toList();
-    ResponderEngine.Builder b =
-        ResponderEngine.builder(responder, directory, codec)
-            .mode(mode)
-            .accessTokenVerifier(tokens)
-            .messageSigning(signing)
-            .signerCheck(signerCheck(properties.signing(), signing, signerChecks))
-            .signatureHeader(properties.signing().header())
-            .requestGate(gates.getIfUnique(RequestGate::open))
-            .listeners(all)
-            .lookupExecutor(pool.executor(), properties.lookupTimeout())
-            .maxBodyBytes((int) properties.maxBodySize().toBytes());
+    ResponderEngine.Builder b = ResponderEngine.builder(responder, directory, codec).mode(mode).accessTokenVerifier(tokens).messageSigning(signing)
+        .signerCheck(signerCheck(properties.signing(), signing, signerChecks)).signatureHeader(properties.signing().header()).requestGate(gates.getIfUnique(RequestGate::open)).listeners(all)
+        .lookupExecutor(pool.executor(), properties.lookupTimeout()).maxBodyBytes((int) properties.maxBodySize().toBytes());
     String key = properties.audit().identifierKey();
     if (key != null && !key.isBlank()) {
       byte[] bytes;
@@ -231,63 +191,41 @@ public class PayeeMatchResponderAutoConfiguration {
       }
       b.pseudonymiser(new AccountPseudonymiser(bytes));
     }
-    LOG.info(
-        "Payee-match responder on {} in {} mode, signing {}",
-        properties.path(),
-        mode.name().toLowerCase(Locale.ROOT),
-        properties.signing().enabled() ? "on" : "off");
+    LOG.info("Payee-match responder on {} in {} mode, signing {}", properties.path(), mode.name().toLowerCase(Locale.ROOT), properties.signing().enabled() ? "on" : "off");
     return b.build();
   }
 
   /** The HTTP endpoint. */
   @Bean
-  public RouterFunction<ServerResponse> payeeMatchResponderRoute(
-      ResponderEngine engine, ResponderProperties properties) {
-    return new ResponderEndpoint(
-            engine, properties.signing().header(), properties.proxy().clientIdHeader())
-        .route(properties.path());
+  public RouterFunction<ServerResponse> payeeMatchResponderRoute(ResponderEngine engine, ResponderProperties properties) {
+    return new ResponderEndpoint(engine, properties.signing().header(), properties.proxy().clientIdHeader()).route(properties.path());
   }
 
   @SuppressWarnings("unchecked") // The request type is read from the codec's own declaration.
   private static <Q, S> WireCodec wrap(SchemeCodec<Q, S> codec, JsonMapper mapper) {
-    Class<?> type =
-        ResolvableType.forClass(ClassUtils.getUserClass(codec))
-            .as(SchemeCodec.class)
-            .getGeneric(0)
-            .resolve();
+    Class<?> type = ResolvableType.forClass(ClassUtils.getUserClass(codec)).as(SchemeCodec.class).getGeneric(0).resolve();
     if (type == null || type == Object.class) {
-      throw new IllegalStateException(
-          "Cannot tell the request message class of "
-              + codec.getClass().getName()
-              + "; implement SchemeCodec<YourRequest, YourResponse> in a named class, or declare"
-              + " a WireCodec bean with JacksonWireCodec.of(codec, YourRequest.class, mapper)");
+      throw new IllegalStateException("Cannot tell the request message class of " + codec.getClass().getName() + "; implement SchemeCodec<YourRequest, YourResponse> in a named class, or declare"
+          + " a WireCodec bean with JacksonWireCodec.of(codec, YourRequest.class, mapper)");
     }
     return JacksonWireCodec.of(codec, (Class<Q>) type, mapper);
   }
 
   private static DetachedJwsSigner signer(ResponderProperties.Signing s, String issuedAt) {
     if (s.kid() == null || s.kid().isBlank() || s.privateKey() == null) {
-      throw new IllegalStateException(
-          "Message signing needs payeematch.responder.signing.kid and"
-              + " payeematch.responder.signing.private-key, or a DetachedJwsSigner bean");
+      throw new IllegalStateException("Message signing needs payeematch.responder.signing.kid and" + " payeematch.responder.signing.private-key, or a DetachedJwsSigner bean");
     }
     PrivateKey key;
     try (InputStream in = s.privateKey().getInputStream()) {
       key = PemContent.load(in).getPrivateKey();
     } catch (IOException | RuntimeException e) {
-      throw new IllegalStateException(
-          "Cannot read the signing key " + s.privateKey().getDescription(), e);
+      throw new IllegalStateException("Cannot read the signing key " + s.privateKey().getDescription(), e);
     }
     if (key == null) {
       throw new IllegalStateException("No private key in " + s.privateKey().getDescription());
     }
-    DetachedJwsSigner.Builder b =
-        DetachedJwsSigner.builder(key, s.algorithm(), s.kid())
-            .issuedAtHeader(issuedAt)
-            .uniqueIdHeader(
-                s.uniqueIdHeader() == null || s.uniqueIdHeader().isBlank()
-                    ? null
-                    : s.uniqueIdHeader());
+    DetachedJwsSigner.Builder b = DetachedJwsSigner.builder(key, s.algorithm(), s.kid()).issuedAtHeader(issuedAt)
+        .uniqueIdHeader(s.uniqueIdHeader() == null || s.uniqueIdHeader().isBlank() ? null : s.uniqueIdHeader());
     for (Map.Entry<String, String> e : s.criticalHeaders().entrySet()) {
       b.criticalHeader(e.getKey(), e.getValue());
     }
@@ -297,23 +235,17 @@ public class PayeeMatchResponderAutoConfiguration {
     return b.build();
   }
 
-  private static SignerCheck signerCheck(
-      ResponderProperties.Signing s, MessageSigning signing, ObjectProvider<SignerCheck> checks) {
+  private static SignerCheck signerCheck(ResponderProperties.Signing s, MessageSigning signing, ObjectProvider<SignerCheck> checks) {
     SignerCheck check = checks.getIfUnique();
     if (check != null || !signing.verifiesSignatures()) {
       return check;
     }
     if (s.anySigner()) {
-      LOG.warn(
-          "Payee-match responder accepts request signatures from any known key: the gateway in"
-              + " front must check that each key belongs to its requester");
+      LOG.warn("Payee-match responder accepts request signatures from any known key: the gateway in" + " front must check that each key belongs to its requester");
       return SignerCheck.anySigner();
     }
-    throw new IllegalStateException(
-        "Message signing needs a SignerCheck bean that ties signing keys to requesters, for"
-            + " example SignerCheck.keyOwner(directory::ownerOfKey); or set"
-            + " payeematch.responder.signing.any-signer=true if a gateway in front makes this"
-            + " check");
+    throw new IllegalStateException("Message signing needs a SignerCheck bean that ties signing keys to requesters, for" + " example SignerCheck.keyOwner(directory::ownerOfKey); or set"
+        + " payeematch.responder.signing.any-signer=true if a gateway in front makes this" + " check");
   }
 
   /** Records metrics when Micrometer is in use. */
@@ -350,19 +282,11 @@ public class PayeeMatchResponderAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(name = "payeeMatchResponderHealthIndicator")
-    HealthIndicator payeeMatchResponderHealthIndicator(
-        ResponderEngine engine,
-        LookupPool pool,
-        MatchingProperties matching,
-        ResponderProperties properties) {
+    HealthIndicator payeeMatchResponderHealthIndicator(ResponderEngine engine, LookupPool pool, MatchingProperties matching, ResponderProperties properties) {
       return () -> {
         Health.Builder h = pool.saturated() ? Health.outOfService() : Health.up();
-        return h.withDetail("mode", engine.mode().name().toLowerCase(Locale.ROOT))
-            .withDetail("rulePack", matching.rulePackOr("uk"))
-            .withDetail("signing", properties.signing().enabled())
-            .withDetail("lookupsActive", pool.active())
-            .withDetail("lookupsQueued", pool.queued())
-            .build();
+        return h.withDetail("mode", engine.mode().name().toLowerCase(Locale.ROOT)).withDetail("rulePack", matching.rulePackOr("uk")).withDetail("signing", properties.signing().enabled())
+            .withDetail("lookupsActive", pool.active()).withDetail("lookupsQueued", pool.queued()).build();
       };
     }
   }

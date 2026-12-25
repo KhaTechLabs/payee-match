@@ -35,8 +35,7 @@ public final class JacksonWireCodec<Q, S> implements WireCodec {
   }
 
   /** Wraps {@code codec}, whose request messages are of class {@code requestType}. */
-  public static <Q, S> JacksonWireCodec<Q, S> of(
-      SchemeCodec<Q, S> codec, Class<Q> requestType, JsonMapper mapper) {
+  public static <Q, S> JacksonWireCodec<Q, S> of(SchemeCodec<Q, S> codec, Class<Q> requestType, JsonMapper mapper) {
     return new JacksonWireCodec<>(codec, requestType, mapper);
   }
 

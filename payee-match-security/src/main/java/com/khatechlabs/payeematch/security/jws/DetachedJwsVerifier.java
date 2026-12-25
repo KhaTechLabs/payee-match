@@ -56,8 +56,7 @@ public final class DetachedJwsVerifier {
   public static final int MIN_RSA_KEY_BITS = 2048;
 
   /** A signature that passed every check, with its headers for further checks by the caller. */
-  public record VerifiedSignature(
-      String kid, JwsAlgorithm algorithm, Optional<Instant> issuedAt, Map<String, Object> headers) {
+  public record VerifiedSignature(String kid, JwsAlgorithm algorithm, Optional<Instant> issuedAt, Map<String, Object> headers) {
 
     /** Copies the headers. */
     public VerifiedSignature {
@@ -147,8 +146,7 @@ public final class DetachedJwsVerifier {
     if (kid == null || kid.isBlank()) {
       throw new JwsVerificationException("Signature has no key identifier");
     }
-    PublicKey key =
-        keys.resolve(kid).orElseThrow(() -> new JwsVerificationException("Signing key is unknown"));
+    PublicKey key = keys.resolve(kid).orElseThrow(() -> new JwsVerificationException("Signing key is unknown"));
     byte[] signingInput = DetachedJws.signingInput(encodedHeader, payload);
     boolean valid;
     try {
@@ -181,8 +179,7 @@ public final class DetachedJwsVerifier {
     }
   }
 
-  private Optional<Instant> issuedAt(JWSHeader header, Set<String> crit)
-      throws JwsVerificationException {
+  private Optional<Instant> issuedAt(JWSHeader header, Set<String> crit) throws JwsVerificationException {
     if (issuedAtHeader == null) {
       return Optional.empty();
     }
@@ -201,8 +198,7 @@ public final class DetachedJwsVerifier {
     return Optional.of(iat);
   }
 
-  private static JWSVerifier verifier(JwsAlgorithm algorithm, PublicKey key, Set<String> crit)
-      throws JwsVerificationException, JOSEException {
+  private static JWSVerifier verifier(JwsAlgorithm algorithm, PublicKey key, Set<String> crit) throws JwsVerificationException, JOSEException {
     // The critical headers were checked above, so the library is told they are handled.
     Set<String> handled = new HashSet<>(crit);
     if (algorithm == JwsAlgorithm.ES256) {

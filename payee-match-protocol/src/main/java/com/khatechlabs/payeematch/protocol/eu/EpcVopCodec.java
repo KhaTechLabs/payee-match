@@ -59,10 +59,7 @@ public final class EpcVopCodec {
       identifier = Optional.of(identifier(party.identification()));
     }
     VopWire.PartyAccount account = required(body.partyAccount(), "/partyAccount");
-    Iban iban =
-        Iban.tryParse(required(account.iban(), "/partyAccount/iban"))
-            .filter(i -> i.value().equals(account.iban()))
-            .orElseThrow(() -> format("Invalid IBAN", "/partyAccount/iban"));
+    Iban iban = Iban.tryParse(required(account.iban(), "/partyAccount/iban")).filter(i -> i.value().equals(account.iban())).orElseThrow(() -> format("Invalid IBAN", "/partyAccount/iban"));
     Bic responder = agent(body.partyAgent(), "/partyAgent");
     Bic requester = agent(body.requestingAgent(), "/requestingAgent");
     Optional<String> info = Optional.empty();
@@ -81,10 +78,7 @@ public final class EpcVopCodec {
 
   /** Builds the response body for an answer (responder side). */
   public static VopWire.Response encodeResponse(VopAnswer answer) {
-    return new VopWire.Response(
-        answer.nameMatch().map(Enum::name).orElse(null),
-        answer.idMatch().map(Enum::name).orElse(null),
-        answer.matchedName().orElse(null));
+    return new VopWire.Response(answer.nameMatch().map(Enum::name).orElse(null), answer.idMatch().map(Enum::name).orElse(null), answer.matchedName().orElse(null));
   }
 
   /** Builds the body of a request to send (requester side); headers come from the check. */
@@ -94,33 +88,15 @@ public final class EpcVopCodec {
       party = new VopWire.Party(check.name().get(), null);
     } else {
       PartyIdentifier pid = check.identifier().get();
-      VopWire.OrganisationId org =
-          switch (pid.kind()) {
-            case LEI -> new VopWire.OrganisationId(pid.value(), null, null);
-            case BIC -> new VopWire.OrganisationId(null, pid.value(), null);
-            case SCHEME_CODE ->
-                new VopWire.OrganisationId(
-                    null,
-                    null,
-                    List.of(
-                        new VopWire.GenericOrganisationId(
-                            pid.value(), pid.scheme(), null, pid.issuer().orElse(null))));
-            case PROPRIETARY ->
-                new VopWire.OrganisationId(
-                    null,
-                    null,
-                    List.of(
-                        new VopWire.GenericOrganisationId(
-                            pid.value(), null, pid.scheme(), pid.issuer().orElse(null))));
-          };
+      VopWire.OrganisationId org = switch (pid.kind()) {
+        case LEI -> new VopWire.OrganisationId(pid.value(), null, null);
+        case BIC -> new VopWire.OrganisationId(null, pid.value(), null);
+        case SCHEME_CODE -> new VopWire.OrganisationId(null, null, List.of(new VopWire.GenericOrganisationId(pid.value(), pid.scheme(), null, pid.issuer().orElse(null))));
+        case PROPRIETARY -> new VopWire.OrganisationId(null, null, List.of(new VopWire.GenericOrganisationId(pid.value(), null, pid.scheme(), pid.issuer().orElse(null))));
+      };
       party = new VopWire.Party(null, new VopWire.Identification(org));
     }
-    return new VopWire.Request(
-        party,
-        new VopWire.PartyAccount(check.iban().value()),
-        agent(check.responder()),
-        agent(check.requester()),
-        check.accountInformation().map(List::of).orElse(null));
+    return new VopWire.Request(party, new VopWire.PartyAccount(check.iban().value()), agent(check.responder()), agent(check.requester()), check.accountInformation().map(List::of).orElse(null));
   }
 
   /** The {@code X-Request-ID} header value of a check. */
@@ -144,10 +120,7 @@ public final class EpcVopCodec {
       throw format("Response body missing", "");
     }
     try {
-      return new VopAnswer(
-          code(body.partyNameMatch(), "/partyNameMatch"),
-          code(body.partyIdMatch(), "/partyIdMatch"),
-          Optional.ofNullable(body.matchedName()));
+      return new VopAnswer(code(body.partyNameMatch(), "/partyNameMatch"), code(body.partyIdMatch(), "/partyIdMatch"), Optional.ofNullable(body.matchedName()));
     } catch (IllegalArgumentException e) {
       throw format("Invalid response: " + e.getMessage(), "");
     }
@@ -197,10 +170,7 @@ public final class EpcVopCodec {
   private static PartyIdentifier identifier(VopWire.Identification identification) {
     String base = "/party/identification/organisationId";
     VopWire.OrganisationId org = required(identification.organisationId(), base);
-    int given =
-        (org.lei() != null ? 1 : 0)
-            + (org.anyBIC() != null ? 1 : 0)
-            + (org.others() != null ? 1 : 0);
+    int given = (org.lei() != null ? 1 : 0) + (org.anyBIC() != null ? 1 : 0) + (org.others() != null ? 1 : 0);
     if (given != 1) {
       throw format("Exactly one of lei, anyBIC and others is required", base);
     }
@@ -260,15 +230,12 @@ public final class EpcVopCodec {
 
   private static Bic agent(VopWire.Agent agent, String pointer) {
     VopWire.Agent a = required(agent, pointer);
-    VopWire.FinancialInstitutionId fi =
-        required(a.financialInstitutionId(), pointer + "/financialInstitutionId");
+    VopWire.FinancialInstitutionId fi = required(a.financialInstitutionId(), pointer + "/financialInstitutionId");
     String at = pointer + "/financialInstitutionId/bicfi";
     String bicfi = required(fi.bicfi(), at);
     // The Rulebook (AT-C002, AT-D002) and the API specification (BICFI pattern) allow only the
     // eleven-character form on the wire.
-    return Bic.tryParse(bicfi)
-        .filter(b -> b.value().length() == 11 && b.value().equals(bicfi))
-        .orElseThrow(() -> format("Invalid BIC: eleven upper-case characters are required", at));
+    return Bic.tryParse(bicfi).filter(b -> b.value().length() == 11 && b.value().equals(bicfi)).orElseThrow(() -> format("Invalid BIC: eleven upper-case characters are required", at));
   }
 
   private static VopWire.Agent agent(Bic bic) {
@@ -280,21 +247,14 @@ public final class EpcVopCodec {
    * slash and without two slashes in a row (EPC217-08 section 6.3).
    */
   private static void reference(String value, String pointer) {
-    if (!SepaCharacters.isBasic(value)
-        || value.startsWith("/")
-        || value.endsWith("/")
-        || value.contains("//")) {
-      throw format(
-          "Must use basic Latin characters and neither start or end with / nor contain //",
-          pointer);
+    if (!SepaCharacters.isBasic(value) || value.startsWith("/") || value.endsWith("/") || value.contains("//")) {
+      throw format("Must use basic Latin characters and neither start or end with / nor contain //", pointer);
     }
   }
 
   private static void text(String value, int max, String pointer) {
     if (!isText(value, max)) {
-      throw format(
-          "Must be 1 to " + max + " characters, without leading whitespace or control characters",
-          pointer);
+      throw format("Must be 1 to " + max + " characters, without leading whitespace or control characters", pointer);
     }
   }
 

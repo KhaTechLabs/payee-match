@@ -54,12 +54,7 @@ public final class ResponderEngine {
    * @param forwardedClientId the requester as named by the gateway in {@code proxy} mode, if any
    */
   @SuppressWarnings("ArrayRecordComponent") // Carries raw bytes; never compared or hashed.
-  public record Inbound(
-      byte[] body,
-      Optional<String> signature,
-      Optional<String> authorization,
-      Optional<X509Certificate> clientCertificate,
-      Optional<String> forwardedClientId) {
+  public record Inbound(byte[] body, Optional<String> signature, Optional<String> authorization, Optional<X509Certificate> clientCertificate, Optional<String> forwardedClientId) {
 
     /** Validates. */
     public Inbound {
@@ -72,32 +67,27 @@ public final class ResponderEngine {
 
     /** A request with only a body. */
     public static Inbound of(byte[] body) {
-      return new Inbound(
-          body, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+      return new Inbound(body, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     /** Returns a copy with a message signature. */
     public Inbound withSignature(String value) {
-      return new Inbound(
-          body, Optional.ofNullable(value), authorization, clientCertificate, forwardedClientId);
+      return new Inbound(body, Optional.ofNullable(value), authorization, clientCertificate, forwardedClientId);
     }
 
     /** Returns a copy with an {@code Authorization} header. */
     public Inbound withAuthorization(String value) {
-      return new Inbound(
-          body, signature, Optional.ofNullable(value), clientCertificate, forwardedClientId);
+      return new Inbound(body, signature, Optional.ofNullable(value), clientCertificate, forwardedClientId);
     }
 
     /** Returns a copy with a client certificate. */
     public Inbound withClientCertificate(X509Certificate value) {
-      return new Inbound(
-          body, signature, authorization, Optional.ofNullable(value), forwardedClientId);
+      return new Inbound(body, signature, authorization, Optional.ofNullable(value), forwardedClientId);
     }
 
     /** Returns a copy with the requester named by the gateway. */
     public Inbound withForwardedClientId(String value) {
-      return new Inbound(
-          body, signature, authorization, clientCertificate, Optional.ofNullable(value));
+      return new Inbound(body, signature, authorization, clientCertificate, Optional.ofNullable(value));
     }
   }
 
@@ -152,8 +142,7 @@ public final class ResponderEngine {
   }
 
   /** Starts a builder. */
-  public static Builder builder(
-      UkCopResponder responder, UkAccountDirectory directory, WireCodec codec) {
+  public static Builder builder(UkCopResponder responder, UkAccountDirectory directory, WireCodec codec) {
     return new Builder(responder, directory, codec);
   }
 
@@ -181,16 +170,8 @@ public final class ResponderEngine {
       trace.problem = ResponderProblems.internalError();
       out = problem(trace.problem, Map.of());
     }
-    notify(
-        new CheckRecord(
-            start,
-            trace.clientId,
-            out.status(),
-            trace.response.map(PayeeCheckResponse::outcome),
-            trace.response.flatMap(PayeeCheckResponse::reasonCode),
-            trace.accountReference,
-            Optional.ofNullable(trace.problem).map(Problem::title),
-            Duration.ofNanos(System.nanoTime() - startNanos)));
+    notify(new CheckRecord(start, trace.clientId, out.status(), trace.response.map(PayeeCheckResponse::outcome), trace.response.flatMap(PayeeCheckResponse::reasonCode), trace.accountReference,
+        Optional.ofNullable(trace.problem).map(Problem::title), Duration.ofNanos(System.nanoTime() - startNanos)));
     return out;
   }
 
@@ -234,12 +215,8 @@ public final class ResponderEngine {
       return fail(trace, ResponderProblems.invalidSignature(e.getMessage()));
     }
     if (verified.isPresent() && !signerCheck.allows(trace.clientId, verified.get())) {
-      LOG.warn(
-          "Request from {} was signed with key {}, which is not theirs",
-          trace.clientId.orElse("an unnamed requester"),
-          verified.get().kid());
-      return fail(
-          trace, ResponderProblems.forbidden("Signing key does not belong to the requester"));
+      LOG.warn("Request from {} was signed with key {}, which is not theirs", trace.clientId.orElse("an unnamed requester"), verified.get().kid());
+      return fail(trace, ResponderProblems.forbidden("Signing key does not belong to the requester"));
     }
 
     PayeeCheckRequest request;
@@ -340,10 +317,7 @@ public final class ResponderEngine {
 
   private Outbound fail(Trace trace, Problem problem) {
     trace.problem = problem;
-    Map<String, String> headers =
-        problem.status() == 401
-            ? Map.of("WWW-Authenticate", "Bearer")
-            : problem.status() == 503 ? Map.of("Retry-After", "1") : Map.of();
+    Map<String, String> headers = problem.status() == 401 ? Map.of("WWW-Authenticate", "Bearer") : problem.status() == 503 ? Map.of("Retry-After", "1") : Map.of();
     return problem(problem, headers);
   }
 
@@ -498,10 +472,8 @@ public final class ResponderEngine {
         throw new IllegalStateException("signing, gate, listeners and clock must not be null");
       }
       if (signing.verifiesSignatures() && signerCheck == null) {
-        throw new IllegalStateException(
-            "Message signing needs a SignerCheck that ties signing keys to requesters:"
-                + " SignerCheck.keyOwner(...) or SignerCheck.header(...), or"
-                + " SignerCheck.anySigner() if a gateway in front makes this check");
+        throw new IllegalStateException("Message signing needs a SignerCheck that ties signing keys to requesters:" + " SignerCheck.keyOwner(...) or SignerCheck.header(...), or"
+            + " SignerCheck.anySigner() if a gateway in front makes this check");
       }
       if (signatureHeader == null || signatureHeader.isBlank()) {
         throw new IllegalStateException("signature header must not be blank");

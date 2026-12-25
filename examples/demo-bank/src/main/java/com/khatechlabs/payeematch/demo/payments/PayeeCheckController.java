@@ -49,8 +49,7 @@ public class PayeeCheckController {
    * @param name the payee's name as the customer typed it
    * @param accountType PERSONAL or BUSINESS
    */
-  public record PayeeCheckForm(
-      String sortCode, String accountNumber, String rollNumber, String name, String accountType) {
+  public record PayeeCheckForm(String sortCode, String accountNumber, String rollNumber, String name, String accountType) {
     /** Leaves out what the customer typed, so a debug log of the request holds no payee. */
     @Override
     public String toString() {
@@ -65,8 +64,7 @@ public class PayeeCheckController {
     try {
       request = toRequest(form);
     } catch (IllegalArgumentException e) {
-      ProblemDetail problem =
-          ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+      ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
       problem.setTitle("Check the payee details");
       return ResponseEntity.badRequest().body(problem);
     }
@@ -90,8 +88,7 @@ public class PayeeCheckController {
     }
     String name = form.name() == null ? "" : form.name().strip();
     if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
-      throw new IllegalArgumentException(
-          "Enter the payee's name, up to " + MAX_NAME_LENGTH + " characters");
+      throw new IllegalArgumentException("Enter the payee's name, up to " + MAX_NAME_LENGTH + " characters");
     }
     AccountType type;
     try {
@@ -102,8 +99,7 @@ public class PayeeCheckController {
     if (type != AccountType.PERSONAL && type != AccountType.BUSINESS) {
       throw new IllegalArgumentException("Choose a personal or business account");
     }
-    Optional<String> roll =
-        Optional.ofNullable(form.rollNumber()).map(String::strip).filter(s -> !s.isEmpty());
+    Optional<String> roll = Optional.ofNullable(form.rollNumber()).map(String::strip).filter(s -> !s.isEmpty());
     return new PayeeCheckRequest(new UkAccount(sortCode, number, roll), name, type);
   }
 }

@@ -44,7 +44,8 @@ import java.util.regex.Pattern;
 public final class RulePack {
 
   /** A legal-form suffix: canonical key and one of its spellings as normalised tokens. */
-  record LegalForm(String canonical, List<String> tokens) {}
+  record LegalForm(String canonical, List<String> tokens) {
+  }
 
   private static final String BASE = "payeematch/rules/";
   private static final String DEFAULT_JOINT_WORD = "and";
@@ -65,18 +66,8 @@ public final class RulePack {
   private final Pattern jointPattern;
   private final List<List<String>> surnameEndings;
 
-  private RulePack(
-      String id,
-      String version,
-      Set<String> countries,
-      Set<String> honorifics,
-      Set<String> noiseWords,
-      List<LegalForm> legalForms,
-      Map<String, Set<String>> nicknames,
-      Map<String, String> abbreviations,
-      Pattern tradingMarker,
-      List<String> jointWords,
-      List<List<String>> surnameEndings) {
+  private RulePack(String id, String version, Set<String> countries, Set<String> honorifics, Set<String> noiseWords, List<LegalForm> legalForms, Map<String, Set<String>> nicknames,
+      Map<String, String> abbreviations, Pattern tradingMarker, List<String> jointWords, List<List<String>> surnameEndings) {
     this.id = id;
     this.version = version;
     this.countries = countries;
@@ -92,24 +83,12 @@ public final class RulePack {
     for (String word : jointWords) {
       alt.append('|').append(Pattern.quote(word));
     }
-    this.jointPattern =
-        Pattern.compile("\\s+(?:" + alt + ")\\s+", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    this.jointPattern = Pattern.compile("\\s+(?:" + alt + ")\\s+", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
   }
 
   /** A pack with no country data: only normalisation and scoring apply. */
   public static RulePack generic() {
-    return new RulePack(
-        "generic",
-        "0",
-        Set.of(),
-        Set.of(),
-        Set.of(),
-        List.of(),
-        Map.of(),
-        Map.of(),
-        null,
-        List.of(DEFAULT_JOINT_WORD),
-        List.of());
+    return new RulePack("generic", "0", Set.of(), Set.of(), Set.of(), List.of(), Map.of(), Map.of(), null, List.of(DEFAULT_JOINT_WORD), List.of());
   }
 
   /** Loads a pack from the classpath using the context class loader. */
@@ -225,10 +204,7 @@ public final class RulePack {
           continue;
         }
         for (String eb : group) {
-          if (!eb.equals(ea)
-              && b.length() == stem + eb.length()
-              && b.endsWith(eb)
-              && b.regionMatches(0, a, 0, stem)) {
+          if (!eb.equals(ea) && b.length() == stem + eb.length() && b.endsWith(eb) && b.regionMatches(0, a, 0, stem)) {
             return true;
           }
         }
@@ -281,10 +257,7 @@ public final class RulePack {
     }
 
     List<LegalForm> forms = new ArrayList<>();
-    flatten(data.legalForms, "legal form")
-        .forEach(
-            (variant, canonical) ->
-                forms.add(new LegalForm(canonical, List.of(variant.split(" ")))));
+    flatten(data.legalForms, "legal form").forEach((variant, canonical) -> forms.add(new LegalForm(canonical, List.of(variant.split(" ")))));
     forms.sort(Comparator.comparingInt((LegalForm f) -> f.tokens().size()).reversed());
 
     StringBuilder alt = new StringBuilder();
@@ -294,33 +267,18 @@ public final class RulePack {
       }
       alt.append(Pattern.quote(marker));
     }
-    Pattern trading =
-        alt.length() == 0
-            ? null
-            : Pattern.compile(
-                "(?<![\\p{L}\\p{N}])(?:" + alt + ")(?![\\p{L}\\p{N}])",
-                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    Pattern trading = alt.length() == 0 ? null : Pattern.compile("(?<![\\p{L}\\p{N}])(?:" + alt + ")(?![\\p{L}\\p{N}])", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
-    return new RulePack(
-        String.join("+", ids),
-        String.join("+", data.versions),
-        Collections.unmodifiableSet(countries),
-        Collections.unmodifiableSet(data.honorifics),
-        Collections.unmodifiableSet(data.noiseWords),
-        List.copyOf(forms),
-        Map.copyOf(overlapping(data.nicknames)),
-        Collections.unmodifiableMap(flatten(data.abbreviations, "abbreviation")),
-        trading,
-        List.copyOf(data.jointWords),
-        List.copyOf(data.surnameEndings));
+    return new RulePack(String.join("+", ids), String.join("+", data.versions), Collections.unmodifiableSet(countries), Collections.unmodifiableSet(data.honorifics),
+        Collections.unmodifiableSet(data.noiseWords), List.copyOf(forms), Map.copyOf(overlapping(data.nicknames)), Collections.unmodifiableMap(flatten(data.abbreviations, "abbreviation")), trading,
+        List.copyOf(data.jointWords), List.copyOf(data.surnameEndings));
   }
 
   /**
    * Reads a pack and its parents into {@code data} and returns the countries of the pack. A pack
    * that is already read (a parent shared by two packs) is not read again.
    */
-  private static Set<String> read(
-      String id, ClassLoader loader, Data data, Set<String> seen, boolean root) {
+  private static Set<String> read(String id, ClassLoader loader, Data data, Set<String> seen, boolean root) {
     if (!seen.add(id)) {
       throw new IllegalArgumentException("Rule packs extend each other in a circle: " + seen);
     }
@@ -332,8 +290,7 @@ public final class RulePack {
     }
   }
 
-  private static Set<String> readPack(
-      String id, ClassLoader loader, Data data, Set<String> seen, boolean root) {
+  private static Set<String> readPack(String id, ClassLoader loader, Data data, Set<String> seen, boolean root) {
     String dir = BASE + id + "/";
     Properties props = new Properties();
     try (InputStream in = loader.getResourceAsStream(dir + "pack.properties")) {
@@ -433,8 +390,7 @@ public final class RulePack {
    * Applies one group file and its removals. A removal line naming only the canonical drops the
    * whole group; otherwise it drops the listed variants from that group.
    */
-  private static void mergeGroups(
-      Map<String, Set<String>> groups, ClassLoader loader, String path) {
+  private static void mergeGroups(Map<String, Set<String>> groups, ClassLoader loader, String path) {
     String removals = path + ".remove.csv";
     for (String line : lines(loader, removals)) {
       List<String> cols = normalizedColumns(line);
@@ -520,32 +476,21 @@ public final class RulePack {
    */
   private static Map<String, Set<String>> overlapping(Map<String, Set<String>> groups) {
     Map<String, Set<String>> map = new HashMap<>();
-    groups.forEach(
-        (canonical, variants) ->
-            variants.forEach(v -> map.computeIfAbsent(v, k -> new HashSet<>()).add(canonical)));
+    groups.forEach((canonical, variants) -> variants.forEach(v -> map.computeIfAbsent(v, k -> new HashSet<>()).add(canonical)));
     return map;
   }
 
   /** Builds variant to canonical map; a variant claimed by two canonicals is a pack error. */
   private static Map<String, String> flatten(Map<String, Set<String>> groups, String what) {
     Map<String, String> map = new LinkedHashMap<>();
-    groups.forEach(
-        (canonical, variants) -> {
-          for (String variant : variants) {
-            String previous = map.put(variant, canonical);
-            if (previous != null && !previous.equals(canonical)) {
-              throw new IllegalArgumentException(
-                  "Ambiguous "
-                      + what
-                      + " entry '"
-                      + variant
-                      + "': "
-                      + previous
-                      + " vs "
-                      + canonical);
-            }
-          }
-        });
+    groups.forEach((canonical, variants) -> {
+      for (String variant : variants) {
+        String previous = map.put(variant, canonical);
+        if (previous != null && !previous.equals(canonical)) {
+          throw new IllegalArgumentException("Ambiguous " + what + " entry '" + variant + "': " + previous + " vs " + canonical);
+        }
+      }
+    });
     return map;
   }
 

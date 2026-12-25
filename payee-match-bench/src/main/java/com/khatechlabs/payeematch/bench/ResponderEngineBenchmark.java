@@ -51,16 +51,10 @@ import org.openjdk.jmh.annotations.Warmup;
 @State(Scope.Thread)
 public class ResponderEngineBenchmark {
 
-  private static final String[] BODIES = {
-    "{\"sortCode\":\"112233\",\"accountNumber\":\"10000001\",\"name\":\"Jonathan Smith\","
-        + "\"accountType\":\"PERSONAL\"}",
-    "{\"sortCode\":\"112233\",\"accountNumber\":\"10000001\",\"name\":\"Jonathon Smith\","
-        + "\"accountType\":\"PERSONAL\"}",
-    "{\"sortCode\":\"112233\",\"accountNumber\":\"10000003\",\"name\":\"Acme Trading Limited\","
-        + "\"accountType\":\"BUSINESS\"}",
-    "{\"sortCode\":\"112233\",\"accountNumber\":\"10000002\",\"name\":\"David Jones\","
-        + "\"accountType\":\"PERSONAL\"}",
-  };
+  private static final String[] BODIES = {"{\"sortCode\":\"112233\",\"accountNumber\":\"10000001\",\"name\":\"Jonathan Smith\"," + "\"accountType\":\"PERSONAL\"}",
+      "{\"sortCode\":\"112233\",\"accountNumber\":\"10000001\",\"name\":\"Jonathon Smith\"," + "\"accountType\":\"PERSONAL\"}",
+      "{\"sortCode\":\"112233\",\"accountNumber\":\"10000003\",\"name\":\"Acme Trading Limited\"," + "\"accountType\":\"BUSINESS\"}",
+      "{\"sortCode\":\"112233\",\"accountNumber\":\"10000002\",\"name\":\"David Jones\"," + "\"accountType\":\"PERSONAL\"}",};
 
   /** Message signing on requests and answers. */
   @Param({"NONE", "ES256", "PS256"})
@@ -80,32 +74,17 @@ public class ResponderEngineBenchmark {
       KeyPair requester = keys(alg);
       KeyPair responder = keys(alg);
       requesterSigner = DetachedJwsSigner.builder(requester.getPrivate(), alg, "requester").build();
-      messageSigning =
-          MessageSigning.detachedJws(
-              DetachedJwsSigner.builder(responder.getPrivate(), alg, "responder").build(),
-              DetachedJwsVerifier.builder(
-                      kid ->
-                          kid.equals("requester")
-                              ? Optional.of(requester.getPublic())
-                              : Optional.empty())
-                  .build());
+      messageSigning = MessageSigning.detachedJws(DetachedJwsSigner.builder(responder.getPrivate(), alg, "responder").build(),
+          DetachedJwsVerifier.builder(kid -> kid.equals("requester") ? Optional.of(requester.getPublic()) : Optional.empty()).build());
     }
     SandboxAccounts accounts = SandboxAccounts.standard();
     PayeeMatcher matcher = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
-    engine =
-        ResponderEngine.builder(
-                new UkCopResponder(matcher), accounts::lookup, SandboxFormat.wireCodec())
-            .mode(ResponderMode.PROXY)
-            .messageSigning(messageSigning)
-            .signerCheck(
-                SignerCheck.keyOwner(
-                    kid -> kid.equals("requester") ? Optional.of("requester") : Optional.empty()))
-            .build();
+    engine = ResponderEngine.builder(new UkCopResponder(matcher), accounts::lookup, SandboxFormat.wireCodec()).mode(ResponderMode.PROXY).messageSigning(messageSigning)
+        .signerCheck(SignerCheck.keyOwner(kid -> kid.equals("requester") ? Optional.of("requester") : Optional.empty())).build();
     requests = new ResponderEngine.Inbound[BODIES.length];
     for (int i = 0; i < BODIES.length; i++) {
       byte[] body = BODIES[i].getBytes(StandardCharsets.UTF_8);
-      ResponderEngine.Inbound in =
-          ResponderEngine.Inbound.of(body).withForwardedClientId("requester");
+      ResponderEngine.Inbound in = ResponderEngine.Inbound.of(body).withForwardedClientId("requester");
       requests[i] = requesterSigner == null ? in : in.withSignature(requesterSigner.sign(body));
     }
     ResponderEngine.Outbound check = engine.handle(requests[0]);

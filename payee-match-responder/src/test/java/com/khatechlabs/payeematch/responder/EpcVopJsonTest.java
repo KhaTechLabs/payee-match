@@ -24,20 +24,15 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class EpcVopJsonTest {
 
-  private static final JsonMapper JSON =
-      JsonMapper.builder()
-          .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-          .changeDefaultPropertyInclusion(
-              incl -> JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, null))
-          .build();
+  private static final JsonMapper JSON = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+      .changeDefaultPropertyInclusion(incl -> JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, null)).build();
 
   private static final String ID = "123e4567-e89b-12d3-a456-426614174000";
   private static final String TIME = "2024-08-12T15:19:21.123Z";
 
   @Test
   void readsTheNameRequestOfTheSpecification() {
-    String body =
-        """
+    String body = """
         {
           "party": { "name": "Dupont Jean" },
           "partyAccount": { "iban": "BE68539007547034" },
@@ -45,16 +40,14 @@ class EpcVopJsonTest {
           "requestingAgent": { "financialInstitutionId": { "bicfi": "ABCDBEB0XXX" } }
         }
         """;
-    VopCheck check =
-        EpcVopCodec.decodeRequest(ID, TIME, JSON.readValue(body, VopWire.Request.class));
+    VopCheck check = EpcVopCodec.decodeRequest(ID, TIME, JSON.readValue(body, VopWire.Request.class));
     assertEquals(Optional.of("Dupont Jean"), check.name());
     assertEquals("ABCDBEB0XXX", check.requester().value());
   }
 
   @Test
   void readsTheIdentificationRequestOfTheSpecification() {
-    String body =
-        """
+    String body = """
         {
           "party": { "identification": { "organisationId": { "others": [
             { "identification": "ABC1234", "schemeNameCode": "TXID", "issuer": "BE" } ] } } },
@@ -64,24 +57,15 @@ class EpcVopJsonTest {
           "unstructuredRemittanceInformation": ["Wallet 42"]
         }
         """;
-    VopCheck check =
-        EpcVopCodec.decodeRequest(ID, TIME, JSON.readValue(body, VopWire.Request.class));
+    VopCheck check = EpcVopCodec.decodeRequest(ID, TIME, JSON.readValue(body, VopWire.Request.class));
     PartyIdentifier pid = check.identifier().orElseThrow();
     assertEquals("TXID", pid.scheme());
     assertEquals(Optional.of("BE"), pid.issuer());
     assertEquals(Optional.of("Wallet 42"), check.accountInformation());
 
-    String byBic =
-        "{\"party\":{\"identification\":{\"organisationId\":{\"anyBIC\":\"ACMEBEBBXXX\"}}},"
-            + "\"partyAccount\":{\"iban\":\"BE68539007547034\"},"
-            + "\"partyAgent\":{\"financialInstitutionId\":{\"bicfi\":\"ABCDBEBBXXX\"}},"
-            + "\"requestingAgent\":{\"financialInstitutionId\":{\"bicfi\":\"ABCDBEB0XXX\"}}}";
-    assertEquals(
-        PartyIdentifier.Kind.BIC,
-        EpcVopCodec.decodeRequest(ID, TIME, JSON.readValue(byBic, VopWire.Request.class))
-            .identifier()
-            .orElseThrow()
-            .kind());
+    String byBic = "{\"party\":{\"identification\":{\"organisationId\":{\"anyBIC\":\"ACMEBEBBXXX\"}}}," + "\"partyAccount\":{\"iban\":\"BE68539007547034\"},"
+        + "\"partyAgent\":{\"financialInstitutionId\":{\"bicfi\":\"ABCDBEBBXXX\"}}," + "\"requestingAgent\":{\"financialInstitutionId\":{\"bicfi\":\"ABCDBEB0XXX\"}}}";
+    assertEquals(PartyIdentifier.Kind.BIC, EpcVopCodec.decodeRequest(ID, TIME, JSON.readValue(byBic, VopWire.Request.class)).identifier().orElseThrow().kind());
   }
 
   @Test
@@ -92,20 +76,9 @@ class EpcVopJsonTest {
 
   @Test
   void writesTheResponsesOfTheSpecification() {
-    assertEquals(
-        "{\"partyNameMatch\":\"MTCH\"}",
-        JSON.writeValueAsString(EpcVopCodec.encodeResponse(VopAnswer.name(VopMatchCode.MTCH))));
-    assertEquals(
-        "{\"partyNameMatch\":\"CMTC\",\"matchedName\":\"Dupond Jean\"}",
-        JSON.writeValueAsString(EpcVopCodec.encodeResponse(VopAnswer.closeMatch("Dupond Jean"))));
-    assertEquals(
-        "{\"partyIdMatch\":\"NOAP\"}",
-        JSON.writeValueAsString(EpcVopCodec.encodeResponse(VopAnswer.id(VopMatchCode.NOAP))));
-    assertEquals(
-        VopAnswer.closeMatch("Dupond Jean"),
-        EpcVopCodec.decodeResponse(
-            JSON.readValue(
-                "{\"partyNameMatch\":\"CMTC\",\"matchedName\":\"Dupond Jean\"}",
-                VopWire.Response.class)));
+    assertEquals("{\"partyNameMatch\":\"MTCH\"}", JSON.writeValueAsString(EpcVopCodec.encodeResponse(VopAnswer.name(VopMatchCode.MTCH))));
+    assertEquals("{\"partyNameMatch\":\"CMTC\",\"matchedName\":\"Dupond Jean\"}", JSON.writeValueAsString(EpcVopCodec.encodeResponse(VopAnswer.closeMatch("Dupond Jean"))));
+    assertEquals("{\"partyIdMatch\":\"NOAP\"}", JSON.writeValueAsString(EpcVopCodec.encodeResponse(VopAnswer.id(VopMatchCode.NOAP))));
+    assertEquals(VopAnswer.closeMatch("Dupond Jean"), EpcVopCodec.decodeResponse(JSON.readValue("{\"partyNameMatch\":\"CMTC\",\"matchedName\":\"Dupond Jean\"}", VopWire.Response.class)));
   }
 }

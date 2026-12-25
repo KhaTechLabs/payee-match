@@ -62,21 +62,14 @@ public final class MockPayeeVerificationClient implements PayeeVerificationClien
     String id = UUID.randomUUID().toString();
     VerificationFailure failure = failures.get(account);
     if (failure != null) {
-      return VerificationResult.failed(
-          failure, Optional.empty(), Optional.of(PARTICIPANT), id, 1, Duration.ZERO);
+      return VerificationResult.failed(failure, Optional.empty(), Optional.of(PARTICIPANT), id, 1, Duration.ZERO);
     }
     PayeeCheckResponse answer = answers.get(account);
     if (answer == null && responder != null) {
       answer = responder.respond(request, lookup.apply(account));
     }
     if (answer == null) {
-      return VerificationResult.failed(
-          VerificationFailure.NOT_IN_DIRECTORY,
-          Optional.empty(),
-          Optional.empty(),
-          id,
-          0,
-          Duration.ZERO);
+      return VerificationResult.failed(VerificationFailure.NOT_IN_DIRECTORY, Optional.empty(), Optional.empty(), id, 0, Duration.ZERO);
     }
     return VerificationResult.answered(answer, PARTICIPANT, id, 1, Duration.ZERO);
   }

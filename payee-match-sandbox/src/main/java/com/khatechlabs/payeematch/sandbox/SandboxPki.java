@@ -83,35 +83,11 @@ public final class SandboxPki {
   private SandboxPki(List<String> serverNames) throws GeneralSecurityException {
     SecureRandom random = new SecureRandom();
     caKeys = ec(random);
-    ca =
-        certificate(
-            "CN=Payee Match Sandbox CA",
-            caKeys,
-            "CN=Payee Match Sandbox CA",
-            caKeys,
-            random,
-            null,
-            true);
+    ca = certificate("CN=Payee Match Sandbox CA", caKeys, "CN=Payee Match Sandbox CA", caKeys, random, null, true);
     serverKeys = ec(random);
-    server =
-        certificate(
-            "CN=payee-match-sandbox",
-            serverKeys,
-            "CN=Payee Match Sandbox CA",
-            caKeys,
-            random,
-            serverNames,
-            false);
+    server = certificate("CN=payee-match-sandbox", serverKeys, "CN=Payee Match Sandbox CA", caKeys, random, serverNames, false);
     clientKeys = ec(random);
-    client =
-        certificate(
-            "CN=" + CLIENT_ID + ",2.5.4.97=" + REQUESTER_AUTHORISATION,
-            clientKeys,
-            "CN=Payee Match Sandbox CA",
-            caKeys,
-            random,
-            null,
-            false);
+    client = certificate("CN=" + CLIENT_ID + ",2.5.4.97=" + REQUESTER_AUTHORISATION, clientKeys, "CN=Payee Match Sandbox CA", caKeys, random, null, false);
     requesterSigning = ec(random);
     responderSigning = ec(random);
   }
@@ -167,10 +143,7 @@ public final class SandboxPki {
   /** TLS for a requester: presents the client certificate and trusts only the sandbox CA. */
   public TlsSetup clientTls() {
     try {
-      return TlsContextBuilder.create()
-          .keyStore(keyStore(clientKeys, client), password())
-          .trustStore(trustStore())
-          .build();
+      return TlsContextBuilder.create().keyStore(keyStore(clientKeys, client), password()).trustStore(trustStore()).build();
     } catch (GeneralSecurityException | IOException e) {
       throw new IllegalStateException("Client TLS could not be set up", e);
     }
@@ -181,15 +154,8 @@ public final class SandboxPki {
    * the sandbox key.
    */
   public MessageSigning requesterSigning() {
-    return MessageSigning.detachedJws(
-        DetachedJwsSigner.builder(requesterSigning.getPrivate(), JwsAlgorithm.ES256, REQUESTER_KID)
-            .build(),
-        DetachedJwsVerifier.builder(
-                kid ->
-                    RESPONDER_KID.equals(kid)
-                        ? Optional.of(responderSigning.getPublic())
-                        : Optional.empty())
-            .build());
+    return MessageSigning.detachedJws(DetachedJwsSigner.builder(requesterSigning.getPrivate(), JwsAlgorithm.ES256, REQUESTER_KID).build(),
+        DetachedJwsVerifier.builder(kid -> RESPONDER_KID.equals(kid) ? Optional.of(responderSigning.getPublic()) : Optional.empty()).build());
   }
 
   /**
@@ -202,37 +168,22 @@ public final class SandboxPki {
     Files.writeString(dir.resolve("ca.crt"), pem("CERTIFICATE", encoded(ca)));
     Files.writeString(dir.resolve("server.crt"), pem("CERTIFICATE", encoded(server)));
     Files.writeString(dir.resolve("client.crt"), pem("CERTIFICATE", encoded(client)));
-    Files.writeString(
-        dir.resolve("client.key"), pem("PRIVATE KEY", clientKeys.getPrivate().getEncoded()));
-    Files.writeString(
-        dir.resolve("requester-signing.key"),
-        pem("PRIVATE KEY", requesterSigning.getPrivate().getEncoded()));
-    Files.writeString(
-        dir.resolve("responder-signing.pub"),
-        pem("PUBLIC KEY", responderSigning.getPublic().getEncoded()));
+    Files.writeString(dir.resolve("client.key"), pem("PRIVATE KEY", clientKeys.getPrivate().getEncoded()));
+    Files.writeString(dir.resolve("requester-signing.key"), pem("PRIVATE KEY", requesterSigning.getPrivate().getEncoded()));
+    Files.writeString(dir.resolve("responder-signing.pub"), pem("PUBLIC KEY", responderSigning.getPublic().getEncoded()));
   }
 
   /** TLS for the sandbox server; demands a client certificate when {@code mutual}. */
   TlsSetup serverTls(boolean mutual) {
     try {
-      return TlsContextBuilder.create()
-          .keyStore(keyStore(serverKeys, server), password())
-          .trustStore(trustStore())
-          .requireClientCertificate(mutual)
-          .build();
+      return TlsContextBuilder.create().keyStore(keyStore(serverKeys, server), password()).trustStore(trustStore()).requireClientCertificate(mutual).build();
     } catch (GeneralSecurityException | IOException e) {
       throw new IllegalStateException("Server TLS could not be set up", e);
     }
   }
 
   static String pem(String type, byte[] der) {
-    return "-----BEGIN "
-        + type
-        + "-----\n"
-        + Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII)).encodeToString(der)
-        + "\n-----END "
-        + type
-        + "-----\n";
+    return "-----BEGIN " + type + "-----\n" + Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.US_ASCII)).encodeToString(der) + "\n-----END " + type + "-----\n";
   }
 
   private static byte[] encoded(X509Certificate c) {
@@ -247,11 +198,10 @@ public final class SandboxPki {
     return "sandbox".toCharArray();
   }
 
-  private KeyStore keyStore(KeyPair keys, X509Certificate cert)
-      throws GeneralSecurityException, IOException {
+  private KeyStore keyStore(KeyPair keys, X509Certificate cert) throws GeneralSecurityException, IOException {
     KeyStore ks = KeyStore.getInstance("PKCS12");
     ks.load(null, null);
-    ks.setKeyEntry("key", keys.getPrivate(), password(), new Certificate[] {cert, ca});
+    ks.setKeyEntry("key", keys.getPrivate(), password(), new Certificate[]{cert, ca});
     return ks;
   }
 
@@ -268,59 +218,27 @@ public final class SandboxPki {
     return g.generateKeyPair();
   }
 
-  private static X509Certificate certificate(
-      String subject,
-      KeyPair subjectKeys,
-      String issuer,
-      KeyPair issuerKeys,
-      SecureRandom random,
-      List<String> serverNames,
-      boolean authority)
+  private static X509Certificate certificate(String subject, KeyPair subjectKeys, String issuer, KeyPair issuerKeys, SecureRandom random, List<String> serverNames, boolean authority)
       throws GeneralSecurityException {
     Instant now = Instant.now().minus(Duration.ofMinutes(5));
-    X509v3CertificateBuilder b =
-        new JcaX509v3CertificateBuilder(
-            new X500Name(issuer),
-            new BigInteger(64, random).abs().add(BigInteger.ONE),
-            Date.from(now),
-            Date.from(now.plus(VALIDITY)),
-            new X500Name(subject),
-            subjectKeys.getPublic());
+    X509v3CertificateBuilder b = new JcaX509v3CertificateBuilder(new X500Name(issuer), new BigInteger(64, random).abs().add(BigInteger.ONE), Date.from(now), Date.from(now.plus(VALIDITY)),
+        new X500Name(subject), subjectKeys.getPublic());
     try {
       b.addExtension(Extension.basicConstraints, true, new BasicConstraints(authority));
-      b.addExtension(
-          Extension.keyUsage,
-          true,
-          new KeyUsage(
-              authority
-                  ? KeyUsage.keyCertSign | KeyUsage.cRLSign
-                  : KeyUsage.digitalSignature | KeyUsage.keyAgreement));
+      b.addExtension(Extension.keyUsage, true, new KeyUsage(authority ? KeyUsage.keyCertSign | KeyUsage.cRLSign : KeyUsage.digitalSignature | KeyUsage.keyAgreement));
       if (!authority) {
         // As the QWAC profile has it: a client certificate for client authentication, a server
         // certificate for server authentication.
-        b.addExtension(
-            Extension.extendedKeyUsage,
-            false,
-            new ExtendedKeyUsage(
-                serverNames != null
-                    ? KeyPurposeId.id_kp_serverAuth
-                    : KeyPurposeId.id_kp_clientAuth));
+        b.addExtension(Extension.extendedKeyUsage, false, new ExtendedKeyUsage(serverNames != null ? KeyPurposeId.id_kp_serverAuth : KeyPurposeId.id_kp_clientAuth));
       }
       if (serverNames != null) {
         List<GeneralName> names = new ArrayList<>();
         for (String n : serverNames) {
-          names.add(
-              new GeneralName(isIpAddress(n) ? GeneralName.iPAddress : GeneralName.dNSName, n));
+          names.add(new GeneralName(isIpAddress(n) ? GeneralName.iPAddress : GeneralName.dNSName, n));
         }
-        b.addExtension(
-            Extension.subjectAlternativeName,
-            false,
-            new GeneralNames(names.toArray(new GeneralName[0])));
+        b.addExtension(Extension.subjectAlternativeName, false, new GeneralNames(names.toArray(new GeneralName[0])));
       }
-      return new JcaX509CertificateConverter()
-          .getCertificate(
-              b.build(
-                  new JcaContentSignerBuilder("SHA256withECDSA").build(issuerKeys.getPrivate())));
+      return new JcaX509CertificateConverter().getCertificate(b.build(new JcaContentSignerBuilder("SHA256withECDSA").build(issuerKeys.getPrivate())));
     } catch (IOException | OperatorCreationException e) {
       throw new GeneralSecurityException(e);
     }

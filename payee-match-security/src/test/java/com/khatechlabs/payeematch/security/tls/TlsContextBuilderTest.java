@@ -40,7 +40,8 @@ class TlsContextBuilderTest {
 
   private static final char[] PASSWORD = "changeit".toCharArray();
 
-  @TempDir static Path dir;
+  @TempDir
+  static Path dir;
 
   private static Issued ca;
   private static Issued client;
@@ -57,30 +58,23 @@ class TlsContextBuilderTest {
     TestPki.pemKey(dir.resolve("client.key"), client.keys());
     TestPki.pkcs12(dir.resolve("client.p12"), PASSWORD, client, ca);
 
-    TlsSetup serverTls =
-        TlsContextBuilder.create()
-            .pem(
-                TestPki.pem(dir.resolve("server.pem"), serverCert.certificate(), ca.certificate()),
-                TestPki.pemKey(dir.resolve("server.key"), serverCert.keys()))
-            .trustPem(TestPki.pem(dir.resolve("ca.pem"), ca.certificate()))
-            .build();
+    TlsSetup serverTls = TlsContextBuilder.create()
+        .pem(TestPki.pem(dir.resolve("server.pem"), serverCert.certificate(), ca.certificate()), TestPki.pemKey(dir.resolve("server.key"), serverCert.keys()))
+        .trustPem(TestPki.pem(dir.resolve("ca.pem"), ca.certificate())).build();
     server = HttpsServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    server.setHttpsConfigurator(
-        new HttpsConfigurator(serverTls.context()) {
-          @Override
-          public void configure(HttpsParameters params) {
-            params.setSSLParameters(serverTls.parameters());
-          }
-        });
-    server.createContext(
-        "/",
-        exchange -> {
-          byte[] body = "ok".getBytes(StandardCharsets.US_ASCII);
-          exchange.sendResponseHeaders(200, body.length);
-          try (OutputStream out = exchange.getResponseBody()) {
-            out.write(body);
-          }
-        });
+    server.setHttpsConfigurator(new HttpsConfigurator(serverTls.context()) {
+      @Override
+      public void configure(HttpsParameters params) {
+        params.setSSLParameters(serverTls.parameters());
+      }
+    });
+    server.createContext("/", exchange -> {
+      byte[] body = "ok".getBytes(StandardCharsets.US_ASCII);
+      exchange.sendResponseHeaders(200, body.length);
+      try (OutputStream out = exchange.getResponseBody()) {
+        out.write(body);
+      }
+    });
     server.start();
     uri = URI.create("https://localhost:" + server.getAddress().getPort() + "/");
   }
@@ -91,33 +85,19 @@ class TlsContextBuilderTest {
   }
 
   private static int call(TlsSetup tls) throws IOException, InterruptedException {
-    HttpClient http =
-        HttpClient.newBuilder()
-            .sslContext(tls.context())
-            .sslParameters(tls.parameters())
-            .connectTimeout(Duration.ofSeconds(5))
-            .build();
-    return http.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString())
-        .statusCode();
+    HttpClient http = HttpClient.newBuilder().sslContext(tls.context()).sslParameters(tls.parameters()).connectTimeout(Duration.ofSeconds(5)).build();
+    return http.send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString()).statusCode();
   }
 
   @Test
   void clientCertificateFromPemFilesIsAccepted() throws Exception {
-    TlsSetup tls =
-        TlsContextBuilder.create()
-            .pem(dir.resolve("client.pem"), dir.resolve("client.key"))
-            .trustPem(dir.resolve("ca.pem"))
-            .build();
+    TlsSetup tls = TlsContextBuilder.create().pem(dir.resolve("client.pem"), dir.resolve("client.key")).trustPem(dir.resolve("ca.pem")).build();
     assertEquals(200, call(tls));
   }
 
   @Test
   void clientCertificateFromPkcs12IsAccepted() throws Exception {
-    TlsSetup tls =
-        TlsContextBuilder.create()
-            .pkcs12(dir.resolve("client.p12"), PASSWORD)
-            .trustPem(dir.resolve("ca.pem"))
-            .build();
+    TlsSetup tls = TlsContextBuilder.create().pkcs12(dir.resolve("client.p12"), PASSWORD).trustPem(dir.resolve("ca.pem")).build();
     assertEquals(200, call(tls));
   }
 
@@ -130,11 +110,7 @@ class TlsContextBuilderTest {
   @Test
   void serverFromAnotherAuthorityIsNotTrusted() throws Exception {
     Issued otherCa = TestPki.authority("CN=Other CA");
-    TlsSetup tls =
-        TlsContextBuilder.create()
-            .pkcs12(dir.resolve("client.p12"), PASSWORD)
-            .trustPem(TestPki.pem(dir.resolve("other-ca.pem"), otherCa.certificate()))
-            .build();
+    TlsSetup tls = TlsContextBuilder.create().pkcs12(dir.resolve("client.p12"), PASSWORD).trustPem(TestPki.pem(dir.resolve("other-ca.pem"), otherCa.certificate())).build();
     assertThrows(IOException.class, () -> call(tls));
   }
 
@@ -148,14 +124,8 @@ class TlsContextBuilderTest {
 
   @Test
   void unsupportedKeyFormatGivesAHelpfulMessage() throws Exception {
-    Path pkcs1 =
-        Files.writeString(
-            dir.resolve("rsa.key"),
-            "-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----\n");
-    InvalidKeySpecException e =
-        assertThrows(
-            InvalidKeySpecException.class,
-            () -> TlsContextBuilder.create().pem(dir.resolve("client.pem"), pkcs1));
+    Path pkcs1 = Files.writeString(dir.resolve("rsa.key"), "-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----\n");
+    InvalidKeySpecException e = assertThrows(InvalidKeySpecException.class, () -> TlsContextBuilder.create().pem(dir.resolve("client.pem"), pkcs1));
     assertTrue(e.getMessage().contains("openssl pkcs8"), e.getMessage());
   }
 
@@ -163,12 +133,10 @@ class TlsContextBuilderTest {
   void expiringCertificatesAreReported() throws Exception {
     Issued shortLived = TestPki.leaf("CN=Short", ca, Duration.ofDays(10));
     KeyStore store = KeyStore.getInstance("PKCS12");
-    try (var in =
-        Files.newInputStream(TestPki.pkcs12(dir.resolve("s.p12"), PASSWORD, shortLived, ca))) {
+    try (var in = Files.newInputStream(TestPki.pkcs12(dir.resolve("s.p12"), PASSWORD, shortLived, ca))) {
       store.load(in, PASSWORD);
     }
-    List<CertificateExpiry.Expiring> soon =
-        CertificateExpiry.within(store, Duration.ofDays(30), Clock.systemUTC());
+    List<CertificateExpiry.Expiring> soon = CertificateExpiry.within(store, Duration.ofDays(30), Clock.systemUTC());
     assertEquals(1, soon.size(), soon.toString());
     assertTrue(soon.get(0).subject().contains("Short"));
     assertFalse(soon.get(0).expired());

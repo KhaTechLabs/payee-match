@@ -22,14 +22,7 @@ import java.util.UUID;
  *
  * @author Navjyot Joshi
  */
-public record VopCheck(
-    UUID requestId,
-    OffsetDateTime timestamp,
-    Iban iban,
-    Optional<String> name,
-    Optional<PartyIdentifier> identifier,
-    Bic responder,
-    Bic requester,
+public record VopCheck(UUID requestId, OffsetDateTime timestamp, Iban iban, Optional<String> name, Optional<PartyIdentifier> identifier, Bic responder, Bic requester,
     Optional<String> accountInformation) {
 
   /** Validates. */
@@ -53,42 +46,17 @@ public record VopCheck(
 
   /** A name check, timestamped now. */
   public static VopCheck ofName(Iban iban, String name, Bic responder, Bic requester) {
-    return new VopCheck(
-        UUID.randomUUID(),
-        OffsetDateTime.now(ZoneOffset.UTC),
-        iban,
-        Optional.of(name),
-        Optional.empty(),
-        responder,
-        requester,
-        Optional.empty());
+    return new VopCheck(UUID.randomUUID(), OffsetDateTime.now(ZoneOffset.UTC), iban, Optional.of(name), Optional.empty(), responder, requester, Optional.empty());
   }
 
   /** An identification-code check, timestamped now. */
-  public static VopCheck ofIdentifier(
-      Iban iban, PartyIdentifier identifier, Bic responder, Bic requester) {
-    return new VopCheck(
-        UUID.randomUUID(),
-        OffsetDateTime.now(ZoneOffset.UTC),
-        iban,
-        Optional.empty(),
-        Optional.of(identifier),
-        responder,
-        requester,
-        Optional.empty());
+  public static VopCheck ofIdentifier(Iban iban, PartyIdentifier identifier, Bic responder, Bic requester) {
+    return new VopCheck(UUID.randomUUID(), OffsetDateTime.now(ZoneOffset.UTC), iban, Optional.empty(), Optional.of(identifier), responder, requester, Optional.empty());
   }
 
   /** Returns a copy with additional account information (AT-C007). */
   public VopCheck withAccountInformation(String value) {
-    return new VopCheck(
-        requestId,
-        timestamp,
-        iban,
-        name,
-        identifier,
-        responder,
-        requester,
-        Optional.ofNullable(value));
+    return new VopCheck(requestId, timestamp, iban, name, identifier, responder, requester, Optional.ofNullable(value));
   }
 
   @Override

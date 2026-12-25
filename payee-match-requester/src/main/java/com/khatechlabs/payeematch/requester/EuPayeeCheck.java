@@ -24,12 +24,7 @@ import java.util.Optional;
  *
  * @author Navjyot Joshi
  */
-public record EuPayeeCheck(
-    Iban iban,
-    Optional<String> name,
-    Optional<PartyIdentifier> identifier,
-    Optional<Bic> payeeBic,
-    Optional<String> accountInformation) {
+public record EuPayeeCheck(Iban iban, Optional<String> name, Optional<PartyIdentifier> identifier, Optional<Bic> payeeBic, Optional<String> accountInformation) {
 
   /** Validates. */
   public EuPayeeCheck {
@@ -50,18 +45,12 @@ public record EuPayeeCheck(
 
   /** A name check. */
   public static EuPayeeCheck name(Iban iban, String name) {
-    return new EuPayeeCheck(
-        iban, Optional.ofNullable(name), Optional.empty(), Optional.empty(), Optional.empty());
+    return new EuPayeeCheck(iban, Optional.ofNullable(name), Optional.empty(), Optional.empty(), Optional.empty());
   }
 
   /** An identification-code check. */
   public static EuPayeeCheck identifier(Iban iban, PartyIdentifier identifier) {
-    return new EuPayeeCheck(
-        iban,
-        Optional.empty(),
-        Optional.ofNullable(identifier),
-        Optional.empty(),
-        Optional.empty());
+    return new EuPayeeCheck(iban, Optional.empty(), Optional.ofNullable(identifier), Optional.empty(), Optional.empty());
   }
 
   /** Returns a copy sent to the PSP with this BIC. */

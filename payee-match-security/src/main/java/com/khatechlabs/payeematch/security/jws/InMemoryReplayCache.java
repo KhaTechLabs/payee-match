@@ -26,7 +26,8 @@ public final class InMemoryReplayCache implements ReplayCache {
   /** Expired entries removed per call at most, so one caller never pays for a long backlog. */
   private static final int EVICTIONS_PER_CALL = 64;
 
-  private record Entry(String id, Instant expiresAt) {}
+  private record Entry(String id, Instant expiresAt) {
+  }
 
   private final Map<String, Instant> seen = new HashMap<>();
   private final ArrayDeque<Entry> order = new ArrayDeque<>();

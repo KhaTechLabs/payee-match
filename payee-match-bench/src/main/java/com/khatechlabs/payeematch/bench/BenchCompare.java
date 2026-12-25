@@ -48,17 +48,14 @@ public final class BenchCompare {
     int regressions = compare(base, head, max, table);
     System.out.print(table);
     if (regressions > 0) {
-      System.out.printf(
-          Locale.ROOT, "%n%d benchmark(s) regressed by more than %.0f%%%n", regressions, max * 100);
+      System.out.printf(Locale.ROOT, "%n%d benchmark(s) regressed by more than %.0f%%%n", regressions, max * 100);
       System.exit(1);
     }
   }
 
   /** Writes a Markdown table to {@code out} and returns the number of regressions. */
-  static int compare(
-      Map<String, Score> base, Map<String, Score> head, double max, StringBuilder out) {
-    out.append(
-        "| Benchmark | Base | Head | Change (+ is worse) | Verdict |\n|---|---|---|---|---|\n");
+  static int compare(Map<String, Score> base, Map<String, Score> head, double max, StringBuilder out) {
+    out.append("| Benchmark | Base | Head | Change (+ is worse) | Verdict |\n|---|---|---|---|---|\n");
     int regressions = 0;
     for (Map.Entry<String, Score> e : head.entrySet()) {
       Score h = e.getValue();
@@ -68,10 +65,7 @@ public final class BenchCompare {
         continue;
       }
       // Positive change = worse.
-      double change =
-          h.higherIsBetter()
-              ? (b.value() - h.value()) / b.value()
-              : (h.value() - b.value()) / b.value();
+      double change = h.higherIsBetter() ? (b.value() - h.value()) / b.value() : (h.value() - b.value()) / b.value();
       double noise = (b.error() + h.error()) / b.value();
       String verdict;
       if (change > max && change > noise) {
@@ -82,13 +76,7 @@ public final class BenchCompare {
       } else {
         verdict = "same";
       }
-      out.append(
-          row(
-              e.getKey(),
-              fmt(b),
-              fmt(h),
-              String.format(Locale.ROOT, "%+.1f%%", change * 100),
-              verdict));
+      out.append(row(e.getKey(), fmt(b), fmt(h), String.format(Locale.ROOT, "%+.1f%%", change * 100), verdict));
     }
     for (String k : base.keySet()) {
       if (!head.containsKey(k)) {
@@ -114,9 +102,7 @@ public final class BenchCompare {
       }
       JsonNode m = run.get("primaryMetric");
       double error = m.get("scoreError").isNumber() ? m.get("scoreError").asDouble() : 0.0;
-      out.put(
-          key.toString(),
-          new Score(m.get("score").asDouble(), Math.abs(error), m.get("scoreUnit").asString()));
+      out.put(key.toString(), new Score(m.get("score").asDouble(), Math.abs(error), m.get("scoreUnit").asString()));
     }
     return out;
   }

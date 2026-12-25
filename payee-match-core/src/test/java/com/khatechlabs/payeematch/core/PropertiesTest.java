@@ -22,11 +22,9 @@ import net.jqwik.api.constraints.IntRange;
 class PropertiesTest {
 
   // A separately built matcher, to show results do not depend on the instance.
-  private static final PayeeMatcher SECOND =
-      PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
+  private static final PayeeMatcher SECOND = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
 
-  private static final PayeeMatcher MATCHER =
-      PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
+  private static final PayeeMatcher MATCHER = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
 
   private static MatchResult evaluate(String submitted, String registered, AccountType type) {
     return MATCHER.evaluate(MatchRequest.of(submitted, registered, type, "GB"));
@@ -36,25 +34,19 @@ class PropertiesTest {
 
   /** A word of plain letters, capitalised, as a payer would type it. */
   private static Arbitrary<String> word() {
-    return Arbitraries.strings()
-        .withCharRange('a', 'z')
-        .ofMinLength(2)
-        .ofMaxLength(10)
-        .map(w -> Character.toUpperCase(w.charAt(0)) + w.substring(1));
+    return Arbitraries.strings().withCharRange('a', 'z').ofMinLength(2).ofMaxLength(10).map(w -> Character.toUpperCase(w.charAt(0)) + w.substring(1));
   }
 
   /** One to four words, occasionally joined by a hyphen. */
   @Provide
   Arbitrary<String> names() {
-    return Combinators.combine(word().list().ofMinSize(1).ofMaxSize(4), Arbitraries.integers())
-        .as(
-            (words, seed) -> {
-              StringBuilder sb = new StringBuilder(words.get(0));
-              for (int i = 1; i < words.size(); i++) {
-                sb.append((seed >> i & 1) == 0 ? " " : "-").append(words.get(i));
-              }
-              return sb.toString();
-            });
+    return Combinators.combine(word().list().ofMinSize(1).ofMaxSize(4), Arbitraries.integers()).as((words, seed) -> {
+      StringBuilder sb = new StringBuilder(words.get(0));
+      for (int i = 1; i < words.size(); i++) {
+        sb.append((seed >> i & 1) == 0 ? " " : "-").append(words.get(i));
+      }
+      return sb.toString();
+    });
   }
 
   /**
@@ -74,18 +66,15 @@ class PropertiesTest {
   }
 
   @Property
-  void letterCaseNeverChangesTheResult(
-      @ForAll("names") String submitted, @ForAll("names") String registered) {
+  void letterCaseNeverChangesTheResult(@ForAll("names") String submitted, @ForAll("names") String registered) {
     MatchResult typed = evaluate(submitted, registered, AccountType.PERSONAL);
-    MatchResult lower =
-        evaluate(submitted.toLowerCase(Locale.ROOT), registered, AccountType.PERSONAL);
+    MatchResult lower = evaluate(submitted.toLowerCase(Locale.ROOT), registered, AccountType.PERSONAL);
     assertEquals(typed.outcome(), lower.outcome(), typed + " vs " + lower);
     assertEquals(typed.score(), lower.score(), 1e-9);
   }
 
   @Property
-  void extraSpacesAndPunctuationNeverChangeTheResult(
-      @ForAll("names") String submitted, @ForAll("names") String registered) {
+  void extraSpacesAndPunctuationNeverChangeTheResult(@ForAll("names") String submitted, @ForAll("names") String registered) {
     String padded = "  " + submitted.replace(" ", "  ,  ") + ". ";
     MatchResult typed = evaluate(submitted, registered, AccountType.PERSONAL);
     MatchResult messy = evaluate(padded, registered, AccountType.PERSONAL);
@@ -93,30 +82,21 @@ class PropertiesTest {
   }
 
   @Property
-  void outcomeAgreesWithScoreAndAlwaysHasReasons(
-      @ForAll("anyText") String submitted,
-      @ForAll("anyText") String registered,
-      @ForAll AccountType type) {
+  void outcomeAgreesWithScoreAndAlwaysHasReasons(@ForAll("anyText") String submitted, @ForAll("anyText") String registered, @ForAll AccountType type) {
     MatchConfig config = MatchConfig.defaults();
     MatchResult r = evaluate(submitted, registered, type);
     assertFalse(r.reasonCodes().isEmpty(), r.toString());
     assertTrue(r.score() >= 0.0 && r.score() <= 1.0, r.toString());
     switch (r.outcome()) {
       case MATCH -> assertTrue(r.score() >= config.matchThreshold(), r.toString());
-      case CLOSE_MATCH ->
-          assertTrue(
-              r.score() >= config.closeMatchThreshold() && r.score() < config.matchThreshold(),
-              r.toString());
+      case CLOSE_MATCH -> assertTrue(r.score() >= config.closeMatchThreshold() && r.score() < config.matchThreshold(), r.toString());
       case NO_MATCH -> assertTrue(r.score() < config.closeMatchThreshold(), r.toString());
     }
     assertEquals(r.outcome() == MatchOutcome.CLOSE_MATCH, r.matchedName().isPresent());
   }
 
   @Property
-  void sameRequestAlwaysGivesSameResult(
-      @ForAll("anyText") String submitted,
-      @ForAll("anyText") String registered,
-      @ForAll AccountType type) {
+  void sameRequestAlwaysGivesSameResult(@ForAll("anyText") String submitted, @ForAll("anyText") String registered, @ForAll AccountType type) {
     MatchRequest request = MatchRequest.of(submitted, registered, type, "GB");
     assertEquals(MATCHER.evaluate(request), SECOND.evaluate(request));
   }
@@ -128,8 +108,7 @@ class PropertiesTest {
   }
 
   @Property
-  void editDistanceIsSymmetricAndBoundedVersionAgrees(
-      @ForAll("names") String a, @ForAll("names") String b, @ForAll @IntRange(max = 4) int limit) {
+  void editDistanceIsSymmetricAndBoundedVersionAgrees(@ForAll("names") String a, @ForAll("names") String b, @ForAll @IntRange(max = 4) int limit) {
     int exact = EditDistance.distance(a, b);
     assertEquals(exact, EditDistance.distance(b, a));
     assertEquals(Math.min(exact, limit + 1), EditDistance.distance(a, b, limit));

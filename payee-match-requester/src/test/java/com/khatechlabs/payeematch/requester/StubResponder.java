@@ -67,16 +67,14 @@ final class StubResponder implements AutoCloseable {
     this.verifier = verifier;
     server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
     server.setExecutor(threads);
-    server.createContext(
-        "/cop",
-        exchange -> {
-          try (exchange) {
-            byte[] body = exchange.getRequestBody().readAllBytes();
-            received.add(new Received(Map.copyOf(exchange.getRequestHeaders()), body));
-            Behaviour b = queued.poll();
-            (b == null ? (Behaviour) this::answer : b).handle(exchange, body);
-          }
-        });
+    server.createContext("/cop", exchange -> {
+      try (exchange) {
+        byte[] body = exchange.getRequestBody().readAllBytes();
+        received.add(new Received(Map.copyOf(exchange.getRequestHeaders()), body));
+        Behaviour b = queued.poll();
+        (b == null ? (Behaviour) this::answer : b).handle(exchange, body);
+      }
+    });
     server.start();
   }
 
@@ -96,13 +94,12 @@ final class StubResponder implements AutoCloseable {
 
   /** Queues a plain status with an optional body. */
   StubResponder thenStatus(int status, String body, String... headerPairs) {
-    return then(
-        (ex, in) -> {
-          for (int i = 0; i < headerPairs.length; i += 2) {
-            ex.getResponseHeaders().add(headerPairs[i], headerPairs[i + 1]);
-          }
-          send(ex, status, body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8));
-        });
+    return then((ex, in) -> {
+      for (int i = 0; i < headerPairs.length; i += 2) {
+        ex.getResponseHeaders().add(headerPairs[i], headerPairs[i + 1]);
+      }
+      send(ex, status, body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8));
+    });
   }
 
   /** The real answer: checks the signature, runs the UK answer logic and signs the answer. */
@@ -120,10 +117,8 @@ final class StubResponder implements AutoCloseable {
         return;
       }
     }
-    PayeeCheckRequest request =
-        CODEC.decodeRequest(JSON.readValue(body, Fixtures.CheckRequest.class));
-    PayeeCheckResponse response =
-        Fixtures.RESPONDER.respond(request, Fixtures.lookup((UkAccount) request.account()));
+    PayeeCheckRequest request = CODEC.decodeRequest(JSON.readValue(body, Fixtures.CheckRequest.class));
+    PayeeCheckResponse response = Fixtures.RESPONDER.respond(request, Fixtures.lookup((UkAccount) request.account()));
     sendSigned(exchange, JSON.writeValueAsBytes(CODEC.encodeResponse(response)));
   }
 

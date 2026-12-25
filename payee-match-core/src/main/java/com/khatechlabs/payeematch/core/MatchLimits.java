@@ -21,8 +21,7 @@ public record MatchLimits(int maxNameLength, int maxTokens, int maxListSize) {
   /** Validates the limits. */
   public MatchLimits {
     if (maxNameLength < 1 || maxTokens < 1 || maxListSize < 0) {
-      throw new IllegalArgumentException(
-          "maxNameLength and maxTokens must be >= 1 and maxListSize >= 0");
+      throw new IllegalArgumentException("maxNameLength and maxTokens must be >= 1 and maxListSize >= 0");
     }
   }
 }

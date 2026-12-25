@@ -62,10 +62,7 @@ final class EditDistance {
       for (int j = from; j <= to; j++) {
         char bj = b.charAt(start + j - 1);
         int cost = ai == bj ? 0 : 1;
-        int best =
-            Math.min(
-                Math.min(rows[previous + j] + 1, rows[current + j - 1] + 1),
-                rows[previous + j - 1] + cost);
+        int best = Math.min(Math.min(rows[previous + j] + 1, rows[current + j - 1] + 1), rows[previous + j - 1] + cost);
         if (i > 1 && j > 1 && ai == b.charAt(start + j - 2) && a.charAt(start + i - 2) == bj) {
           best = Math.min(best, rows[twoBack + j - 2] + 1);
         }

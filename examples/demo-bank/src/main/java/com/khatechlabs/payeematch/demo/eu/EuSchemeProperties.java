@@ -37,23 +37,14 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("demo.eu")
-public record EuSchemeProperties(
-    String requesterBic,
-    List<Psp> directory,
-    Path directoryFile,
-    Path directoryChecksumFile,
-    @DefaultValue("0s") Duration directoryReload,
-    Map<String, String> bankCodes,
-    List<String> characterAgreements,
-    @DefaultValue("3s") Duration attemptTimeout,
-    @DefaultValue("5s") Duration deadline) {
+public record EuSchemeProperties(String requesterBic, List<Psp> directory, Path directoryFile, Path directoryChecksumFile, @DefaultValue("0s") Duration directoryReload, Map<String, String> bankCodes,
+    List<String> characterAgreements, @DefaultValue("3s") Duration attemptTimeout, @DefaultValue("5s") Duration deadline) {
 
   /** Copies the collections. */
   public EuSchemeProperties {
     directory = directory == null ? List.of() : List.copyOf(directory);
     bankCodes = bankCodes == null ? Map.of() : Map.copyOf(bankCodes);
-    characterAgreements =
-        characterAgreements == null ? List.of() : List.copyOf(characterAgreements);
+    characterAgreements = characterAgreements == null ? List.of() : List.copyOf(characterAgreements);
   }
 
   /**
@@ -79,23 +70,13 @@ public record EuSchemeProperties(
    * @param endpoints addresses with environment, version, priority and validity, in addition to
    *     {@code endpoint}
    */
-  public record Psp(
-      String bic,
-      List<String> authorisations,
-      URI endpoint,
-      List<String> identificationSchemes,
-      List<String> roles,
-      LocalDate readiness,
-      LocalDate leaving,
-      List<String> accountHoldingBics,
-      Map<String, Option> options,
-      List<Endpoint> endpoints) {
+  public record Psp(String bic, List<String> authorisations, URI endpoint, List<String> identificationSchemes, List<String> roles, LocalDate readiness, LocalDate leaving,
+      List<String> accountHoldingBics, Map<String, Option> options, List<Endpoint> endpoints) {
 
     /** Copies the collections. */
     public Psp {
       authorisations = authorisations == null ? List.of() : List.copyOf(authorisations);
-      identificationSchemes =
-          identificationSchemes == null ? List.of() : List.copyOf(identificationSchemes);
+      identificationSchemes = identificationSchemes == null ? List.of() : List.copyOf(identificationSchemes);
       roles = roles == null ? List.of() : List.copyOf(roles);
       accountHoldingBics = accountHoldingBics == null ? List.of() : List.copyOf(accountHoldingBics);
       options = options == null ? Map.of() : Map.copyOf(options);
@@ -109,7 +90,8 @@ public record EuSchemeProperties(
    * @param readiness the first day
    * @param leaving the last day, if it is to be removed
    */
-  public record Option(LocalDate readiness, LocalDate leaving) {}
+  public record Option(LocalDate readiness, LocalDate leaving) {
+  }
 
   /**
    * One API address.
@@ -122,13 +104,7 @@ public record EuSchemeProperties(
    * @param validUntil when it stops, if it does
    * @param accountHoldingBics the BICs it answers for; none means all of the PSP's BICs
    */
-  public record Endpoint(
-      URI uri,
-      @DefaultValue("LIVE") EdsEnvironment environment,
-      @DefaultValue("1") int apiVersion,
-      @DefaultValue("1") int priority,
-      Instant validFrom,
-      Instant validUntil,
+  public record Endpoint(URI uri, @DefaultValue("LIVE") EdsEnvironment environment, @DefaultValue("1") int apiVersion, @DefaultValue("1") int priority, Instant validFrom, Instant validUntil,
       List<String> accountHoldingBics) {
 
     /** Copies the list. */

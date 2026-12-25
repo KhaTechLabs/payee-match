@@ -28,9 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 class FileEpcDirectoryTest {
 
   private static String sample() throws IOException {
-    try (InputStream in =
-        FileEpcDirectoryTest.class.getResourceAsStream(
-            "/com/khatechlabs/payeematch/protocol/eu/eds/sample.xml")) {
+    try (InputStream in = FileEpcDirectoryTest.class.getResourceAsStream("/com/khatechlabs/payeematch/protocol/eu/eds/sample.xml")) {
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
   }
@@ -105,8 +103,7 @@ class FileEpcDirectoryTest {
       assertTrue(directory.hasAuthorisation("PSDDE-BAFIN-100009"));
     }
     write(file, sample(), 20);
-    assertThrows(
-        EdsFormatException.class, () -> new FileEpcDirectory(file, EdsFileLoader.Format.XML, sums));
+    assertThrows(EdsFormatException.class, () -> new FileEpcDirectory(file, EdsFileLoader.Format.XML, sums));
   }
 
   @Test
@@ -137,7 +134,6 @@ class FileEpcDirectoryTest {
   }
 
   private static String digest(Path file) throws Exception {
-    return HexFormat.of()
-        .formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+    return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
   }
 }

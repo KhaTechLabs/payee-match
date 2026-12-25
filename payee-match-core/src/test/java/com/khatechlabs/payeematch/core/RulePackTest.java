@@ -21,7 +21,8 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class RulePackTest {
 
-  @TempDir Path root;
+  @TempDir
+  Path root;
 
   private void write(String pack, String file, String... lines) throws IOException {
     Path dir = Files.createDirectories(root.resolve("payeematch/rules/" + pack));
@@ -35,12 +36,8 @@ class RulePackTest {
     }
   }
 
-  private static MatchResult evaluate(
-      RulePack pack, String submitted, String registered, AccountType type) {
-    return PayeeMatcher.builder()
-        .rulePack(pack)
-        .build()
-        .evaluate(MatchRequest.of(submitted, registered, type, "GB"));
+  private static MatchResult evaluate(RulePack pack, String submitted, String registered, AccountType type) {
+    return PayeeMatcher.builder().rulePack(pack).build().evaluate(MatchRequest.of(submitted, registered, type, "GB"));
   }
 
   private static boolean has(RulePack pack, String a, String b, ReasonCode code) {
@@ -60,8 +57,7 @@ class RulePackTest {
     assertTrue(has(pack, "Madge Hill", "Margaret Hill", ReasonCode.NICKNAME_MATCH));
     assertTrue(has(pack, "Peggy Hill", "Margaret Hill", ReasonCode.NICKNAME_MATCH));
     assertTrue(has(pack, "Madge Hill", "Peggy Hill", ReasonCode.NICKNAME_MATCH));
-    MatchResult business =
-        evaluate(pack, "Acme Mfg Ltd", "Acme Manufacturing Limited", AccountType.BUSINESS);
+    MatchResult business = evaluate(pack, "Acme Mfg Ltd", "Acme Manufacturing Limited", AccountType.BUSINESS);
     assertEquals(MatchOutcome.MATCH, business.outcome(), business.toString());
   }
 

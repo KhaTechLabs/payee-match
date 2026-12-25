@@ -28,18 +28,14 @@ public final class AccuracyReport {
     }
 
     Stats add(MatchOutcome outcome, boolean failed) {
-      return new Stats(
-          total + 1,
-          match + (outcome == MatchOutcome.MATCH ? 1 : 0),
-          close + (outcome == MatchOutcome.CLOSE_MATCH ? 1 : 0),
-          noMatch + (outcome == MatchOutcome.NO_MATCH ? 1 : 0),
+      return new Stats(total + 1, match + (outcome == MatchOutcome.MATCH ? 1 : 0), close + (outcome == MatchOutcome.CLOSE_MATCH ? 1 : 0), noMatch + (outcome == MatchOutcome.NO_MATCH ? 1 : 0),
           failures + (failed ? 1 : 0));
     }
   }
 
   /** A pair that broke its expectation. */
-  public record Failure(
-      String kind, LabeledPair pair, MatchOutcome outcome, double score, Set<ReasonCode> reasons) {}
+  public record Failure(String kind, LabeledPair pair, MatchOutcome outcome, double score, Set<ReasonCode> reasons) {
+  }
 
   private final String datasetName;
   private final String provenance;
@@ -52,17 +48,8 @@ public final class AccuracyReport {
   private final int emptyReasonCount;
   private final List<Failure> failures;
 
-  AccuracyReport(
-      String datasetName,
-      String provenance,
-      String typeMode,
-      Stats overall,
-      Map<Expectation, Stats> byExpectation,
-      Map<String, Stats> byCategory,
-      Map<String, Stats> sameEntityByOrigin,
-      Map<ReasonCode, Integer> reasonCounts,
-      int emptyReasonCount,
-      List<Failure> failures) {
+  AccuracyReport(String datasetName, String provenance, String typeMode, Stats overall, Map<Expectation, Stats> byExpectation, Map<String, Stats> byCategory, Map<String, Stats> sameEntityByOrigin,
+      Map<ReasonCode, Integer> reasonCounts, int emptyReasonCount, List<Failure> failures) {
     this.datasetName = datasetName;
     this.provenance = provenance;
     this.typeMode = typeMode;
@@ -108,8 +95,7 @@ public final class AccuracyReport {
 
   /** False rejection: share of same-entity pairs the engine called NO_MATCH. */
   public double frr() {
-    int wrong =
-        exp(Expectation.MATCH_REQUIRED).noMatch() + exp(Expectation.MATCH_OR_CLOSE).noMatch();
+    int wrong = exp(Expectation.MATCH_REQUIRED).noMatch() + exp(Expectation.MATCH_OR_CLOSE).noMatch();
     return sameTotal() == 0 ? 0.0 : (double) wrong / sameTotal();
   }
 
@@ -172,23 +158,15 @@ public final class AccuracyReport {
     sb.append("- Provenance: ").append(provenance).append('\n');
     sb.append("- Account type mode: ").append(typeMode).append('\n');
     sb.append("- Pairs: ").append(overall.total()).append("\n\n");
-    sb.append("> Labels come from the dataset, not from human review of every pair. Treat these ")
-        .append(
-            "figures as a regression signal for the data tested, not as real-world accuracy.\n\n");
+    sb.append("> Labels come from the dataset, not from human review of every pair. Treat these ").append("figures as a regression signal for the data tested, not as real-world accuracy.\n\n");
 
     sb.append("## Headline\n\n| Metric | Value |\n|---|---|\n");
     sb.append("| False acceptance (FAR) | ").append(pct(far())).append(" |\n");
     sb.append("| False rejection (FRR) | ").append(pct(frr())).append(" |\n");
-    sb.append("| Friction (same entity, not clean MATCH) | ")
-        .append(pct(friction()))
-        .append(" |\n");
-    sb.append("| False close (different entity returned CLOSE_MATCH) | ")
-        .append(pct(falseClose()))
-        .append(" |\n");
+    sb.append("| Friction (same entity, not clean MATCH) | ").append(pct(friction())).append(" |\n");
+    sb.append("| False close (different entity returned CLOSE_MATCH) | ").append(pct(falseClose())).append(" |\n");
     sb.append("| Spoof leak (spoof not NO_MATCH) | ").append(pct(spoofLeak())).append(" |\n");
-    sb.append("| Trivial miss (trivial diff not MATCH) | ")
-        .append(pct(trivialMiss()))
-        .append(" |\n");
+    sb.append("| Trivial miss (trivial diff not MATCH) | ").append(pct(trivialMiss())).append(" |\n");
     sb.append("| Results with empty reason codes | ").append(emptyReasonCount).append(" |\n");
     sb.append("| Max origin FRR gap vs overall | ").append(pct(maxOriginFrrGap())).append(" |\n\n");
 

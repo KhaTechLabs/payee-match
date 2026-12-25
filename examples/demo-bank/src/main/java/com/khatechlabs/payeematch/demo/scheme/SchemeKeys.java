@@ -45,8 +45,7 @@ public class SchemeKeys implements PublicKeyResolver {
       try {
         loaded.put(e.getKey(), read(e.getValue()));
       } catch (IOException | GeneralSecurityException ex) {
-        throw new IllegalStateException(
-            "Cannot read the public key for kid " + e.getKey() + " from " + e.getValue(), ex);
+        throw new IllegalStateException("Cannot read the public key for kid " + e.getKey() + " from " + e.getValue(), ex);
       }
     }
     this.keys = Map.copyOf(loaded);
@@ -71,10 +70,9 @@ public class SchemeKeys implements PublicKeyResolver {
     if (begin < 0 || end < begin) {
       throw new InvalidKeySpecException("not a PEM public key (BEGIN PUBLIC KEY)");
     }
-    byte[] der =
-        Base64.getMimeDecoder().decode(text.substring(begin + BEGIN.length(), end).strip());
+    byte[] der = Base64.getMimeDecoder().decode(text.substring(begin + BEGIN.length(), end).strip());
     X509EncodedKeySpec spec = new X509EncodedKeySpec(der);
-    for (String algorithm : new String[] {"EC", "RSA"}) {
+    for (String algorithm : new String[]{"EC", "RSA"}) {
       try {
         return KeyFactory.getInstance(algorithm).generatePublic(spec);
       } catch (InvalidKeySpecException e) {

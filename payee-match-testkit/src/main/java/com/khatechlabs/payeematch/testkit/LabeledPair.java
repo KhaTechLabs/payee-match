@@ -17,13 +17,5 @@ import com.khatechlabs.payeematch.core.AccountType;
  *
  * @author Navjyot Joshi
  */
-public record LabeledPair(
-    String id,
-    String submitted,
-    String registered,
-    AccountType type,
-    String country,
-    Expectation expectation,
-    String category,
-    String origin,
-    String source) {}
+public record LabeledPair(String id, String submitted, String registered, AccountType type, String country, Expectation expectation, String category, String origin, String source) {
+}

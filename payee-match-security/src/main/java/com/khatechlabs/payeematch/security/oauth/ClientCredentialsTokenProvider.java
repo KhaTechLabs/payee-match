@@ -40,8 +40,7 @@ import java.util.StringJoiner;
  */
 public final class ClientCredentialsTokenProvider {
 
-  private static final String ASSERTION_TYPE =
-      "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+  private static final String ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
 
   /** Largest token response read, in bytes; a token response is normally well under 4 KB. */
   static final int MAX_RESPONSE_BYTES = 64 * 1024;
@@ -116,13 +115,8 @@ public final class ClientCredentialsTokenProvider {
     if (scope != null) {
       form.put("scope", scope);
     }
-    HttpRequest request =
-        HttpRequest.newBuilder(tokenEndpoint)
-            .timeout(timeout)
-            .header("Content-Type", "application/x-www-form-urlencoded")
-            .header("Accept", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(encode(form)))
-            .build();
+    HttpRequest request = HttpRequest.newBuilder(tokenEndpoint).timeout(timeout).header("Content-Type", "application/x-www-form-urlencoded").header("Accept", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(encode(form))).build();
     Instant requested = clock.instant();
     HttpResponse<InputStream> response;
     byte[] raw;
@@ -148,10 +142,7 @@ public final class ClientCredentialsTokenProvider {
     }
     if (response.statusCode() != 200) {
       Object error = body.get("error");
-      throw new TokenException(
-          "Token request failed: HTTP "
-              + response.statusCode()
-              + (error instanceof String s ? " " + safe(s) : ""));
+      throw new TokenException("Token request failed: HTTP " + response.statusCode() + (error instanceof String s ? " " + safe(s) : ""));
     }
     Object value = body.get("access_token");
     Object type = body.get("token_type");
@@ -176,10 +167,7 @@ public final class ClientCredentialsTokenProvider {
   private static String encode(Map<String, String> form) {
     StringJoiner joiner = new StringJoiner("&");
     for (Map.Entry<String, String> e : form.entrySet()) {
-      joiner.add(
-          URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8)
-              + "="
-              + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8));
+      joiner.add(URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8));
     }
     return joiner.toString();
   }
@@ -196,8 +184,7 @@ public final class ClientCredentialsTokenProvider {
 
     private Builder(URI tokenEndpoint, ClientAssertion assertion, HttpClient http) {
       if (tokenEndpoint == null || assertion == null || http == null) {
-        throw new IllegalArgumentException(
-            "token endpoint, assertion and HTTP client are required");
+        throw new IllegalArgumentException("token endpoint, assertion and HTTP client are required");
       }
       if (!"https".equalsIgnoreCase(tokenEndpoint.getScheme()) && !isLoopback(tokenEndpoint)) {
         throw new IllegalArgumentException("token endpoint must use https");

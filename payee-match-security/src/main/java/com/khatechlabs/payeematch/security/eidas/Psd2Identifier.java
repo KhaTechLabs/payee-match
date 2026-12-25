@@ -50,9 +50,7 @@ public record Psd2Identifier(String country, String authority, String authorisat
       return Optional.empty();
     }
     try {
-      return Optional.of(
-          new Psd2Identifier(
-              value.substring(3, 5), value.substring(6, second), value.substring(second + 1)));
+      return Optional.of(new Psd2Identifier(value.substring(3, 5), value.substring(6, second), value.substring(second + 1)));
     } catch (IllegalArgumentException e) {
       return Optional.empty();
     }

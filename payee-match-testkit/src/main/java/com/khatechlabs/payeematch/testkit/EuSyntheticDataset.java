@@ -48,42 +48,19 @@ public final class EuSyntheticDataset implements PairDataset {
   private static final String BASE = "payeematch/testkit/corpora/";
 
   /** Per country: a legal form, the same form written another way, and a form of another kind. */
-  private static final Map<String, String[][]> LEGAL_FORMS =
-      Map.ofEntries(
-          Map.entry(
-              "DE",
-              new String[][] {
-                {"GmbH", "Gesellschaft mit beschränkter Haftung", "AG"},
-                {"AG", "Aktiengesellschaft", "GmbH"}
-              }),
-          Map.entry("FR", new String[][] {{"SARL", "S.A.R.L.", "SA"}, {"SAS", "S.A.S.", "SARL"}}),
-          Map.entry(
-              "IT", new String[][] {{"S.r.l.", "SRL", "S.p.A."}, {"S.p.A.", "SPA", "S.r.l."}}),
-          Map.entry("ES", new String[][] {{"S.L.", "Sociedad Limitada", "S.A."}}),
-          Map.entry("PT", new String[][] {{"Lda", "Limitada", "S.A."}}),
-          Map.entry("NL", new String[][] {{"B.V.", "BV", "N.V."}}),
-          Map.entry(
-              "PL",
-              new String[][] {{"Sp. z o.o.", "spółka z ograniczoną odpowiedzialnością", "S.A."}}),
-          Map.entry("CZ", new String[][] {{"s.r.o.", "spol. s r.o.", "a.s."}}),
-          Map.entry("SE", new String[][] {{"AB", "Aktiebolag", "HB"}}),
-          Map.entry("DK", new String[][] {{"ApS", "Anpartsselskab", "A/S"}}),
-          Map.entry("FI", new String[][] {{"Oy", "Osakeyhtiö", "Oyj"}}),
-          Map.entry("HU", new String[][] {{"Kft.", "Korlátolt Felelősségű Társaság", "Zrt."}}));
+  private static final Map<String, String[][]> LEGAL_FORMS = Map.ofEntries(
+      Map.entry("DE", new String[][]{{"GmbH", "Gesellschaft mit beschränkter Haftung", "AG"}, {"AG", "Aktiengesellschaft", "GmbH"}}),
+      Map.entry("FR", new String[][]{{"SARL", "S.A.R.L.", "SA"}, {"SAS", "S.A.S.", "SARL"}}), Map.entry("IT", new String[][]{{"S.r.l.", "SRL", "S.p.A."}, {"S.p.A.", "SPA", "S.r.l."}}),
+      Map.entry("ES", new String[][]{{"S.L.", "Sociedad Limitada", "S.A."}}), Map.entry("PT", new String[][]{{"Lda", "Limitada", "S.A."}}), Map.entry("NL", new String[][]{{"B.V.", "BV", "N.V."}}),
+      Map.entry("PL", new String[][]{{"Sp. z o.o.", "spółka z ograniczoną odpowiedzialnością", "S.A."}}), Map.entry("CZ", new String[][]{{"s.r.o.", "spol. s r.o.", "a.s."}}),
+      Map.entry("SE", new String[][]{{"AB", "Aktiebolag", "HB"}}), Map.entry("DK", new String[][]{{"ApS", "Anpartsselskab", "A/S"}}), Map.entry("FI", new String[][]{{"Oy", "Osakeyhtiö", "Oyj"}}),
+      Map.entry("HU", new String[][]{{"Kft.", "Korlátolt Felelősségű Társaság", "Zrt."}}));
 
-  private static final Map<String, List<String>> HONORIFICS =
-      Map.ofEntries(
-          Map.entry("DE", List.of("Herr", "Frau")),
-          Map.entry("FR", List.of("Monsieur", "Madame", "Mme")),
-          Map.entry("IT", List.of("Sig.", "Signora", "Dott.")),
-          Map.entry("ES", List.of("Sr.", "Sra.", "Señor")),
-          Map.entry("NL", List.of("Dhr.", "Mevr.")),
-          Map.entry("PL", List.of("Pani")),
-          Map.entry("CZ", List.of("Ing.")),
-          Map.entry("SE", List.of("Fru")));
+  private static final Map<String, List<String>> HONORIFICS = Map.ofEntries(Map.entry("DE", List.of("Herr", "Frau")), Map.entry("FR", List.of("Monsieur", "Madame", "Mme")),
+      Map.entry("IT", List.of("Sig.", "Signora", "Dott.")), Map.entry("ES", List.of("Sr.", "Sra.", "Señor")), Map.entry("NL", List.of("Dhr.", "Mevr.")), Map.entry("PL", List.of("Pani")),
+      Map.entry("CZ", List.of("Ing.")), Map.entry("SE", List.of("Fru")));
 
-  private static final Map<String, String> JOINT_WORDS =
-      Map.of("DE", "und", "FR", "et", "NL", "en", "SE", "och", "DK", "og", "FI", "ja", "HU", "és");
+  private static final Map<String, String> JOINT_WORDS = Map.of("DE", "und", "FR", "et", "NL", "en", "SE", "och", "DK", "og", "FI", "ja", "HU", "és");
 
   private final long seed;
   private final int count;
@@ -103,7 +80,7 @@ public final class EuSyntheticDataset implements PairDataset {
     List<String[]> nicks = new ArrayList<>();
     for (String line : lines("eu-nickname-pairs.txt")) {
       int bar = line.indexOf('|');
-      nicks.add(new String[] {line.substring(0, bar), line.substring(bar + 1)});
+      nicks.add(new String[]{line.substring(0, bar), line.substring(bar + 1)});
     }
     this.nicknames = List.copyOf(nicks);
     List<String> distinct = new ArrayList<>();
@@ -136,9 +113,7 @@ public final class EuSyntheticDataset implements PairDataset {
 
   @Override
   public String provenance() {
-    return "Synthetic EU: self-authored name lists for 12 countries and rule-based variations (seed "
-        + seed
-        + "), labelled after the EPC matching recommendations. Labels come from the variation"
+    return "Synthetic EU: self-authored name lists for 12 countries and rule-based variations (seed " + seed + "), labelled after the EPC matching recommendations. Labels come from the variation"
         + " rules, not human review.";
   }
 
@@ -150,15 +125,7 @@ public final class EuSyntheticDataset implements PairDataset {
   /** The name with accents left out, or null if it has none. */
   static String stripAccents(String s) {
     String decomposed = Normalizer.normalize(s, Normalizer.Form.NFD);
-    String stripped =
-        decomposed
-            .replaceAll("\\p{M}", "")
-            .replace("ł", "l")
-            .replace("Ł", "L")
-            .replace("ø", "o")
-            .replace("Ø", "O")
-            .replace("ß", "ss")
-            .replace("æ", "ae");
+    String stripped = decomposed.replaceAll("\\p{M}", "").replace("ł", "l").replace("Ł", "L").replace("ø", "o").replace("Ø", "O").replace("ß", "ss").replace("æ", "ae");
     return stripped.equals(s) ? null : stripped;
   }
 
@@ -171,18 +138,8 @@ public final class EuSyntheticDataset implements PairDataset {
 
   /** The name with umlauts and similar letters written as two letters, or null if it has none. */
   static String twoLetters(String s) {
-    String out =
-        s.replace("ä", "ae")
-            .replace("ö", "oe")
-            .replace("ü", "ue")
-            .replace("Ä", "Ae")
-            .replace("Ö", "Oe")
-            .replace("Ü", "Ue")
-            .replace("ß", "ss")
-            .replace("å", "aa")
-            .replace("Å", "Aa")
-            .replace("ø", "oe")
-            .replace("æ", "ae");
+    String out = s.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("Ä", "Ae").replace("Ö", "Oe").replace("Ü", "Ue").replace("ß", "ss").replace("å", "aa").replace("Å", "Aa")
+        .replace("ø", "oe").replace("æ", "ae");
     return out.equals(s) ? null : out;
   }
 
@@ -269,8 +226,7 @@ public final class EuSyntheticDataset implements PairDataset {
             return null;
           }
           String joint = JOINT_WORDS.getOrDefault(country, "&");
-          registered =
-              p.given() + " " + p.surname() + " " + joint + " " + partner + " " + p.surname();
+          registered = p.given() + " " + p.surname() + " " + joint + " " + partner + " " + p.surname();
           submitted = r.nextBoolean() ? p.given() + " " + p.surname() : partner + " " + p.surname();
           category = "joint-holder";
         }
@@ -347,8 +303,7 @@ public final class EuSyntheticDataset implements PairDataset {
         }
         case 1 -> {
           String other = pick(surnames.get(pick(origins, r)), r);
-          if (Character.toLowerCase(other.charAt(0)) == Character.toLowerCase(p.surname().charAt(0))
-              || List.of(p.surname().split(" ")).contains(other)) {
+          if (Character.toLowerCase(other.charAt(0)) == Character.toLowerCase(p.surname().charAt(0)) || List.of(p.surname().split(" ")).contains(other)) {
             return null;
           }
           registered = p.given() + " " + p.surname();
@@ -357,9 +312,7 @@ public final class EuSyntheticDataset implements PairDataset {
         }
         default -> {
           Person other = randomPerson(r, pick(origins, r));
-          if (other.given().charAt(0) == p.given().charAt(0)
-              || Character.toLowerCase(other.surname().charAt(0))
-                  == Character.toLowerCase(p.surname().charAt(0))) {
+          if (other.given().charAt(0) == p.given().charAt(0) || Character.toLowerCase(other.surname().charAt(0)) == Character.toLowerCase(p.surname().charAt(0))) {
             return null;
           }
           submitted = other.full();
@@ -374,16 +327,7 @@ public final class EuSyntheticDataset implements PairDataset {
       }
       category = "spoof";
     }
-    return new LabeledPair(
-        id,
-        submitted,
-        registered,
-        AccountType.PERSONAL,
-        country,
-        expectation,
-        category,
-        country,
-        SOURCE);
+    return new LabeledPair(id, submitted, registered, AccountType.PERSONAL, country, expectation, category, country, SOURCE);
   }
 
   private LabeledPair business(String id, SplittableRandom r, double roll) {
@@ -463,16 +407,7 @@ public final class EuSyntheticDataset implements PairDataset {
       }
       category = "spoof";
     }
-    return new LabeledPair(
-        id,
-        submitted,
-        registered,
-        AccountType.BUSINESS,
-        country,
-        expectation,
-        category,
-        BUSINESS_ORIGIN,
-        SOURCE);
+    return new LabeledPair(id, submitted, registered, AccountType.BUSINESS, country, expectation, category, BUSINESS_ORIGIN, SOURCE);
   }
 
   // --- helpers ---------------------------------------------------------------------------------
@@ -509,16 +444,14 @@ public final class EuSyntheticDataset implements PairDataset {
     Map<String, List<String>> map = new LinkedHashMap<>();
     for (String line : lines) {
       int bar = line.indexOf('|');
-      map.computeIfAbsent(line.substring(bar + 1), k -> new ArrayList<>())
-          .add(line.substring(0, bar));
+      map.computeIfAbsent(line.substring(bar + 1), k -> new ArrayList<>()).add(line.substring(0, bar));
     }
     return map;
   }
 
   private static List<String> lines(String file) {
     List<String> out = new ArrayList<>();
-    try (InputStream in =
-        EuSyntheticDataset.class.getClassLoader().getResourceAsStream(BASE + file)) {
+    try (InputStream in = EuSyntheticDataset.class.getClassLoader().getResourceAsStream(BASE + file)) {
       if (in == null) {
         throw new IllegalStateException("Missing corpus file: " + file);
       }

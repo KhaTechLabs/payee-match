@@ -78,8 +78,7 @@ public class PayeeMatcherBenchmark {
 
     exactPersonal = MatchRequest.of("John Smith", "John Smith", AccountType.PERSONAL, "GB");
     nicknamePersonal = MatchRequest.of("Bob Taylor", "Robert Taylor", AccountType.PERSONAL, "GB");
-    businessSuffix =
-        MatchRequest.of("Acme Tech Ltd", "ACME TECHNOLOGIES LIMITED", AccountType.BUSINESS, "GB");
+    businessSuffix = MatchRequest.of("Acme Tech Ltd", "ACME TECHNOLOGIES LIMITED", AccountType.BUSINESS, "GB");
     unknownType = MatchRequest.of("Dr. Jane Doe", "Jane Doe", "GB");
 
     MatchLimits limits = MatchLimits.DEFAULT;
@@ -90,52 +89,29 @@ public class PayeeMatcherBenchmark {
     String manyWords = words.toString();
     String holders = String.join(" and ", Collections.nCopies(limits.maxListSize(), "a b"));
     List<String> list = new ArrayList<>(Collections.nCopies(limits.maxListSize(), manyWords));
-    worstAllowed =
-        MatchRequest.of(holders, manyWords, AccountType.UNKNOWN, "GB")
-            .withJointHolders(list)
-            .withTradingNames(list);
+    worstAllowed = MatchRequest.of(holders, manyWords, AccountType.UNKNOWN, "GB").withJointHolders(list).withTradingNames(list);
 
     String longHeld = String.join(" ", Collections.nCopies(limits.maxTokens(), "abcdef"));
     String longTyped = String.join(" ", Collections.nCopies(limits.maxTokens(), "abcdex"));
     List<String> longList = new ArrayList<>(Collections.nCopies(limits.maxListSize(), longHeld));
-    worstAllowedLongWords =
-        MatchRequest.of(longTyped, longHeld, AccountType.UNKNOWN, "GB")
-            .withJointHolders(longList)
-            .withTradingNames(longList);
+    worstAllowedLongWords = MatchRequest.of(longTyped, longHeld, AccountType.UNKNOWN, "GB").withJointHolders(longList).withTradingNames(longList);
 
-    euMatcher =
-        PayeeMatcher.builder()
-            .rulePack(RulePack.classpath("eu"))
-            .config(MatchConfig.epcRecommendations())
-            .build();
+    euMatcher = PayeeMatcher.builder().rulePack(RulePack.classpath("eu")).config(MatchConfig.epcRecommendations()).build();
     List<LabeledPair> euPairs = EuSyntheticDataset.of(42, MIX_SIZE).pairs();
     euMix = new MatchRequest[euPairs.size()];
     for (int i = 0; i < euMix.length; i++) {
       LabeledPair p = euPairs.get(i);
       euMix[i] = MatchRequest.of(p.submitted(), p.registered(), p.type(), p.country());
     }
-    euUmlautSpelling =
-        MatchRequest.of(
-            "Mette Froevaenget", "Mette Fr\u00f8v\u00e6nget", AccountType.PERSONAL, "DK");
-    euTransliterated =
-        MatchRequest.of(
-            "Georgios Papadopoulos",
-            "\u0393\u03b5\u03ce\u03c1\u03b3\u03b9\u03bf\u03c2"
-                + " \u03a0\u03b1\u03c0\u03b1\u03b4\u03cc\u03c0\u03bf\u03c5\u03bb\u03bf\u03c2",
-            AccountType.PERSONAL,
-            "GR");
-    euLegalFormInLetters =
-        MatchRequest.of("Exeter Hall 3", "Exeter Hall 3 s.r.o.", AccountType.BUSINESS, "CZ");
+    euUmlautSpelling = MatchRequest.of("Mette Froevaenget", "Mette Fr\u00f8v\u00e6nget", AccountType.PERSONAL, "DK");
+    euTransliterated = MatchRequest.of("Georgios Papadopoulos", "\u0393\u03b5\u03ce\u03c1\u03b3\u03b9\u03bf\u03c2" + " \u03a0\u03b1\u03c0\u03b1\u03b4\u03cc\u03c0\u03bf\u03c5\u03bb\u03bf\u03c2",
+        AccountType.PERSONAL, "GR");
+    euLegalFormInLetters = MatchRequest.of("Exeter Hall 3", "Exeter Hall 3 s.r.o.", AccountType.BUSINESS, "CZ");
     // Every word full of letters with two spellings, against words that only nearly fit them.
-    String held =
-        String.join(
-            " ", Collections.nCopies(limits.maxTokens(), "\u00e5\u00e4\u00f6\u00e5\u00e4\u00f6"));
+    String held = String.join(" ", Collections.nCopies(limits.maxTokens(), "\u00e5\u00e4\u00f6\u00e5\u00e4\u00f6"));
     String typed = String.join(" ", Collections.nCopies(limits.maxTokens(), "aaaeox"));
     List<String> heldList = new ArrayList<>(Collections.nCopies(limits.maxListSize(), held));
-    euWorstAllowed =
-        MatchRequest.of(typed, held, AccountType.UNKNOWN, "SE")
-            .withJointHolders(heldList)
-            .withTradingNames(heldList);
+    euWorstAllowed = MatchRequest.of(typed, held, AccountType.UNKNOWN, "SE").withJointHolders(heldList).withTradingNames(heldList);
   }
 
   /** Realistic blend: personal and business, trivial and real variations, differences, spoofs. */

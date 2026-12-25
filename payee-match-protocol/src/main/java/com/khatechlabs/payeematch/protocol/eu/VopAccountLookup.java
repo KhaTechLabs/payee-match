@@ -17,8 +17,7 @@ public sealed interface VopAccountLookup permits VopAccountLookup.Found, VopAcco
    * @param identifiers the identification codes held for the payee (LEI, VAT number...), checked
    *     when a request sends a code instead of a name
    */
-  record Found(RegisteredAccount account, List<PartyIdentifier> identifiers)
-      implements VopAccountLookup {
+  record Found(RegisteredAccount account, List<PartyIdentifier> identifiers) implements VopAccountLookup {
     /** Validates and copies. */
     public Found {
       if (account == null) {
@@ -29,7 +28,8 @@ public sealed interface VopAccountLookup permits VopAccountLookup.Found, VopAcco
   }
 
   /** The IBAN is not an account held by this PSP. */
-  record NotFound() implements VopAccountLookup {}
+  record NotFound() implements VopAccountLookup {
+  }
 
   /** The account exists; no identification codes are held. */
   static VopAccountLookup found(RegisteredAccount account) {

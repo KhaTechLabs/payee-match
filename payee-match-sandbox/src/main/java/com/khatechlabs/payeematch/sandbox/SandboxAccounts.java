@@ -41,158 +41,28 @@ import java.util.Set;
 public final class SandboxAccounts {
 
   /** The CSV header line. */
-  public static final String CSV_HEADER =
-      "sortCode,accountNumber,secondaryReference,name,type,status,tradingNames,jointHolders,note";
+  public static final String CSV_HEADER = "sortCode,accountNumber,secondaryReference,name,type,status,tradingNames,jointHolders,note";
 
   private static final int GENERATED = 280;
   private static final long SEED = 20_261_201L;
 
-  private static final String[] GIVEN = {
-    "Oliver",
-    "Amelia",
-    "George",
-    "Isla",
-    "Harry",
-    "Ava",
-    "Jack",
-    "Mia",
-    "Noah",
-    "Grace",
-    "Leo",
-    "Freya",
-    "Arthur",
-    "Lily",
-    "Thomas",
-    "Ella",
-    "James",
-    "Sophie",
-    "William",
-    "Chloe",
-    "Daniel",
-    "Hannah",
-    "Samuel",
-    "Lucy",
-    "Joseph",
-    "Ruby",
-    "Mohammed",
-    "Aisha",
-    "Arjun",
-    "Ananya",
-    "Wei",
-    "Mei",
-    "Kwame",
-    "Ama",
-    "Tomasz",
-    "Zofia",
-    "Liam",
-    "Niamh",
-    "Rhys",
-    "Cerys",
-    "Callum",
-    "Eilidh",
-    "Andrei",
-    "Elena",
-    "Yusuf",
-    "Fatima",
-    "Rohan",
-    "Deepa",
-    "Kofi",
-    "Adaeze"
-  };
+  private static final String[] GIVEN = {"Oliver", "Amelia", "George", "Isla", "Harry", "Ava", "Jack", "Mia", "Noah", "Grace", "Leo", "Freya", "Arthur", "Lily", "Thomas", "Ella", "James", "Sophie",
+      "William", "Chloe", "Daniel", "Hannah", "Samuel", "Lucy", "Joseph", "Ruby", "Mohammed", "Aisha", "Arjun", "Ananya", "Wei", "Mei", "Kwame", "Ama", "Tomasz", "Zofia", "Liam", "Niamh", "Rhys",
+      "Cerys", "Callum", "Eilidh", "Andrei", "Elena", "Yusuf", "Fatima", "Rohan", "Deepa", "Kofi", "Adaeze"};
 
-  private static final String[] SURNAMES = {
-    "Smith",
-    "Jones",
-    "Williams",
-    "Taylor",
-    "Brown",
-    "Davies",
-    "Evans",
-    "Wilson",
-    "Thomas",
-    "Johnson",
-    "Roberts",
-    "Robinson",
-    "Thompson",
-    "Wright",
-    "Walker",
-    "White",
-    "Edwards",
-    "Hughes",
-    "Green",
-    "Hall",
-    "Lewis",
-    "Harris",
-    "Clarke",
-    "Patel",
-    "Jackson",
-    "Wood",
-    "Turner",
-    "Martin",
-    "Cooper",
-    "Hill",
-    "Ward",
-    "Morris",
-    "Moore",
-    "Clark",
-    "Lee",
-    "King",
-    "Baker",
-    "Harrison",
-    "Morgan",
-    "Allen",
-    "Khan",
-    "Ali",
-    "Singh",
-    "Begum",
-    "Chen",
-    "Nowak",
-    "Kowalski",
-    "Murphy",
-    "O'Brien",
-    "MacDonald",
-    "Okafor",
-    "Mensah",
-    "Popescu",
-    "Shah"
-  };
+  private static final String[] SURNAMES = {"Smith", "Jones", "Williams", "Taylor", "Brown", "Davies", "Evans", "Wilson", "Thomas", "Johnson", "Roberts", "Robinson", "Thompson", "Wright", "Walker",
+      "White", "Edwards", "Hughes", "Green", "Hall", "Lewis", "Harris", "Clarke", "Patel", "Jackson", "Wood", "Turner", "Martin", "Cooper", "Hill", "Ward", "Morris", "Moore", "Clark", "Lee", "King",
+      "Baker", "Harrison", "Morgan", "Allen", "Khan", "Ali", "Singh", "Begum", "Chen", "Nowak", "Kowalski", "Murphy", "O'Brien", "MacDonald", "Okafor", "Mensah", "Popescu", "Shah"};
 
-  private static final String[] BUSINESS_FIRST = {
-    "Northern", "Atlas", "Summit", "Pioneer", "Harbour", "Crescent", "Meadow", "Riverside",
-    "Oakfield", "Bluebell", "Granite", "Beacon", "Kestrel", "Willow", "Thistle", "Lighthouse"
-  };
+  private static final String[] BUSINESS_FIRST = {"Northern", "Atlas", "Summit", "Pioneer", "Harbour", "Crescent", "Meadow", "Riverside", "Oakfield", "Bluebell", "Granite", "Beacon", "Kestrel",
+      "Willow", "Thistle", "Lighthouse"};
 
-  private static final String[] BUSINESS_SECOND = {
-    "Builders",
-    "Logistics",
-    "Consulting",
-    "Bakery",
-    "Engineering",
-    "Software",
-    "Catering",
-    "Joinery",
-    "Design",
-    "Motors",
-    "Electrical",
-    "Gardens",
-    "Print",
-    "Travel",
-    "Dental",
-    "Media"
-  };
+  private static final String[] BUSINESS_SECOND = {"Builders", "Logistics", "Consulting", "Bakery", "Engineering", "Software", "Catering", "Joinery", "Design", "Motors", "Electrical", "Gardens",
+      "Print", "Travel", "Dental", "Media"};
 
   private static final String[] LEGAL_FORMS = {"Ltd", "Limited", "LLP", "PLC", "Ltd"};
 
-  private static final String[] TRADES = {
-    "Plumbing",
-    "Decorating",
-    "Cleaning",
-    "Hair Studio",
-    "Cafe",
-    "Tutoring",
-    "Photography",
-    "Roofing"
-  };
+  private static final String[] TRADES = {"Plumbing", "Decorating", "Cleaning", "Hair Studio", "Cafe", "Tutoring", "Photography", "Roofing"};
 
   private final Map<String, SandboxAccount> byKey;
   private final Set<SortCode> sortCodes;
@@ -282,11 +152,7 @@ public final class SandboxAccounts {
       return AccountLookup.notFound();
     }
     Optional<String> required = held.account().secondaryReference();
-    if (required.isPresent()
-        && !account
-            .secondaryReference()
-            .map(SandboxAccounts::reference)
-            .equals(Optional.of(reference(required.get())))) {
+    if (required.isPresent() && !account.secondaryReference().map(SandboxAccounts::reference).equals(Optional.of(reference(required.get())))) {
       return AccountLookup.secondaryReferenceNotFound();
     }
     return AccountLookup.found(held.holder());
@@ -298,17 +164,8 @@ public final class SandboxAccounts {
     out.write('\n');
     for (SandboxAccount a : byKey.values()) {
       RegisteredAccount h = a.holder();
-      List<String> fields =
-          List.of(
-              a.account().sortCode().digits(),
-              a.account().accountNumber(),
-              a.account().secondaryReference().orElse(""),
-              h.name(),
-              h.type().name(),
-              h.status().name(),
-              String.join("|", h.tradingNames()),
-              String.join("|", h.jointHolders()),
-              a.note());
+      List<String> fields = List.of(a.account().sortCode().digits(), a.account().accountNumber(), a.account().secondaryReference().orElse(""), h.name(), h.type().name(), h.status().name(),
+          String.join("|", h.tradingNames()), String.join("|", h.jointHolders()), a.note());
       for (int i = 0; i < fields.size(); i++) {
         if (i > 0) {
           out.write(',');
@@ -384,18 +241,9 @@ public final class SandboxAccounts {
     if (f.size() < 6 || f.size() > 9) {
       throw new IllegalArgumentException("expected 6 to 9 fields, found " + f.size());
     }
-    UkAccount account =
-        new UkAccount(
-            SortCode.parse(f.get(0)),
-            f.get(1).strip(),
-            f.get(2).isBlank() ? Optional.empty() : Optional.of(f.get(2)));
-    RegisteredAccount holder =
-        new RegisteredAccount(
-            f.get(3),
-            enumValue(AccountType.class, f.get(4), "type"),
-            enumValue(AccountStatus.class, f.get(5), "status"),
-            list(f.size() > 6 ? f.get(6) : ""),
-            list(f.size() > 7 ? f.get(7) : ""));
+    UkAccount account = new UkAccount(SortCode.parse(f.get(0)), f.get(1).strip(), f.get(2).isBlank() ? Optional.empty() : Optional.of(f.get(2)));
+    RegisteredAccount holder = new RegisteredAccount(f.get(3), enumValue(AccountType.class, f.get(4), "type"), enumValue(AccountStatus.class, f.get(5), "status"), list(f.size() > 6 ? f.get(6) : ""),
+        list(f.size() > 7 ? f.get(7) : ""));
     return new SandboxAccount(account, holder, f.size() > 8 ? f.get(8) : "");
   }
 
@@ -411,60 +259,18 @@ public final class SandboxAccounts {
 
   private static void scenarios(Builder b) {
     b.add(SandboxScenarios.PERSONAL, active("Jonathan Smith", AccountType.PERSONAL), "personal");
-    b.add(
-        SandboxScenarios.JOINT,
-        new RegisteredAccount(
-            "Sarah Jones",
-            AccountType.PERSONAL,
-            AccountStatus.ACTIVE,
-            List.of(),
-            List.of("David Jones")),
-        "joint");
+    b.add(SandboxScenarios.JOINT, new RegisteredAccount("Sarah Jones", AccountType.PERSONAL, AccountStatus.ACTIVE, List.of(), List.of("David Jones")), "joint");
     b.add(SandboxScenarios.BUSINESS, active("Acme Trading Ltd", AccountType.BUSINESS), "business");
-    b.add(
-        SandboxScenarios.TRADING_AS,
-        new RegisteredAccount(
-            "Priya Patel",
-            AccountType.BUSINESS,
-            AccountStatus.ACTIVE,
-            List.of("Patel Plumbing"),
-            List.of()),
-        "sole trader with trading name");
-    b.add(
-        SandboxScenarios.OPTED_OUT,
-        active("Jane Doe", AccountType.PERSONAL).withStatus(AccountStatus.OPTED_OUT),
-        "opted out");
-    b.add(
-        SandboxScenarios.CLOSED,
-        active("Robert Brown", AccountType.PERSONAL).withStatus(AccountStatus.CLOSED),
-        "closed");
-    b.add(
-        SandboxScenarios.SWITCHED,
-        active("Emily Clark", AccountType.PERSONAL).withStatus(AccountStatus.SWITCHED),
-        "switched");
-    b.add(
-        SandboxScenarios.NOT_SUPPORTED,
-        active("Northern Savings Pool", AccountType.BUSINESS)
-            .withStatus(AccountStatus.NOT_SUPPORTED),
-        "not supported");
-    b.add(
-        SandboxScenarios.CHARITY,
-        active("Harbour Community Trust", AccountType.BUSINESS),
-        "charity");
-    b.add(
-        SandboxScenarios.ROLL_NUMBER,
-        active("Michael Green", AccountType.PERSONAL),
-        "roll number required");
+    b.add(SandboxScenarios.TRADING_AS, new RegisteredAccount("Priya Patel", AccountType.BUSINESS, AccountStatus.ACTIVE, List.of("Patel Plumbing"), List.of()), "sole trader with trading name");
+    b.add(SandboxScenarios.OPTED_OUT, active("Jane Doe", AccountType.PERSONAL).withStatus(AccountStatus.OPTED_OUT), "opted out");
+    b.add(SandboxScenarios.CLOSED, active("Robert Brown", AccountType.PERSONAL).withStatus(AccountStatus.CLOSED), "closed");
+    b.add(SandboxScenarios.SWITCHED, active("Emily Clark", AccountType.PERSONAL).withStatus(AccountStatus.SWITCHED), "switched");
+    b.add(SandboxScenarios.NOT_SUPPORTED, active("Northern Savings Pool", AccountType.BUSINESS).withStatus(AccountStatus.NOT_SUPPORTED), "not supported");
+    b.add(SandboxScenarios.CHARITY, active("Harbour Community Trust", AccountType.BUSINESS), "charity");
+    b.add(SandboxScenarios.ROLL_NUMBER, active("Michael Green", AccountType.PERSONAL), "roll number required");
     b.add(SandboxScenarios.FAULT_SLOW, active("Oliver Taylor", AccountType.PERSONAL), "slow");
-    for (UkAccount fault :
-        List.of(
-            SandboxScenarios.FAULT_TIMEOUT,
-            SandboxScenarios.FAULT_SERVER_ERROR,
-            SandboxScenarios.FAULT_UNAVAILABLE,
-            SandboxScenarios.FAULT_RATE_LIMITED,
-            SandboxScenarios.FAULT_MALFORMED,
-            SandboxScenarios.FAULT_BAD_SIGNATURE,
-            SandboxScenarios.FAULT_CONNECTION_CLOSED)) {
+    for (UkAccount fault : List.of(SandboxScenarios.FAULT_TIMEOUT, SandboxScenarios.FAULT_SERVER_ERROR, SandboxScenarios.FAULT_UNAVAILABLE, SandboxScenarios.FAULT_RATE_LIMITED,
+        SandboxScenarios.FAULT_MALFORMED, SandboxScenarios.FAULT_BAD_SIGNATURE, SandboxScenarios.FAULT_CONNECTION_CLOSED)) {
       b.add(fault, active("Fault Account", AccountType.PERSONAL), "fault");
     }
   }
@@ -482,33 +288,14 @@ public final class SandboxAccounts {
         note = "personal";
       } else if (kind < 67) {
         String surname = pick(random, SURNAMES);
-        holder =
-            new RegisteredAccount(
-                pick(random, GIVEN) + " " + surname,
-                AccountType.PERSONAL,
-                AccountStatus.ACTIVE,
-                List.of(),
-                List.of(pick(random, GIVEN) + " " + surname));
+        holder = new RegisteredAccount(pick(random, GIVEN) + " " + surname, AccountType.PERSONAL, AccountStatus.ACTIVE, List.of(), List.of(pick(random, GIVEN) + " " + surname));
         note = "joint";
       } else if (kind < 87) {
-        holder =
-            active(
-                pick(random, BUSINESS_FIRST)
-                    + " "
-                    + pick(random, BUSINESS_SECOND)
-                    + " "
-                    + pick(random, LEGAL_FORMS),
-                AccountType.BUSINESS);
+        holder = active(pick(random, BUSINESS_FIRST) + " " + pick(random, BUSINESS_SECOND) + " " + pick(random, LEGAL_FORMS), AccountType.BUSINESS);
         note = "business";
       } else if (kind < 93) {
         String surname = pick(random, SURNAMES);
-        holder =
-            new RegisteredAccount(
-                pick(random, GIVEN) + " " + surname,
-                AccountType.BUSINESS,
-                AccountStatus.ACTIVE,
-                List.of(surname + " " + pick(random, TRADES)),
-                List.of());
+        holder = new RegisteredAccount(pick(random, GIVEN) + " " + surname, AccountType.BUSINESS, AccountStatus.ACTIVE, List.of(surname + " " + pick(random, TRADES)), List.of());
         note = "sole trader with trading name";
       } else if (kind < 96) {
         holder = active(person(random), AccountType.PERSONAL).withStatus(AccountStatus.OPTED_OUT);

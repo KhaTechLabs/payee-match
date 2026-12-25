@@ -66,8 +66,7 @@ public class EuPayeeCheckController {
     try {
       check = toCheck(form);
     } catch (IllegalArgumentException e) {
-      ProblemDetail problem =
-          ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+      ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
       problem.setTitle("Check the payee details");
       return ResponseEntity.badRequest().body(problem);
     }
@@ -79,9 +78,7 @@ public class EuPayeeCheckController {
     if (form == null) {
       throw new IllegalArgumentException("Enter the payee details");
     }
-    Iban iban =
-        Iban.tryParse(form.iban())
-            .orElseThrow(() -> new IllegalArgumentException("Enter a valid IBAN"));
+    Iban iban = Iban.tryParse(form.iban()).orElseThrow(() -> new IllegalArgumentException("Enter a valid IBAN"));
     String name = blankToNull(form.name());
     String lei = blankToNull(form.lei());
     if ((name == null) == (lei == null)) {
@@ -90,8 +87,7 @@ public class EuPayeeCheckController {
     EuPayeeCheck check;
     if (name != null) {
       if (name.length() > MAX_NAME_LENGTH) {
-        throw new IllegalArgumentException(
-            "Enter the payee's name, up to " + MAX_NAME_LENGTH + " characters");
+        throw new IllegalArgumentException("Enter the payee's name, up to " + MAX_NAME_LENGTH + " characters");
       }
       check = EuPayeeCheck.name(iban, name);
     } else {
@@ -102,10 +98,7 @@ public class EuPayeeCheckController {
     }
     String bic = blankToNull(form.bic());
     if (bic != null) {
-      check =
-          check.atBic(
-              Bic.tryParse(bic)
-                  .orElseThrow(() -> new IllegalArgumentException("Enter a valid BIC")));
+      check = check.atBic(Bic.tryParse(bic).orElseThrow(() -> new IllegalArgumentException("Enter a valid BIC")));
     }
     return check;
   }

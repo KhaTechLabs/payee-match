@@ -57,11 +57,7 @@ public class EuSchemeConfiguration {
   public EpcDirectory epcDirectory(EuSchemeProperties properties) {
     if (properties.directoryFile() != null) {
       Path file = properties.directoryFile();
-      FileEpcDirectory directory =
-          new FileEpcDirectory(
-              file,
-              EdsFileLoader.Format.of(file.getFileName().toString()),
-              properties.directoryChecksumFile());
+      FileEpcDirectory directory = new FileEpcDirectory(file, EdsFileLoader.Format.of(file.getFileName().toString()), properties.directoryChecksumFile());
       if (!properties.directoryReload().isZero()) {
         directory.reloadEvery(properties.directoryReload());
       }
@@ -76,63 +72,27 @@ public class EuSchemeConfiguration {
 
   /** The client; closed when the application stops. */
   @Bean(destroyMethod = "close")
-  public EpcVopClient epcVopClient(
-      EuSchemeProperties properties, RequesterProperties requester, EpcDirectory directory)
-      throws IOException, GeneralSecurityException {
+  public EpcVopClient epcVopClient(EuSchemeProperties properties, RequesterProperties requester, EpcDirectory directory) throws IOException, GeneralSecurityException {
     RequesterProperties.Transport t = requester.transport();
-    TlsSetup tls =
-        TlsContextBuilder.create().pem(t.certificate(), t.privateKey()).trustPem(t.trust()).build();
-    HttpClient http =
-        HttpClient.newBuilder()
-            .sslContext(tls.context())
-            .sslParameters(tls.parameters())
-            .connectTimeout(Duration.ofSeconds(2))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
+    TlsSetup tls = TlsContextBuilder.create().pem(t.certificate(), t.privateKey()).trustPem(t.trust()).build();
+    HttpClient http = HttpClient.newBuilder().sslContext(tls.context()).sslParameters(tls.parameters()).connectTimeout(Duration.ofSeconds(2)).followRedirects(HttpClient.Redirect.NEVER).build();
     Map<String, Bic> bankCodes = new HashMap<>();
     properties.bankCodes().forEach((prefix, bic) -> bankCodes.put(prefix, Bic.parse(bic)));
-    return EpcVopClient.builder(http, directory, Bic.parse(properties.requesterBic()))
-        .bicResolver(IbanBicResolver.byPrefix(bankCodes))
-        .characterAgreements(properties.characterAgreements().stream().map(Bic::parse).toList())
-        .attemptTimeout(properties.attemptTimeout())
-        .deadline(properties.deadline())
-        .build();
+    return EpcVopClient.builder(http, directory, Bic.parse(properties.requesterBic())).bicResolver(IbanBicResolver.byPrefix(bankCodes))
+        .characterAgreements(properties.characterAgreements().stream().map(Bic::parse).toList()).attemptTimeout(properties.attemptTimeout()).deadline(properties.deadline()).build();
   }
 
   /** One PSP of the inline directory. */
   static VopParticipant participant(EuSchemeProperties.Psp psp) {
-    VopParticipant simple =
-        new VopParticipant(
-            Bic.parse(psp.bic()),
-            new LinkedHashSet<>(psp.authorisations()),
-            Optional.ofNullable(psp.endpoint()),
-            new LinkedHashSet<>(psp.identificationSchemes()));
+    VopParticipant simple = new VopParticipant(Bic.parse(psp.bic()), new LinkedHashSet<>(psp.authorisations()), Optional.ofNullable(psp.endpoint()), new LinkedHashSet<>(psp.identificationSchemes()));
     List<VopEndpoint> endpoints = new ArrayList<>(simple.endpoints());
     for (EuSchemeProperties.Endpoint e : psp.endpoints()) {
-      endpoints.add(
-          new VopEndpoint(
-              e.uri(),
-              e.environment(),
-              e.apiVersion(),
-              e.priority(),
-              e.validFrom() == null ? Instant.MIN : e.validFrom(),
-              Optional.ofNullable(e.validUntil()),
-              e.accountHoldingBics().stream().map(Bic::parse).collect(Collectors.toSet())));
+      endpoints.add(new VopEndpoint(e.uri(), e.environment(), e.apiVersion(), e.priority(), e.validFrom() == null ? Instant.MIN : e.validFrom(), Optional.ofNullable(e.validUntil()),
+          e.accountHoldingBics().stream().map(Bic::parse).collect(Collectors.toSet())));
     }
     Map<String, OptionPeriod> options = new HashMap<>(simple.options());
-    psp.options()
-        .forEach(
-            (code, o) ->
-                options.put(
-                    code, new OptionPeriod(o.readiness(), Optional.ofNullable(o.leaving()))));
-    return new VopParticipant(
-        simple.bic(),
-        simple.authorisations(),
-        endpoints,
-        options,
-        psp.roles().stream().map(VopRole::valueOf).collect(Collectors.toSet()),
-        psp.accountHoldingBics().stream().map(Bic::parse).collect(Collectors.toSet()),
-        Optional.ofNullable(psp.readiness()),
-        Optional.ofNullable(psp.leaving()));
+    psp.options().forEach((code, o) -> options.put(code, new OptionPeriod(o.readiness(), Optional.ofNullable(o.leaving()))));
+    return new VopParticipant(simple.bic(), simple.authorisations(), endpoints, options, psp.roles().stream().map(VopRole::valueOf).collect(Collectors.toSet()),
+        psp.accountHoldingBics().stream().map(Bic::parse).collect(Collectors.toSet()), Optional.ofNullable(psp.readiness()), Optional.ofNullable(psp.leaving()));
   }
 }

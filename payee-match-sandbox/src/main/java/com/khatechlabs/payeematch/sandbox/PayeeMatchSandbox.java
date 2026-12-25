@@ -179,44 +179,26 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     this.random = new Random(b.seed);
     this.publicHost = b.publicHost;
 
-    this.signer =
-        DetachedJwsSigner.builder(
-                pki.responderSigningKeys().getPrivate(),
-                JwsAlgorithm.ES256,
-                SandboxPki.RESPONDER_KID)
-            .build();
+    this.signer = DetachedJwsSigner.builder(pki.responderSigningKeys().getPrivate(), JwsAlgorithm.ES256, SandboxPki.RESPONDER_KID).build();
     this.tokens = new TokenService(Clock.systemUTC());
-    tokens.register(
-        SandboxPki.CLIENT_ID, SandboxPki.REQUESTER_KID, pki.requesterSigningKeys().getPublic());
+    tokens.register(SandboxPki.CLIENT_ID, SandboxPki.REQUESTER_KID, pki.requesterSigningKeys().getPublic());
     b.extraClients.forEach((kid, c) -> tokens.register(c.id(), kid, c.key()));
 
-    MessageSigning messageSigning =
-        signing
-            ? MessageSigning.detachedJws(
-                signer,
-                DetachedJwsVerifier.builder(
-                        kid ->
-                            SandboxPki.REQUESTER_KID.equals(kid)
-                                ? Optional.of(pki.requesterSigningKeys().getPublic())
-                                : Optional.ofNullable(b.extraSigningKeys.get(kid)))
-                    .replayCache(new InMemoryReplayCache(100_000, Clock.systemUTC()))
-                    .build())
-            : MessageSigning.none();
+    MessageSigning messageSigning = signing
+        ? MessageSigning.detachedJws(signer,
+            DetachedJwsVerifier.builder(kid -> SandboxPki.REQUESTER_KID.equals(kid) ? Optional.of(pki.requesterSigningKeys().getPublic()) : Optional.ofNullable(b.extraSigningKeys.get(kid)))
+                .replayCache(new InMemoryReplayCache(100_000, Clock.systemUTC())).build())
+        : MessageSigning.none();
     List<ResponderListener> listeners = new ArrayList<>(b.listeners);
     listeners.add(checks::add);
-    ResponderEngine.Builder eb =
-        ResponderEngine.builder(new UkCopResponder(b.matcher), accounts::lookup, codec)
-            .mode(transport == Transport.MUTUAL_TLS ? ResponderMode.DIRECT : ResponderMode.PROXY)
-            .messageSigning(messageSigning)
-            .signatureHeader(SIGNATURE_HEADER)
-            .listeners(listeners);
+    ResponderEngine.Builder eb = ResponderEngine.builder(new UkCopResponder(b.matcher), accounts::lookup, codec).mode(transport == Transport.MUTUAL_TLS ? ResponderMode.DIRECT : ResponderMode.PROXY)
+        .messageSigning(messageSigning).signatureHeader(SIGNATURE_HEADER).listeners(listeners);
     if (transport == Transport.MUTUAL_TLS) {
       // Each signing key belongs to one registered requester, as in a scheme directory.
       Map<String, String> owners = new LinkedHashMap<>();
       owners.put(SandboxPki.REQUESTER_KID, SandboxPki.CLIENT_ID);
       b.extraClients.forEach((kid, c) -> owners.put(kid, c.id()));
-      eb.accessTokenVerifier(tokens)
-          .signerCheck(SignerCheck.keyOwner(kid -> Optional.ofNullable(owners.get(kid))));
+      eb.accessTokenVerifier(tokens).signerCheck(SignerCheck.keyOwner(kid -> Optional.ofNullable(owners.get(kid))));
     } else {
       // Without mutual TLS no requester is authenticated, so there is no one to tie keys to.
       eb.signerCheck(SignerCheck.anySigner());
@@ -224,37 +206,28 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     this.engine = eb.build();
 
     AtomicInteger n = new AtomicInteger();
-    this.threads =
-        Executors.newCachedThreadPool(
-            r -> {
-              Thread t = new Thread(r, "payeematch-sandbox-" + n.incrementAndGet());
-              t.setDaemon(true);
-              return t;
-            });
+    this.threads = Executors.newCachedThreadPool(r -> {
+      Thread t = new Thread(r, "payeematch-sandbox-" + n.incrementAndGet());
+      t.setDaemon(true);
+      return t;
+    });
     InetSocketAddress address = new InetSocketAddress(b.bindHost, b.port);
     if (transport == Transport.PLAIN_HTTP) {
       server = HttpServer.create(address, 0);
     } else {
       TlsSetup tls = pki.serverTls(transport == Transport.MUTUAL_TLS);
       HttpsServer https = HttpsServer.create(address, 0);
-      https.setHttpsConfigurator(
-          new HttpsConfigurator(tls.context()) {
-            @Override
-            public void configure(HttpsParameters params) {
-              params.setSSLParameters(tls.parameters());
-            }
-          });
+      https.setHttpsConfigurator(new HttpsConfigurator(tls.context()) {
+        @Override
+        public void configure(HttpsParameters params) {
+          params.setSSLParameters(tls.parameters());
+        }
+      });
       server = https;
     }
     server.setExecutor(threads);
-    this.euEngine =
-        EuResponderEngine.builder(
-                new EpcVopResponder(b.euMatcher, EU_SCHEMES, euCharacterAgreements),
-                (iban, info) -> euAccounts.lookup(iban),
-                new EpcClientCheck(euDirectory(), false))
-            .ownBics(Set.of(SandboxEuScenarios.BIC))
-            .listeners(listeners)
-            .build();
+    this.euEngine = EuResponderEngine.builder(new EpcVopResponder(b.euMatcher, EU_SCHEMES, euCharacterAgreements), (iban, info) -> euAccounts.lookup(iban), new EpcClientCheck(euDirectory(), false))
+        .ownBics(Set.of(SandboxEuScenarios.BIC)).listeners(listeners).build();
     server.createContext(CHECK_PATH, this::check);
     server.createContext(TOKEN_PATH, this::token);
     server.createContext(EU_CHECK_PATH, this::euCheck);
@@ -335,36 +308,13 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     try (Writer w = Files.newBufferedWriter(dir.resolve("accounts.csv"), StandardCharsets.UTF_8)) {
       accounts.writeCsv(w);
     }
-    try (Writer w =
-        Files.newBufferedWriter(dir.resolve("eu-accounts.csv"), StandardCharsets.UTF_8)) {
+    try (Writer w = Files.newBufferedWriter(dir.resolve("eu-accounts.csv"), StandardCharsets.UTF_8)) {
       euAccounts.writeCsv(w);
     }
-    String props =
-        "# Payee Match sandbox: addresses and identifiers for a requester. Test use only.\n"
-            + "check.uri="
-            + checkUri()
-            + "\ntoken.uri="
-            + tokenUri()
-            + "\ntransport="
-            + transport.name().toLowerCase(Locale.ROOT).replace('_', '-')
-            + "\nsigning="
-            + signing
-            + "\nsignature.header=x-jws-signature"
-            + "\nclient.id="
-            + SandboxPki.CLIENT_ID
-            + "\nrequester.kid="
-            + SandboxPki.REQUESTER_KID
-            + "\nresponder.kid="
-            + SandboxPki.RESPONDER_KID
-            + "\neu.check.uri="
-            + euCheckUri()
-            + "\neu.bic="
-            + SandboxEuScenarios.BIC.value()
-            + "\neu.requester.bic="
-            + SandboxEuScenarios.REQUESTER_BIC.value()
-            + "\neu.requester.authorisation="
-            + SandboxPki.REQUESTER_AUTHORISATION
-            + "\n";
+    String props = "# Payee Match sandbox: addresses and identifiers for a requester. Test use only.\n" + "check.uri=" + checkUri() + "\ntoken.uri=" + tokenUri() + "\ntransport="
+        + transport.name().toLowerCase(Locale.ROOT).replace('_', '-') + "\nsigning=" + signing + "\nsignature.header=x-jws-signature" + "\nclient.id=" + SandboxPki.CLIENT_ID + "\nrequester.kid="
+        + SandboxPki.REQUESTER_KID + "\nresponder.kid=" + SandboxPki.RESPONDER_KID + "\neu.check.uri=" + euCheckUri() + "\neu.bic=" + SandboxEuScenarios.BIC.value() + "\neu.requester.bic="
+        + SandboxEuScenarios.REQUESTER_BIC.value() + "\neu.requester.authorisation=" + SandboxPki.REQUESTER_AUTHORISATION + "\n";
     Files.writeString(dir.resolve("sandbox.properties"), props, StandardCharsets.UTF_8);
   }
 
@@ -391,10 +341,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
 
   /** An HTTP client set up for this sandbox: its client certificate and trusted CA. */
   public HttpClient httpClient() {
-    HttpClient.Builder h =
-        HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .connectTimeout(Duration.ofSeconds(5));
+    HttpClient.Builder h = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).connectTimeout(Duration.ofSeconds(5));
     if (transport != Transport.PLAIN_HTTP) {
       TlsSetup tls = pki.clientTls();
       h.sslContext(tls.context()).sslParameters(tls.parameters());
@@ -404,15 +351,8 @@ public final class PayeeMatchSandbox implements AutoCloseable {
 
   /** A token provider for the sandbox's token endpoint, as the sandbox requester. */
   public ClientCredentialsTokenProvider tokenProvider(HttpClient http) {
-    ClientAssertion assertion =
-        new ClientAssertion(
-            pki.requesterSigningKeys().getPrivate(),
-            JwsAlgorithm.ES256,
-            SandboxPki.REQUESTER_KID,
-            SandboxPki.CLIENT_ID,
-            tokenUri().toString(),
-            Duration.ofMinutes(1),
-            Clock.systemUTC());
+    ClientAssertion assertion = new ClientAssertion(pki.requesterSigningKeys().getPrivate(), JwsAlgorithm.ES256, SandboxPki.REQUESTER_KID, SandboxPki.CLIENT_ID, tokenUri().toString(),
+        Duration.ofMinutes(1), Clock.systemUTC());
     return ClientCredentialsTokenProvider.builder(tokenUri(), assertion, http).build();
   }
 
@@ -423,9 +363,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
    */
   public UkCopClient.Builder clientBuilder(ClientWireCodec clientCodec) {
     HttpClient http = httpClient();
-    UkCopClient.Builder b =
-        UkCopClient.builder(http, directory(), clientCodec)
-            .messageSigning(signing ? pki.requesterSigning() : MessageSigning.none());
+    UkCopClient.Builder b = UkCopClient.builder(http, directory(), clientCodec).messageSigning(signing ? pki.requesterSigning() : MessageSigning.none());
     if (transport == Transport.MUTUAL_TLS) {
       b.authorization(AuthorizationProvider.clientCredentials(p -> tokenProvider(http)));
     }
@@ -444,17 +382,8 @@ public final class PayeeMatchSandbox implements AutoCloseable {
    */
   public EpcDirectory euDirectory() {
     List<VopParticipant> list = new ArrayList<>();
-    list.add(
-        withRoles(
-            new VopParticipant(
-                SandboxEuScenarios.BIC, Set.of(), Optional.of(euCheckUri()), EU_SCHEMES),
-            VopRole.RESPON));
-    euRequesters.forEach(
-        (bic, authorisation) ->
-            list.add(
-                withRoles(
-                    new VopParticipant(bic, Set.of(authorisation), Optional.empty(), Set.of()),
-                    VopRole.REQUES)));
+    list.add(withRoles(new VopParticipant(SandboxEuScenarios.BIC, Set.of(), Optional.of(euCheckUri()), EU_SCHEMES), VopRole.RESPON));
+    euRequesters.forEach((bic, authorisation) -> list.add(withRoles(new VopParticipant(bic, Set.of(authorisation), Optional.empty(), Set.of()), VopRole.REQUES)));
     return StaticEpcDirectory.of(list);
   }
 
@@ -463,12 +392,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
    * sandbox, {@value SandboxEuScenarios#NOT_IN_SCHEME_BANK_CODE} a PSP outside the scheme.
    */
   public IbanBicResolver euBicResolver() {
-    return IbanBicResolver.byPrefix(
-        Map.of(
-            "DE" + SandboxEuScenarios.BANK_CODE,
-            SandboxEuScenarios.BIC,
-            "DE" + SandboxEuScenarios.NOT_IN_SCHEME_BANK_CODE,
-            SandboxEuScenarios.NOT_IN_SCHEME_BIC));
+    return IbanBicResolver.byPrefix(Map.of("DE" + SandboxEuScenarios.BANK_CODE, SandboxEuScenarios.BIC, "DE" + SandboxEuScenarios.NOT_IN_SCHEME_BANK_CODE, SandboxEuScenarios.NOT_IN_SCHEME_BIC));
   }
 
   /**
@@ -476,9 +400,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
    * certificate, the directory, the IBAN resolver and {@link SandboxEuScenarios#REQUESTER_BIC}.
    */
   public EpcVopClient.Builder euClientBuilder() {
-    EpcVopClient.Builder client =
-        EpcVopClient.builder(httpClient(), euDirectory(), SandboxEuScenarios.REQUESTER_BIC)
-            .bicResolver(euBicResolver());
+    EpcVopClient.Builder client = EpcVopClient.builder(httpClient(), euDirectory(), SandboxEuScenarios.REQUESTER_BIC).bicResolver(euBicResolver());
     if (euCharacterAgreements.contains(SandboxEuScenarios.REQUESTER_BIC)) {
       // Both sides have the agreement, so names go out and come back beyond basic Latin.
       client.characterAgreements(List.of(SandboxEuScenarios.BIC));
@@ -542,15 +464,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
 
   /** The same participant with one role, as the EDS lists the sandbox PSP and its requesters. */
   private static VopParticipant withRoles(VopParticipant p, VopRole role) {
-    return new VopParticipant(
-        p.bic(),
-        p.authorisations(),
-        p.endpoints(),
-        p.options(),
-        Set.of(role),
-        p.accountHoldingBics(),
-        p.readiness(),
-        p.leaving());
+    return new VopParticipant(p.bic(), p.authorisations(), p.endpoints(), p.options(), Set.of(role), p.accountHoldingBics(), p.readiness(), p.leaving());
   }
 
   // --- HTTP ------------------------------------------------------------------------------------
@@ -577,15 +491,8 @@ public final class PayeeMatchSandbox implements AutoCloseable {
         switch (fault.kind()) {
           case DELAY -> pause(fault.delay());
           case STATUS -> {
-            fault
-                .retryAfter()
-                .ifPresent(
-                    d -> ex.getResponseHeaders().add("Retry-After", Long.toString(d.toSeconds())));
-            send(
-                ex,
-                fault.status(),
-                "application/problem+json",
-                problem(fault.status(), title(fault.status())));
+            fault.retryAfter().ifPresent(d -> ex.getResponseHeaders().add("Retry-After", Long.toString(d.toSeconds())));
+            send(ex, fault.status(), "application/problem+json", problem(fault.status(), title(fault.status())));
             return;
           }
           case MALFORMED_BODY -> {
@@ -605,8 +512,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       ResponderEngine.Outbound out = engine.handle(inbound(ex, body));
       Map<String, String> headers = new LinkedHashMap<>(out.headers());
       if (fault != null && fault.kind() == Fault.Kind.BAD_SIGNATURE) {
-        headers.put(
-            SIGNATURE_HEADER, signer.sign("{\"tampered\":true}".getBytes(StandardCharsets.UTF_8)));
+        headers.put(SIGNATURE_HEADER, signer.sign("{\"tampered\":true}".getBytes(StandardCharsets.UTF_8)));
       }
       headers.forEach((k, v) -> ex.getResponseHeaders().add(k, v));
       send(ex, out.status(), out.contentType(), out.body());
@@ -637,23 +543,12 @@ public final class PayeeMatchSandbox implements AutoCloseable {
         switch (fault.kind()) {
           case DELAY -> pause(fault.delay());
           case STATUS -> {
-            fault
-                .retryAfter()
-                .ifPresent(
-                    d -> ex.getResponseHeaders().add("Retry-After", Long.toString(d.toSeconds())));
-            send(
-                ex,
-                fault.status(),
-                VopWire.PROBLEM_JSON,
-                problem(fault.status(), title(fault.status())));
+            fault.retryAfter().ifPresent(d -> ex.getResponseHeaders().add("Retry-After", Long.toString(d.toSeconds())));
+            send(ex, fault.status(), VopWire.PROBLEM_JSON, problem(fault.status(), title(fault.status())));
             return;
           }
           case MALFORMED_BODY -> {
-            send(
-                ex,
-                200,
-                "application/json",
-                "{\"partyNameMatch\":".getBytes(StandardCharsets.UTF_8));
+            send(ex, 200, "application/json", "{\"partyNameMatch\":".getBytes(StandardCharsets.UTF_8));
             return;
           }
           case CLOSE_CONNECTION -> {
@@ -665,16 +560,9 @@ public final class PayeeMatchSandbox implements AutoCloseable {
         }
       }
       // Without mutual TLS no requester is authenticated: act as if the sandbox requester called.
-      X509Certificate cert =
-          clientCertificate(ex)
-              .orElse(transport == Transport.MUTUAL_TLS ? null : pki.clientCertificate());
-      ResponderEngine.Outbound out =
-          euEngine.handle(
-              EuResponderEngine.Inbound.of(
-                  body,
-                  ex.getRequestHeaders().getFirst(VopWire.REQUEST_ID),
-                  ex.getRequestHeaders().getFirst(VopWire.REQUEST_TIMESTAMP),
-                  cert));
+      X509Certificate cert = clientCertificate(ex).orElse(transport == Transport.MUTUAL_TLS ? null : pki.clientCertificate());
+      ResponderEngine.Outbound out = euEngine
+          .handle(EuResponderEngine.Inbound.of(body, ex.getRequestHeaders().getFirst(VopWire.REQUEST_ID), ex.getRequestHeaders().getFirst(VopWire.REQUEST_TIMESTAMP), cert));
       out.headers().forEach((k, v) -> ex.getResponseHeaders().add(k, v));
       send(ex, out.status(), out.contentType(), out.body());
     } catch (IOException | UncheckedIOException e) {
@@ -695,11 +583,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     try (ex) {
       if (!"POST".equals(ex.getRequestMethod())) {
         ex.getResponseHeaders().add("Allow", "POST");
-        send(
-            ex,
-            405,
-            "application/json",
-            "{\"error\":\"invalid_request\"}".getBytes(StandardCharsets.UTF_8));
+        send(ex, 405, "application/json", "{\"error\":\"invalid_request\"}".getBytes(StandardCharsets.UTF_8));
         return;
       }
       String form;
@@ -735,9 +619,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     }
     try {
       Certificate[] chain = https.getSSLSession().getPeerCertificates();
-      return chain.length > 0 && chain[0] instanceof X509Certificate x
-          ? Optional.of(x)
-          : Optional.empty();
+      return chain.length > 0 && chain[0] instanceof X509Certificate x ? Optional.of(x) : Optional.empty();
     } catch (SSLPeerUnverifiedException e) {
       return Optional.empty();
     }
@@ -796,8 +678,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
     }
   }
 
-  private static void send(HttpExchange ex, int status, String type, byte[] body)
-      throws IOException {
+  private static void send(HttpExchange ex, int status, String type, byte[] body) throws IOException {
     ex.getResponseHeaders().set("Content-Type", type);
     ex.getResponseHeaders().set("Cache-Control", "no-store");
     ex.sendResponseHeaders(status, body.length == 0 ? -1 : body.length);
@@ -809,8 +690,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   }
 
   private static byte[] problem(int status, String title) {
-    return ("{\"type\":\"about:blank\",\"title\":\"" + title + "\",\"status\":" + status + "}")
-        .getBytes(StandardCharsets.UTF_8);
+    return ("{\"type\":\"about:blank\",\"title\":\"" + title + "\",\"status\":" + status + "}").getBytes(StandardCharsets.UTF_8);
   }
 
   private static String title(int status) {
@@ -831,12 +711,11 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   /** Builder for {@link PayeeMatchSandbox}. */
   public static final class Builder {
 
-    private record ExtraClient(String id, java.security.PublicKey key) {}
+    private record ExtraClient(String id, java.security.PublicKey key) {
+    }
 
     private final List<String> serverNames = new ArrayList<>();
-    private final Map<Bic, String> euRequesters =
-        new LinkedHashMap<>(
-            Map.of(SandboxEuScenarios.REQUESTER_BIC, SandboxPki.REQUESTER_AUTHORISATION));
+    private final Map<Bic, String> euRequesters = new LinkedHashMap<>(Map.of(SandboxEuScenarios.REQUESTER_BIC, SandboxPki.REQUESTER_AUTHORISATION));
     private final Set<Bic> euCharacterAgreements = new LinkedHashSet<>();
     private final Map<String, Fault> faults = new LinkedHashMap<>(standardFaults());
     private final List<ResponderListener> listeners = new ArrayList<>();
@@ -1062,11 +941,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
         matcher = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
       }
       if (euMatcher == null) {
-        euMatcher =
-            PayeeMatcher.builder()
-                .rulePack(RulePack.classpath("eu"))
-                .config(MatchConfig.epcRecommendations())
-                .build();
+        euMatcher = PayeeMatcher.builder().rulePack(RulePack.classpath("eu")).config(MatchConfig.epcRecommendations()).build();
       }
       if (publicHost == null) {
         publicHost = "0.0.0.0".equals(bindHost) || "::".equals(bindHost) ? "localhost" : bindHost;
@@ -1091,8 +966,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       m.put(SandboxEuScenarios.FAULT_TIMEOUT.value(), Fault.delay(Duration.ofSeconds(10)));
       m.put(SandboxEuScenarios.FAULT_SERVER_ERROR.value(), Fault.status(500));
       m.put(SandboxEuScenarios.FAULT_UNAVAILABLE.value(), Fault.status(503, Duration.ofSeconds(1)));
-      m.put(
-          SandboxEuScenarios.FAULT_RATE_LIMITED.value(), Fault.status(429, Duration.ofSeconds(1)));
+      m.put(SandboxEuScenarios.FAULT_RATE_LIMITED.value(), Fault.status(429, Duration.ofSeconds(1)));
       m.put(SandboxEuScenarios.FAULT_MALFORMED.value(), Fault.malformedBody());
       m.put(SandboxEuScenarios.FAULT_CONNECTION_CLOSED.value(), Fault.closeConnection());
       m.put(SandboxEuScenarios.FAULT_SLOW.value(), Fault.delay(Duration.ofSeconds(1)));

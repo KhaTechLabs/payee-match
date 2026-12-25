@@ -23,20 +23,14 @@ final class PhoneticKey {
         return "";
       }
     }
-    String s =
-        word.replace("ph", "f")
-            .replace("qu", "kw")
-            .replace("ck", "k")
-            .replace("th", "t")
-            .replace("dt", "t");
+    String s = word.replace("ph", "f").replace("qu", "kw").replace("ck", "k").replace("th", "t").replace("dt", "t");
     StringBuilder sb = new StringBuilder(s.length());
     for (int i = 0; i < s.length(); i++) {
       char ch = s.charAt(i);
       char next = i + 1 < s.length() ? s.charAt(i + 1) : 0;
       char out;
       switch (ch) {
-        case 'c' ->
-            out = next == 'h' ? 'c' : (next == 'e' || next == 'i' || next == 'y') ? 's' : 'k';
+        case 'c' -> out = next == 'h' ? 'c' : (next == 'e' || next == 'i' || next == 'y') ? 's' : 'k';
         case 'q' -> out = 'k';
         case 'z' -> out = 's';
         case 'w' -> out = 'v';

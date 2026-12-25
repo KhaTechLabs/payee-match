@@ -39,7 +39,8 @@ final class TestPki {
   private static final AtomicLong SERIAL = new AtomicLong(1);
 
   /** A key pair and its certificate. */
-  record Issued(KeyPair keys, X509Certificate certificate) {}
+  record Issued(KeyPair keys, X509Certificate certificate) {
+  }
 
   private TestPki() {}
 
@@ -54,10 +55,8 @@ final class TestPki {
   }
 
   /** Writes the certificate and key as PEM files named {@code name.crt} and {@code name.key}. */
-  static void write(Path dir, String name, Issued issued)
-      throws IOException, GeneralSecurityException {
-    Files.writeString(
-        dir.resolve(name + ".crt"), Fixtures.pem("CERTIFICATE", issued.certificate().getEncoded()));
+  static void write(Path dir, String name, Issued issued) throws IOException, GeneralSecurityException {
+    Files.writeString(dir.resolve(name + ".crt"), Fixtures.pem("CERTIFICATE", issued.certificate().getEncoded()));
     Files.writeString(dir.resolve(name + ".key"), Fixtures.pemKey(issued.keys()));
   }
 
@@ -66,19 +65,14 @@ final class TestPki {
     KeyStore trust = KeyStore.getInstance("PKCS12");
     trust.load(null, null);
     trust.setCertificateEntry("ca", ca.certificate());
-    TrustManagerFactory tmf =
-        TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+    TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
     tmf.init(trust);
 
     KeyStore keys = KeyStore.getInstance("PKCS12");
     keys.load(null, null);
     char[] password = "test".toCharArray();
     if (client != null) {
-      keys.setKeyEntry(
-          "client",
-          client.keys().getPrivate(),
-          password,
-          new Certificate[] {client.certificate(), ca.certificate()});
+      keys.setKeyEntry("client", client.keys().getPrivate(), password, new Certificate[]{client.certificate(), ca.certificate()});
     }
     KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
     kmf.init(keys, password);
@@ -94,29 +88,16 @@ final class TestPki {
     return g.generateKeyPair();
   }
 
-  private static X509Certificate certificate(
-      String subject, KeyPair subjectKeys, String issuer, KeyPair issuerKeys, boolean ca)
-      throws GeneralSecurityException {
+  private static X509Certificate certificate(String subject, KeyPair subjectKeys, String issuer, KeyPair issuerKeys, boolean ca) throws GeneralSecurityException {
     Instant now = Instant.now().minusSeconds(60);
-    X509v3CertificateBuilder b =
-        new JcaX509v3CertificateBuilder(
-            new X500Name(issuer),
-            BigInteger.valueOf(SERIAL.getAndIncrement()),
-            Date.from(now),
-            Date.from(now.plus(Duration.ofDays(1))),
-            new X500Name(subject),
-            subjectKeys.getPublic());
+    X509v3CertificateBuilder b = new JcaX509v3CertificateBuilder(new X500Name(issuer), BigInteger.valueOf(SERIAL.getAndIncrement()), Date.from(now), Date.from(now.plus(Duration.ofDays(1))),
+        new X500Name(subject), subjectKeys.getPublic());
     try {
       b.addExtension(Extension.basicConstraints, true, new BasicConstraints(ca));
       if (!ca) {
-        b.addExtension(
-            Extension.subjectAlternativeName,
-            false,
-            new GeneralNames(new GeneralName(GeneralName.dNSName, "localhost")));
+        b.addExtension(Extension.subjectAlternativeName, false, new GeneralNames(new GeneralName(GeneralName.dNSName, "localhost")));
       }
-      return new JcaX509CertificateConverter()
-          .getCertificate(
-              b.build(new JcaContentSignerBuilder("SHA256withRSA").build(issuerKeys.getPrivate())));
+      return new JcaX509CertificateConverter().getCertificate(b.build(new JcaContentSignerBuilder("SHA256withRSA").build(issuerKeys.getPrivate())));
     } catch (IOException | OperatorCreationException e) {
       throw new GeneralSecurityException(e);
     }

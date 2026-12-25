@@ -21,16 +21,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class IdentifiersTest {
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "DE89370400440532013000",
-        "GB82WEST12345698765432",
-        "FR1420041010050500013M02606",
-        "NL91ABNA0417164300",
-        "BE68539007547034",
-        "NO9386011117947",
-        "MT84MALT011000012345MTLCAST001S"
-      })
+  @ValueSource(strings = {"DE89370400440532013000", "GB82WEST12345698765432", "FR1420041010050500013M02606", "NL91ABNA0417164300", "BE68539007547034", "NO9386011117947",
+      "MT84MALT011000012345MTLCAST001S"})
   void acceptsValidIbans(String value) {
     Iban iban = new Iban(value);
     assertEquals(value.substring(0, 2), iban.country());
@@ -47,17 +39,10 @@ class IdentifiersTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "DE88370400440532013000, wrong check digits",
-    "DE8937040044053201300, wrong length for its country",
-    "ZZ89370400440532013000, unknown country",
-    "D189370400440532013000, wrong characters",
-    "DE89-370400440532013000, wrong characters",
-    "DE8, too short"
-  })
+  @CsvSource({"DE88370400440532013000, wrong check digits", "DE8937040044053201300, wrong length for its country", "ZZ89370400440532013000, unknown country",
+      "D189370400440532013000, wrong characters", "DE89-370400440532013000, wrong characters", "DE8, too short"})
   void rejectsInvalidIbansWithoutRepeatingThem(String value, String problem) {
-    IllegalArgumentException e =
-        assertThrows(IllegalArgumentException.class, () -> new Iban(value));
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new Iban(value));
     assertEquals("Invalid IBAN: " + problem, e.getMessage());
     assertTrue(Iban.tryParse(value).isEmpty());
   }
@@ -69,7 +54,7 @@ class IdentifiersTest {
     assertTrue(eight.sameAs(eleven));
     assertEquals("DE", eight.country());
     assertFalse(eight.sameAs(new Bic("DEUTDEFF500")));
-    for (String bad : new String[] {"DEUT1EFF", "DEUTDEF", "DEUTDEFFXX", "DEUTDEFF-XX", ""}) {
+    for (String bad : new String[]{"DEUT1EFF", "DEUTDEF", "DEUTDEFFXX", "DEUTDEFF-XX", ""}) {
       assertTrue(Bic.tryParse(bad).isEmpty(), bad);
     }
   }
@@ -88,37 +73,18 @@ class IdentifiersTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "2025-07-10T14:36:25.465Z, 2025-07-10T14:36:25.465Z",
-    "2025-07-10T14:36:25.460Z, 2025-07-10T14:36:25.46Z",
-    "2025-07-10T14:36:25.400Z, 2025-07-10T14:36:25.4Z",
-    "2025-07-10T14:36:25.000Z, 2025-07-10T14:36:25Z",
-    "2025-07-10T14:36:25.000999Z, 2025-07-10T14:36:25Z"
-  })
+  @CsvSource({"2025-07-10T14:36:25.465Z, 2025-07-10T14:36:25.465Z", "2025-07-10T14:36:25.460Z, 2025-07-10T14:36:25.46Z", "2025-07-10T14:36:25.400Z, 2025-07-10T14:36:25.4Z",
+      "2025-07-10T14:36:25.000Z, 2025-07-10T14:36:25Z", "2025-07-10T14:36:25.000999Z, 2025-07-10T14:36:25Z"})
   void timestampsHaveNoTrailingZeros(String instant, String expected) {
     assertEquals(expected, VopTimestamp.format(Instant.parse(instant)));
-    assertEquals(
-        Instant.parse(instant).truncatedTo(java.time.temporal.ChronoUnit.MILLIS),
-        VopTimestamp.parse(expected).toInstant());
+    assertEquals(Instant.parse(instant).truncatedTo(java.time.temporal.ChronoUnit.MILLIS), VopTimestamp.parse(expected).toInstant());
   }
 
   @Test
   void readsOffsetsAndRejectsTheExamplesTheSpecificationCallsInvalid() {
-    assertEquals(
-        OffsetDateTime.parse("2025-07-10T16:36:25.123+02:00"),
-        VopTimestamp.parse("2025-07-10T16:36:25.123+02:00"));
-    assertEquals(
-        OffsetDateTime.parse("2025-07-10T16:36:25.123+02:00"),
-        VopTimestamp.parse("2025-07-10T16:36:25.123+02"));
-    for (String bad :
-        new String[] {
-          "2025-07-10T14:36:25.460Z",
-          "2025-07-10T14:36:25.400Z",
-          "2025-07-10T14:36:25.000Z",
-          "2025-07-10T14:36:25.465",
-          "2025-07-10 14:36:25Z",
-          "2025-13-10T14:36:25Z"
-        }) {
+    assertEquals(OffsetDateTime.parse("2025-07-10T16:36:25.123+02:00"), VopTimestamp.parse("2025-07-10T16:36:25.123+02:00"));
+    assertEquals(OffsetDateTime.parse("2025-07-10T16:36:25.123+02:00"), VopTimestamp.parse("2025-07-10T16:36:25.123+02"));
+    for (String bad : new String[]{"2025-07-10T14:36:25.460Z", "2025-07-10T14:36:25.400Z", "2025-07-10T14:36:25.000Z", "2025-07-10T14:36:25.465", "2025-07-10 14:36:25Z", "2025-13-10T14:36:25Z"}) {
       VopException e = assertThrows(VopException.class, () -> VopTimestamp.parse(bad), bad);
       assertEquals(VopErrorCode.TIMESTAMP_INVALID, e.code());
     }
@@ -132,13 +98,9 @@ class IdentifiersTest {
     Duration ahead = Duration.ofSeconds(30);
     VopTimestamp.check("2026-12-16T09:58:00Z", now, age, ahead);
     VopTimestamp.check("2026-12-16T10:00:20Z", now, age, ahead);
-    VopException old =
-        assertThrows(
-            VopException.class, () -> VopTimestamp.check("2026-12-15T10:00:00Z", now, age, ahead));
+    VopException old = assertThrows(VopException.class, () -> VopTimestamp.check("2026-12-15T10:00:00Z", now, age, ahead));
     assertEquals("Timestamp is too old", old.detail());
-    VopException future =
-        assertThrows(
-            VopException.class, () -> VopTimestamp.check("2026-12-16T10:01:00Z", now, age, ahead));
+    VopException future = assertThrows(VopException.class, () -> VopTimestamp.check("2026-12-16T10:01:00Z", now, age, ahead));
     assertEquals("Timestamp is in the future", future.detail());
   }
 

@@ -81,9 +81,7 @@ public final class EpcClientCheck {
     if (clientCertificate.isEmpty()) {
       throw invalid("No client certificate");
     }
-    Psd2Certificate psd2 =
-        Psd2Certificate.from(clientCertificate.get())
-            .orElseThrow(() -> invalid("Client certificate carries no PSD2 identifier"));
+    Psd2Certificate psd2 = Psd2Certificate.from(clientCertificate.get()).orElseThrow(() -> invalid("Client certificate carries no PSD2 identifier"));
     if (requireQwac && !psd2.isQwac()) {
       throw invalid("Client certificate is not a qualified website authentication certificate");
     }
@@ -97,10 +95,7 @@ public final class EpcClientCheck {
       return requester;
     }
     if (participant.isPresent() || directory.hasAuthorisation(authorisation)) {
-      throw new VopException(
-          VopErrorCode.CLIENT_INCONSISTENT,
-          "Certificate authorisation number and requesting BIC do not belong together",
-          "/requestingAgent/financialInstitutionId/bicfi");
+      throw new VopException(VopErrorCode.CLIENT_INCONSISTENT, "Certificate authorisation number and requesting BIC do not belong together", "/requestingAgent/financialInstitutionId/bicfi");
     }
     throw invalid("Requesting PSP is not a participant of the scheme");
   }

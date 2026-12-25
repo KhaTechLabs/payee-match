@@ -30,12 +30,7 @@ final class EdsXmlReader {
     if (!"schemeParticipants".equals(root.getTagName())) {
       throw new EdsFormatException("Not an EDS file: the root element is not schemeParticipants");
     }
-    EdsRaw.Header header =
-        new EdsRaw.Header(
-            attr(root, "product"),
-            attr(root, "fileType"),
-            attr(root, "fileDate"),
-            attr(root, "effectiveDateTime"));
+    EdsRaw.Header header = new EdsRaw.Header(attr(root, "product"), attr(root, "fileType"), attr(root, "fileDate"), attr(root, "effectiveDateTime"));
     List<EdsRaw.Participant> participants = new ArrayList<>();
     for (Element e : children(root, "schemeParticipant")) {
       participants.add(participant(e));
@@ -72,8 +67,7 @@ final class EdsXmlReader {
       }
       for (Element options : children(scheme, "options")) {
         for (Element o : children(options, "option")) {
-          p.options.add(
-              new EdsRaw.Option(text(o, "code"), text(o, "readinessDate"), text(o, "leavingDate")));
+          p.options.add(new EdsRaw.Option(text(o, "code"), text(o, "readinessDate"), text(o, "leavingDate")));
         }
       }
       p.readinessDate = text(scheme, "readinessDate");
@@ -89,15 +83,7 @@ final class EdsXmlReader {
         bics.add(b.getTextContent());
       }
     }
-    return new EdsRaw.Uri(
-        text(u, "environment"),
-        text(u, "operation"),
-        text(u, "apiUri"),
-        text(u, "apiVersion"),
-        text(u, "priorityNumber"),
-        bics,
-        text(u, "startDateTime"),
-        text(u, "endDateTime"),
+    return new EdsRaw.Uri(text(u, "environment"), text(u, "operation"), text(u, "apiUri"), text(u, "apiVersion"), text(u, "priorityNumber"), bics, text(u, "startDateTime"), text(u, "endDateTime"),
         text(u, "note"));
   }
 

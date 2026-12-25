@@ -29,8 +29,7 @@ public final class AccuracyRunner {
    * @param typeOverride account type to use for every pair instead of the labelled one (for example
    *     UNKNOWN to measure that mode), or null to use the labels
    */
-  public static AccuracyReport run(
-      PayeeMatcher matcher, PairDataset dataset, AccountType typeOverride) {
+  public static AccuracyReport run(PayeeMatcher matcher, PairDataset dataset, AccountType typeOverride) {
     AccuracyReport.Stats overall = AccuracyReport.Stats.EMPTY;
     Map<Expectation, AccuracyReport.Stats> byExpectation = new EnumMap<>(Expectation.class);
     Map<String, AccuracyReport.Stats> byCategory = new HashMap<>();
@@ -42,27 +41,16 @@ public final class AccuracyRunner {
 
     for (LabeledPair pair : dataset.pairs()) {
       AccountType type = typeOverride != null ? typeOverride : pair.type();
-      MatchResult result =
-          matcher.evaluate(
-              MatchRequest.of(pair.submitted(), pair.registered(), type, pair.country()));
+      MatchResult result = matcher.evaluate(MatchRequest.of(pair.submitted(), pair.registered(), type, pair.country()));
       MatchOutcome outcome = result.outcome();
       String failureKind = failureKind(pair.expectation(), outcome);
       boolean failed = failureKind != null;
 
       overall = overall.add(outcome, failed);
-      byExpectation.merge(
-          pair.expectation(),
-          AccuracyReport.Stats.EMPTY.add(outcome, failed),
-          (a, b) -> a.add(outcome, failed));
-      byCategory.merge(
-          pair.category(),
-          AccuracyReport.Stats.EMPTY.add(outcome, failed),
-          (a, b) -> a.add(outcome, failed));
+      byExpectation.merge(pair.expectation(), AccuracyReport.Stats.EMPTY.add(outcome, failed), (a, b) -> a.add(outcome, failed));
+      byCategory.merge(pair.category(), AccuracyReport.Stats.EMPTY.add(outcome, failed), (a, b) -> a.add(outcome, failed));
       if (pair.expectation().sameEntity() && !pair.origin().isEmpty()) {
-        byOrigin.merge(
-            pair.origin(),
-            AccuracyReport.Stats.EMPTY.add(outcome, failed),
-            (a, b) -> a.add(outcome, failed));
+        byOrigin.merge(pair.origin(), AccuracyReport.Stats.EMPTY.add(outcome, failed), (a, b) -> a.add(outcome, failed));
       }
       if (result.reasonCodes().isEmpty()) {
         emptyReasons++;
@@ -71,22 +59,11 @@ public final class AccuracyRunner {
         reasons.merge(code, 1, Integer::sum);
       }
       if (failed && sampleCounts.merge(failureKind, 1, Integer::sum) <= MAX_SAMPLES_PER_KIND) {
-        failures.add(
-            new AccuracyReport.Failure(
-                failureKind, pair, outcome, result.score(), result.reasonCodes()));
+        failures.add(new AccuracyReport.Failure(failureKind, pair, outcome, result.score(), result.reasonCodes()));
       }
     }
-    return new AccuracyReport(
-        dataset.name(),
-        dataset.provenance(),
-        typeOverride == null ? "as labelled" : "forced " + typeOverride,
-        overall,
-        byExpectation,
-        AccuracyReport.sorted(byCategory),
-        AccuracyReport.sorted(byOrigin),
-        reasons,
-        emptyReasons,
-        AccuracyReport.copy(failures));
+    return new AccuracyReport(dataset.name(), dataset.provenance(), typeOverride == null ? "as labelled" : "forced " + typeOverride, overall, byExpectation, AccuracyReport.sorted(byCategory),
+        AccuracyReport.sorted(byOrigin), reasons, emptyReasons, AccuracyReport.copy(failures));
   }
 
   private static String failureKind(Expectation expectation, MatchOutcome outcome) {

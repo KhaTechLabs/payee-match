@@ -32,8 +32,7 @@ public final class JacksonClientWireCodec<Q, S> implements ClientWireCodec {
   private final Class<S> responseType;
   private final JsonMapper mapper;
 
-  private JacksonClientWireCodec(
-      SchemeCodec<Q, S> codec, Class<S> responseType, JsonMapper mapper) {
+  private JacksonClientWireCodec(SchemeCodec<Q, S> codec, Class<S> responseType, JsonMapper mapper) {
     if (codec == null || responseType == null || mapper == null) {
       throw new IllegalArgumentException("codec, responseType and mapper are required");
     }
@@ -43,8 +42,7 @@ public final class JacksonClientWireCodec<Q, S> implements ClientWireCodec {
   }
 
   /** Wraps {@code codec}, whose response messages are of class {@code responseType}. */
-  public static <Q, S> JacksonClientWireCodec<Q, S> of(
-      SchemeCodec<Q, S> codec, Class<S> responseType, JsonMapper mapper) {
+  public static <Q, S> JacksonClientWireCodec<Q, S> of(SchemeCodec<Q, S> codec, Class<S> responseType, JsonMapper mapper) {
     return new JacksonClientWireCodec<>(codec, responseType, mapper);
   }
 

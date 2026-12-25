@@ -27,13 +27,7 @@ import java.util.UUID;
  *
  * @author Navjyot Joshi
  */
-public record EuVerificationResult(
-    Optional<VopAnswer> answer,
-    Optional<VerificationFailure> failure,
-    Optional<VopErrorCode> errorCode,
-    Optional<Bic> payeeBic,
-    UUID requestId,
-    int attempts,
+public record EuVerificationResult(Optional<VopAnswer> answer, Optional<VerificationFailure> failure, Optional<VopErrorCode> errorCode, Optional<Bic> payeeBic, UUID requestId, int attempts,
     Duration elapsed) {
 
   /** Validates. */
@@ -53,27 +47,12 @@ public record EuVerificationResult(
     }
   }
 
-  static EuVerificationResult answered(
-      VopAnswer answer, Bic bic, UUID requestId, int attempts, Duration elapsed) {
-    return new EuVerificationResult(
-        Optional.of(answer),
-        Optional.empty(),
-        Optional.empty(),
-        Optional.of(bic),
-        requestId,
-        attempts,
-        elapsed);
+  static EuVerificationResult answered(VopAnswer answer, Bic bic, UUID requestId, int attempts, Duration elapsed) {
+    return new EuVerificationResult(Optional.of(answer), Optional.empty(), Optional.empty(), Optional.of(bic), requestId, attempts, elapsed);
   }
 
-  static EuVerificationResult failed(
-      VerificationFailure failure,
-      Optional<VopErrorCode> errorCode,
-      Optional<Bic> bic,
-      UUID requestId,
-      int attempts,
-      Duration elapsed) {
-    return new EuVerificationResult(
-        Optional.empty(), Optional.of(failure), errorCode, bic, requestId, attempts, elapsed);
+  static EuVerificationResult failed(VerificationFailure failure, Optional<VopErrorCode> errorCode, Optional<Bic> bic, UUID requestId, int attempts, Duration elapsed) {
+    return new EuVerificationResult(Optional.empty(), Optional.of(failure), errorCode, bic, requestId, attempts, elapsed);
   }
 
   /** Whether the payee's PSP answered. */
@@ -100,24 +79,8 @@ public record EuVerificationResult(
 
   @Override
   public String toString() {
-    return "EuVerificationResult[outcome="
-        + outcome()
-        + ", code="
-        + code().map(Enum::name).orElse("-")
-        + ", matchedName="
-        + (matchedName().isPresent() ? "(present)" : "-")
-        + ", failure="
-        + failure.map(Enum::name).orElse("-")
-        + ", errorCode="
-        + errorCode.map(Enum::name).orElse("-")
-        + ", payeeBic="
-        + payeeBic.map(Bic::value).orElse("-")
-        + ", requestId="
-        + requestId
-        + ", attempts="
-        + attempts
-        + ", elapsedMs="
-        + elapsed.toMillis()
-        + "]";
+    return "EuVerificationResult[outcome=" + outcome() + ", code=" + code().map(Enum::name).orElse("-") + ", matchedName=" + (matchedName().isPresent() ? "(present)" : "-") + ", failure="
+        + failure.map(Enum::name).orElse("-") + ", errorCode=" + errorCode.map(Enum::name).orElse("-") + ", payeeBic=" + payeeBic.map(Bic::value).orElse("-") + ", requestId=" + requestId
+        + ", attempts=" + attempts + ", elapsedMs=" + elapsed.toMillis() + "]";
   }
 }

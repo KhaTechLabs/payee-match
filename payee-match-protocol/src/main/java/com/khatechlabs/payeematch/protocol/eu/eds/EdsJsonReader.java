@@ -30,12 +30,7 @@ final class EdsJsonReader {
     if (root == null || !root.isObject() || !root.path("schemeParticipants").isArray()) {
       throw new EdsFormatException("Not an EDS file: no schemeParticipants list");
     }
-    EdsRaw.Header header =
-        new EdsRaw.Header(
-            str(root, "product"),
-            str(root, "fileType"),
-            str(root, "fileDate"),
-            str(root, "effectiveDateTime"));
+    EdsRaw.Header header = new EdsRaw.Header(str(root, "product"), str(root, "fileType"), str(root, "fileDate"), str(root, "effectiveDateTime"));
     List<EdsRaw.Participant> participants = new ArrayList<>();
     for (JsonNode e : root.path("schemeParticipants")) {
       participants.add(participant(e));
@@ -67,8 +62,7 @@ final class EdsJsonReader {
         p.roles.add(str(r, "code"));
       }
       for (JsonNode o : array(scheme, "options")) {
-        p.options.add(
-            new EdsRaw.Option(str(o, "code"), str(o, "readinessDate"), str(o, "leavingDate")));
+        p.options.add(new EdsRaw.Option(str(o, "code"), str(o, "readinessDate"), str(o, "leavingDate")));
       }
       p.readinessDate = str(scheme, "readinessDate");
       p.leavingDate = str(scheme, "leavingDate");
@@ -81,15 +75,7 @@ final class EdsJsonReader {
     for (JsonNode b : array(u, "accountHoldingBics")) {
       bics.add(scalar(b));
     }
-    return new EdsRaw.Uri(
-        str(u, "environment"),
-        str(u, "operation"),
-        str(u, "apiUri"),
-        str(u, "apiVersion"),
-        str(u, "priorityNumber"),
-        bics,
-        str(u, "startDateTime"),
-        str(u, "endDateTime"),
+    return new EdsRaw.Uri(str(u, "environment"), str(u, "operation"), str(u, "apiUri"), str(u, "apiVersion"), str(u, "priorityNumber"), bics, str(u, "startDateTime"), str(u, "endDateTime"),
         str(u, "note"));
   }
 

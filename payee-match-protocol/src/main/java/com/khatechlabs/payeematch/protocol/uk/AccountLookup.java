@@ -7,11 +7,7 @@ import com.khatechlabs.payeematch.protocol.RegisteredAccount;
  *
  * @author Navjyot Joshi
  */
-public sealed interface AccountLookup
-    permits AccountLookup.Found,
-        AccountLookup.NotFound,
-        AccountLookup.SecondaryReferenceNotFound,
-        AccountLookup.SortCodeNotServed {
+public sealed interface AccountLookup permits AccountLookup.Found, AccountLookup.NotFound, AccountLookup.SecondaryReferenceNotFound, AccountLookup.SortCodeNotServed {
 
   /** The account exists. */
   record Found(RegisteredAccount account) implements AccountLookup {
@@ -24,13 +20,16 @@ public sealed interface AccountLookup
   }
 
   /** No account with this sort code and account number. */
-  record NotFound() implements AccountLookup {}
+  record NotFound() implements AccountLookup {
+  }
 
   /** The account needs a secondary reference and none matched. */
-  record SecondaryReferenceNotFound() implements AccountLookup {}
+  record SecondaryReferenceNotFound() implements AccountLookup {
+  }
 
   /** This responder does not serve the sort code. */
-  record SortCodeNotServed() implements AccountLookup {}
+  record SortCodeNotServed() implements AccountLookup {
+  }
 
   /** The account exists. */
   static AccountLookup found(RegisteredAccount account) {

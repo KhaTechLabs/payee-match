@@ -30,9 +30,7 @@ import java.util.Map;
 public final class ModulusChecker {
 
   private enum Method {
-    MOD10,
-    MOD11,
-    DBLAL
+    MOD10, MOD11, DBLAL
   }
 
   /** One line of the weight table. Weights are never modified after loading. */
@@ -81,8 +79,7 @@ public final class ModulusChecker {
    * @throws IllegalArgumentException if a line is malformed
    */
   public static ModulusChecker load(Path weightTable, Path substitutionTable) throws IOException {
-    try (Reader weights = Files.newBufferedReader(weightTable, StandardCharsets.US_ASCII);
-        Reader subs = Files.newBufferedReader(substitutionTable, StandardCharsets.US_ASCII)) {
+    try (Reader weights = Files.newBufferedReader(weightTable, StandardCharsets.US_ASCII); Reader subs = Files.newBufferedReader(substitutionTable, StandardCharsets.US_ASCII)) {
       return read(weights, subs);
     }
   }
@@ -92,8 +89,7 @@ public final class ModulusChecker {
    *
    * @throws IllegalArgumentException if a line is malformed
    */
-  public static ModulusChecker read(Reader weightTable, Reader substitutionTable)
-      throws IOException {
+  public static ModulusChecker read(Reader weightTable, Reader substitutionTable) throws IOException {
     List<Rule> rules = new ArrayList<>();
     int lineNo = 0;
     BufferedReader in = new BufferedReader(weightTable);
@@ -131,9 +127,7 @@ public final class ModulusChecker {
    * @throws IllegalArgumentException if the account number is not eight digits
    */
   public ModulusResult check(SortCode sortCode, String accountNumber) {
-    if (accountNumber == null
-        || accountNumber.length() != 8
-        || !SortCode.allDigits(accountNumber)) {
+    if (accountNumber == null || accountNumber.length() != 8 || !SortCode.allDigits(accountNumber)) {
       throw new IllegalArgumentException("account number must be eight digits");
     }
     int code = Integer.parseInt(sortCode.digits());

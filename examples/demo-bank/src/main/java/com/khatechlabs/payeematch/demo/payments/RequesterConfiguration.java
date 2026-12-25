@@ -47,19 +47,10 @@ public class RequesterConfiguration {
 
   /** The client; closed when the application stops. */
   @Bean(destroyMethod = "close")
-  public UkCopClient ukCopClient(
-      RequesterProperties properties, SchemeKeys schemeKeys, DemoCopCodec codec, JsonMapper json)
-      throws IOException, GeneralSecurityException {
+  public UkCopClient ukCopClient(RequesterProperties properties, SchemeKeys schemeKeys, DemoCopCodec codec, JsonMapper json) throws IOException, GeneralSecurityException {
     RequesterProperties.Transport t = properties.transport();
-    TlsSetup tls =
-        TlsContextBuilder.create().pem(t.certificate(), t.privateKey()).trustPem(t.trust()).build();
-    HttpClient http =
-        HttpClient.newBuilder()
-            .sslContext(tls.context())
-            .sslParameters(tls.parameters())
-            .connectTimeout(Duration.ofSeconds(2))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
+    TlsSetup tls = TlsContextBuilder.create().pem(t.certificate(), t.privateKey()).trustPem(t.trust()).build();
+    HttpClient http = HttpClient.newBuilder().sslContext(tls.context()).sslParameters(tls.parameters()).connectTimeout(Duration.ofSeconds(2)).followRedirects(HttpClient.Redirect.NEVER).build();
 
     RequesterProperties.Signing s = properties.signing();
     PrivateKey signingKey = PemContent.load(s.privateKey()).getPrivateKey();
@@ -71,33 +62,14 @@ public class RequesterConfiguration {
     Map<String, ClientCredentialsTokenProvider> tokens = new HashMap<>();
     for (RequesterProperties.ParticipantSettings p : properties.participants()) {
       directory.range(p.firstSortCode(), p.lastSortCode(), new Participant(p.id(), p.endpoint()));
-      ClientAssertion assertion =
-          new ClientAssertion(
-              signingKey,
-              s.algorithm(),
-              s.kid(),
-              properties.clientId(),
-              p.tokenUri().toString(),
-              Duration.ofMinutes(1),
-              Clock.systemUTC());
-      tokens.put(
-          p.id(), ClientCredentialsTokenProvider.builder(p.tokenUri(), assertion, http).build());
+      ClientAssertion assertion = new ClientAssertion(signingKey, s.algorithm(), s.kid(), properties.clientId(), p.tokenUri().toString(), Duration.ofMinutes(1), Clock.systemUTC());
+      tokens.put(p.id(), ClientCredentialsTokenProvider.builder(p.tokenUri(), assertion, http).build());
     }
 
-    MessageSigning signing =
-        MessageSigning.detachedJws(
-            DetachedJwsSigner.builder(signingKey, s.algorithm(), s.kid()).build(),
-            DetachedJwsVerifier.builder(schemeKeys).build());
+    MessageSigning signing = MessageSigning.detachedJws(DetachedJwsSigner.builder(signingKey, s.algorithm(), s.kid()).build(), DetachedJwsVerifier.builder(schemeKeys).build());
 
-    return UkCopClient.builder(
-            http,
-            directory.build(),
-            JacksonClientWireCodec.of(codec, DemoCopCodec.CopResponse.class, json))
-        .authorization(AuthorizationProvider.clientCredentials(p -> tokens.get(p.id())))
-        .messageSigning(signing)
-        .attemptTimeout(properties.attemptTimeout())
-        .deadline(properties.deadline())
-        .maxAttempts(properties.maxAttempts())
-        .build();
+    return UkCopClient.builder(http, directory.build(), JacksonClientWireCodec.of(codec, DemoCopCodec.CopResponse.class, json))
+        .authorization(AuthorizationProvider.clientCredentials(p -> tokens.get(p.id()))).messageSigning(signing).attemptTimeout(properties.attemptTimeout()).deadline(properties.deadline())
+        .maxAttempts(properties.maxAttempts()).build();
   }
 }

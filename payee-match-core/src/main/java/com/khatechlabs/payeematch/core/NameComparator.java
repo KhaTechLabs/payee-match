@@ -15,22 +15,15 @@ import java.util.List;
 final class NameComparator {
 
   /** Result of one comparison. {@code ceiling} caps the outcome whatever the score says. */
-  record Result(double score, MatchOutcome ceiling, EnumSet<ReasonCode> reasons) {}
-
-  private enum Kind {
-    EXACT,
-    ABBREVIATION,
-    HOMOGLYPH,
-    INITIAL,
-    NICKNAME,
-    PHONETIC,
-    EDIT1,
-    EDIT2,
-    SIMILAR,
-    NONE
+  record Result(double score, MatchOutcome ceiling, EnumSet<ReasonCode> reasons) {
   }
 
-  private record TokenMatch(Kind kind, double value) {}
+  private enum Kind {
+    EXACT, ABBREVIATION, HOMOGLYPH, INITIAL, NICKNAME, PHONETIC, EDIT1, EDIT2, SIMILAR, NONE
+  }
+
+  private record TokenMatch(Kind kind, double value) {
+  }
 
   // Shared instances: a word pair costs no allocation to classify.
   private static final TokenMatch NO_MATCH = new TokenMatch(Kind.NONE, 0.0);
@@ -74,19 +67,13 @@ final class NameComparator {
     if (mergedSubmitted == null && mergedRegistered == null) {
       return base;
     }
-    Result merged =
-        compareTokens(
-            mergedSubmitted == null ? submitted : mergedSubmitted,
-            mergedRegistered == null ? registered : mergedRegistered,
-            personal,
-            p);
+    Result merged = compareTokens(mergedSubmitted == null ? submitted : mergedSubmitted, mergedRegistered == null ? registered : mergedRegistered, personal, p);
     if (merged.score() <= base.score()) {
       return base;
     }
     EnumSet<ReasonCode> reasons = merged.reasons().clone();
     reasons.add(ReasonCode.EDIT_DIST_1);
-    return new Result(
-        merged.score(), MatchOutcome.weaker(merged.ceiling(), MatchOutcome.CLOSE_MATCH), reasons);
+    return new Result(merged.score(), MatchOutcome.weaker(merged.ceiling(), MatchOutcome.CLOSE_MATCH), reasons);
   }
 
   /**
@@ -162,21 +149,9 @@ final class NameComparator {
     for (Token t : name.tokens()) {
       if (t.joinedToPrevious() && !out.isEmpty()) {
         Token prev = out.remove(out.size() - 1);
-        out.add(
-            new Token(
-                prev.lower() + t.lower(),
-                prev.norm() + t.norm(),
-                prev.canon() + t.canon(),
-                prev.alt() + t.alt(),
-                prev.transliterated() || t.transliterated(),
-                prev.skel() + t.skel(),
-                prev.pattern() + t.pattern(),
-                prev.joinedToPrevious(),
-                prev.table() + t.table(),
-                prev.phonetic().isEmpty() || t.phonetic().isEmpty()
-                    ? ""
-                    : prev.phonetic() + t.phonetic(),
-                prev.twoSpellings() || t.twoSpellings()));
+        out.add(new Token(prev.lower() + t.lower(), prev.norm() + t.norm(), prev.canon() + t.canon(), prev.alt() + t.alt(), prev.transliterated() || t.transliterated(), prev.skel() + t.skel(),
+            prev.pattern() + t.pattern(), prev.joinedToPrevious(), prev.table() + t.table(), prev.phonetic().isEmpty() || t.phonetic().isEmpty() ? "" : prev.phonetic() + t.phonetic(),
+            prev.twoSpellings() || t.twoSpellings()));
       } else {
         out.add(t);
       }
@@ -184,22 +159,13 @@ final class NameComparator {
     if (out.size() == name.tokens().size()) {
       return null;
     }
-    return new ParsedName(
-        List.copyOf(out),
-        name.honorificStripped(),
-        name.legalForm(),
-        name.legalFormText(),
-        name.lookalikeWords());
+    return new ParsedName(List.copyOf(out), name.honorificStripped(), name.legalForm(), name.legalFormText(), name.lookalikeWords());
   }
 
-  private static Result compareTokens(
-      ParsedName submitted, ParsedName registered, boolean personal, RulePack p) {
+  private static Result compareTokens(ParsedName submitted, ParsedName registered, boolean personal, RulePack p) {
     // Matching by sound is for personal names, and for a business name only when both carry the
     // same legal form, because sound-alike company names are a way to impersonate one.
-    boolean phonetic =
-        personal
-            || (submitted.legalForm() != null
-                && submitted.legalForm().equals(registered.legalForm()));
+    boolean phonetic = personal || (submitted.legalForm() != null && submitted.legalForm().equals(registered.legalForm()));
     List<Token> s = submitted.tokens();
     List<Token> c = registered.tokens();
     double[] ws = weights(s, personal);
@@ -325,10 +291,7 @@ final class NameComparator {
       }
     }
 
-    if (disguised(submitted, registered)
-        || disguised(registered, submitted)
-        || homoglyphPresent(s, c)
-        || hasMixedScriptWord(submitted)) {
+    if (disguised(submitted, registered) || disguised(registered, submitted) || homoglyphPresent(s, c) || hasMixedScriptWord(submitted)) {
       reasons.add(ReasonCode.HOMOGLYPH_PENALTY);
       ceiling = MatchOutcome.NO_MATCH;
     }
@@ -353,8 +316,7 @@ final class NameComparator {
    * Records how the legal forms relate. Any cap for a mismatch is applied by the matcher, because
    * it is configurable.
    */
-  private static void legalFormEffect(
-      ParsedName submitted, ParsedName registered, EnumSet<ReasonCode> reasons) {
+  private static void legalFormEffect(ParsedName submitted, ParsedName registered, EnumSet<ReasonCode> reasons) {
     String a = submitted.legalForm();
     String b = registered.legalForm();
     if (a == null && b == null) {
@@ -507,8 +469,7 @@ final class NameComparator {
     return Math.min(x.length(), y.length());
   }
 
-  private static TokenMatch tokenMatch(
-      Token a, Token b, boolean personal, RulePack p, boolean phonetic) {
+  private static TokenMatch tokenMatch(Token a, Token b, boolean personal, RulePack p, boolean phonetic) {
     if (a.sameFolded(b)) {
       return EXACT;
     }
@@ -521,8 +482,7 @@ final class NameComparator {
     String x = a.norm();
     String y = b.norm();
     if (personal) {
-      if ((x.length() == 1 && y.length() > 1 && y.startsWith(x))
-          || (y.length() == 1 && x.length() > 1 && x.startsWith(y))) {
+      if ((x.length() == 1 && y.length() > 1 && y.startsWith(x)) || (y.length() == 1 && x.length() > 1 && x.startsWith(y))) {
         return INITIAL;
       }
       if (p.sharesNicknameGroup(x, y)) {
@@ -542,16 +502,11 @@ final class NameComparator {
     if (distance == 2 && limit == 2) {
       return EDIT2;
     }
-    if (phonetic
-        && shortestOf(x, y) >= PHONETIC_MIN_LENGTH
-        && !a.phonetic().isEmpty()
-        && a.phonetic().equals(b.phonetic())) {
+    if (phonetic && shortestOf(x, y) >= PHONETIC_MIN_LENGTH && !a.phonetic().isEmpty() && a.phonetic().equals(b.phonetic())) {
       return PHONETIC;
     }
     int shortest = Math.min(x.length(), y.length());
-    if (longest >= SIMILAR_MIN_LENGTH
-        && shortest * 100 >= longest * SIMILAR_LENGTH_RATIO_PERCENT
-        && JaroWinkler.similarity(x, y) >= SIMILAR_MIN_JW) {
+    if (longest >= SIMILAR_MIN_LENGTH && shortest * 100 >= longest * SIMILAR_LENGTH_RATIO_PERCENT && JaroWinkler.similarity(x, y) >= SIMILAR_MIN_JW) {
       return SIMILAR;
     }
     return NO_MATCH;
@@ -581,14 +536,11 @@ final class NameComparator {
     for (int i = 0; i < n; i++) {
       for (int j = 0; j < m; j++) {
         if (gain[i * m + j] > 0) {
-          pairs.add(new int[] {i, j});
+          pairs.add(new int[]{i, j});
         }
       }
     }
-    pairs.sort(
-        Comparator.<int[]>comparingDouble(pair -> -gain[pair[0] * m + pair[1]])
-            .thenComparingInt(pair -> pair[0])
-            .thenComparingInt(pair -> pair[1]));
+    pairs.sort(Comparator.<int[]>comparingDouble(pair -> -gain[pair[0] * m + pair[1]]).thenComparingInt(pair -> pair[0]).thenComparingInt(pair -> pair[1]));
     boolean[] usedC = new boolean[m];
     for (int[] pair : pairs) {
       if (result[pair[0]] < 0 && !usedC[pair[1]]) {
@@ -645,9 +597,7 @@ final class NameComparator {
         int chosen = -1;
         if (best(i + 1, mask) < target) {
           for (int j = 0; j < m && chosen < 0; j++) {
-            if ((mask & (1 << j)) == 0
-                && gain[i * m + j] > 0
-                && Math.abs(gain[i * m + j] + best(i + 1, mask | (1 << j)) - target) < 1e-12) {
+            if ((mask & (1 << j)) == 0 && gain[i * m + j] > 0 && Math.abs(gain[i * m + j] + best(i + 1, mask | (1 << j)) - target) < 1e-12) {
               chosen = j;
             }
           }

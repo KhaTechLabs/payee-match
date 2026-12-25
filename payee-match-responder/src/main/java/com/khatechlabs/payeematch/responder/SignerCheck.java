@@ -36,8 +36,7 @@ public interface SignerCheck {
    */
   static SignerCheck keyOwner(Function<String, Optional<String>> ownerOfKey) {
     Objects.requireNonNull(ownerOfKey, "ownerOfKey");
-    return (clientId, signature) ->
-        clientId.isPresent() && clientId.equals(ownerOfKey.apply(signature.kid()));
+    return (clientId, signature) -> clientId.isPresent() && clientId.equals(ownerOfKey.apply(signature.kid()));
   }
 
   /**
@@ -51,10 +50,7 @@ public interface SignerCheck {
       throw new IllegalArgumentException("header name is required");
     }
     Objects.requireNonNull(clientOfValue, "clientOfValue");
-    return (clientId, signature) ->
-        clientId.isPresent()
-            && signature.headers().get(name) instanceof String value
-            && clientId.equals(clientOfValue.apply(value));
+    return (clientId, signature) -> clientId.isPresent() && signature.headers().get(name) instanceof String value && clientId.equals(clientOfValue.apply(value));
   }
 
   /**

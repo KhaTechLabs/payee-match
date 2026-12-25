@@ -14,13 +14,7 @@ import java.util.List;
  *
  * @author Navjyot Joshi
  */
-public record MatchRequest(
-    String submittedName,
-    String registeredName,
-    AccountType accountType,
-    String country,
-    List<String> tradingNames,
-    List<String> jointHolders) {
+public record MatchRequest(String submittedName, String registeredName, AccountType accountType, String country, List<String> tradingNames, List<String> jointHolders) {
 
   /** Validates and defensively copies the request. */
   public MatchRequest {
@@ -44,21 +38,17 @@ public record MatchRequest(
   }
 
   /** Request without separately held trading names or joint holders. */
-  public static MatchRequest of(
-      String submittedName, String registeredName, AccountType accountType, String country) {
-    return new MatchRequest(
-        submittedName, registeredName, accountType, country, List.of(), List.of());
+  public static MatchRequest of(String submittedName, String registeredName, AccountType accountType, String country) {
+    return new MatchRequest(submittedName, registeredName, accountType, country, List.of(), List.of());
   }
 
   /** Returns a copy with additional trading names. */
   public MatchRequest withTradingNames(List<String> names) {
-    return new MatchRequest(
-        submittedName, registeredName, accountType, country, names, jointHolders);
+    return new MatchRequest(submittedName, registeredName, accountType, country, names, jointHolders);
   }
 
   /** Returns a copy with additional joint holders. */
   public MatchRequest withJointHolders(List<String> holders) {
-    return new MatchRequest(
-        submittedName, registeredName, accountType, country, tradingNames, holders);
+    return new MatchRequest(submittedName, registeredName, accountType, country, tradingNames, holders);
   }
 }

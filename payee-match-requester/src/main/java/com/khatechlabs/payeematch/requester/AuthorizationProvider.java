@@ -41,8 +41,7 @@ public interface AuthorizationProvider {
    * OAuth client credentials, with one token provider per participant. {@code factory} is called
    * once for each participant id, the first time a check is sent to it.
    */
-  static AuthorizationProvider clientCredentials(
-      Function<Participant, ClientCredentialsTokenProvider> factory) {
+  static AuthorizationProvider clientCredentials(Function<Participant, ClientCredentialsTokenProvider> factory) {
     if (factory == null) {
       throw new IllegalArgumentException("factory must not be null");
     }
@@ -50,8 +49,7 @@ public interface AuthorizationProvider {
     return new AuthorizationProvider() {
       @Override
       public Optional<String> authorization(Participant participant) {
-        ClientCredentialsTokenProvider p =
-            providers.computeIfAbsent(participant.id(), id -> factory.apply(participant));
+        ClientCredentialsTokenProvider p = providers.computeIfAbsent(participant.id(), id -> factory.apply(participant));
         return Optional.of(p.token().authorizationHeader());
       }
 

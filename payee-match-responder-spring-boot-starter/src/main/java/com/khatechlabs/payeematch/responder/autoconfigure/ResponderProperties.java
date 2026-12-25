@@ -27,16 +27,8 @@ import org.springframework.util.unit.DataSize;
  * @author Navjyot Joshi
  */
 @ConfigurationProperties("payeematch.responder")
-public record ResponderProperties(
-    @DefaultValue("true") boolean enabled,
-    ResponderMode mode,
-    @DefaultValue("/payee-match/uk/cop") String path,
-    @DefaultValue("16KB") DataSize maxBodySize,
-    @DefaultValue("2s") Duration lookupTimeout,
-    @DefaultValue("32") int lookupThreads,
-    @DefaultValue("256") int lookupQueue,
-    @DefaultValue Proxy proxy,
-    @DefaultValue Signing signing,
+public record ResponderProperties(@DefaultValue("true") boolean enabled, ResponderMode mode, @DefaultValue("/payee-match/uk/cop") String path, @DefaultValue("16KB") DataSize maxBodySize,
+    @DefaultValue("2s") Duration lookupTimeout, @DefaultValue("32") int lookupThreads, @DefaultValue("256") int lookupQueue, @DefaultValue Proxy proxy, @DefaultValue Signing signing,
     @DefaultValue Audit audit) {
 
   /**
@@ -45,7 +37,8 @@ public record ResponderProperties(
    * @param clientIdHeader header in which the gateway names the requester, used for audit and rate
    *     limiting; unset if the gateway does not send one
    */
-  public record Proxy(String clientIdHeader) {}
+  public record Proxy(String clientIdHeader) {
+  }
 
   /**
    * Message signatures: requests must carry a valid detached JWS and answers are signed. Header
@@ -72,22 +65,9 @@ public record ResponderProperties(
    *     belongs to the requester; only for a gateway in front that makes this check. Default false:
    *     a {@code SignerCheck} bean is then required
    */
-  public record Signing(
-      @DefaultValue("true") boolean enabled,
-      @DefaultValue("x-jws-signature") String header,
-      @DefaultValue("PS256") JwsAlgorithm algorithm,
-      String kid,
-      Resource privateKey,
-      @DefaultValue("iat") String issuedAtHeader,
-      @DefaultValue("jti") String uniqueIdHeader,
-      Map<String, String> criticalHeaders,
-      List<String> requiredHeaders,
-      List<String> optionalHeaders,
-      String type,
-      List<JwsAlgorithm> allowedAlgorithms,
-      @DefaultValue("5m") Duration maxAge,
-      @DefaultValue("30s") Duration clockSkew,
-      @DefaultValue("250000") int replayCacheSize,
+  public record Signing(@DefaultValue("true") boolean enabled, @DefaultValue("x-jws-signature") String header, @DefaultValue("PS256") JwsAlgorithm algorithm, String kid, Resource privateKey,
+      @DefaultValue("iat") String issuedAtHeader, @DefaultValue("jti") String uniqueIdHeader, Map<String, String> criticalHeaders, List<String> requiredHeaders, List<String> optionalHeaders,
+      String type, List<JwsAlgorithm> allowedAlgorithms, @DefaultValue("5m") Duration maxAge, @DefaultValue("30s") Duration clockSkew, @DefaultValue("250000") int replayCacheSize,
       @DefaultValue("false") boolean anySigner) {
 
     /** Copies the collections. */
@@ -110,11 +90,7 @@ public record ResponderProperties(
 
     @Override
     public String toString() {
-      return "Audit[log="
-          + log
-          + ", identifierKey="
-          + (identifierKey == null ? "unset" : "***")
-          + "]";
+      return "Audit[log=" + log + ", identifierKey=" + (identifierKey == null ? "unset" : "***") + "]";
     }
   }
 }

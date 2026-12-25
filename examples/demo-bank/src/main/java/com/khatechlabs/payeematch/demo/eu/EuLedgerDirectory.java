@@ -29,18 +29,8 @@ public class EuLedgerDirectory implements EuAccountDirectory {
 
   @Override
   public VopAccountLookup find(Iban iban, Optional<String> accountInformation) {
-    return ledger
-        .find(iban)
-        .map(
-            a ->
-                VopAccountLookup.found(
-                    new RegisteredAccount(
-                        a.holderName(),
-                        a.business() ? AccountType.BUSINESS : AccountType.PERSONAL,
-                        a.status(),
-                        a.tradingNames(),
-                        a.otherHolders()),
-                    a.identifiers()))
+    return ledger.find(iban).map(
+        a -> VopAccountLookup.found(new RegisteredAccount(a.holderName(), a.business() ? AccountType.BUSINESS : AccountType.PERSONAL, a.status(), a.tradingNames(), a.otherHolders()), a.identifiers()))
         .orElse(VopAccountLookup.notFound());
   }
 }

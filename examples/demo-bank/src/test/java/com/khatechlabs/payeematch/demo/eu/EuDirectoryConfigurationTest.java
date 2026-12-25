@@ -33,34 +33,19 @@ import org.springframework.boot.context.properties.source.MapConfigurationProper
 class EuDirectoryConfigurationTest {
 
   private static EuSchemeProperties bind(Map<String, String> values) {
-    return new Binder(new MapConfigurationPropertySource(values))
-        .bind("demo.eu", EuSchemeProperties.class)
-        .get();
+    return new Binder(new MapConfigurationPropertySource(values)).bind("demo.eu", EuSchemeProperties.class).get();
   }
 
   @Test
   void theInlineDirectoryTakesAllTheFieldsOfTheEds() {
-    EuSchemeProperties p =
-        bind(
-            Map.ofEntries(
-                Map.entry("demo.eu.requester-bic", "SBRQDEF0XXX"),
-                Map.entry("demo.eu.directory[0].bic", "RVMXDEF0XXX"),
-                Map.entry("demo.eu.directory[0].authorisations[0]", "PSDDE-BAFIN-100001"),
-                Map.entry("demo.eu.directory[0].roles[0]", "RESPON"),
-                Map.entry("demo.eu.directory[0].readiness", "2025-02-01"),
-                Map.entry("demo.eu.directory[0].leaving", "2030-12-31"),
-                Map.entry("demo.eu.directory[0].account-holding-bics[0]", "BANKDEF0XXX"),
-                Map.entry("demo.eu.directory[0].options.VERLEI.readiness", "2025-02-01"),
-                Map.entry("demo.eu.directory[0].options.VERLEI.leaving", "2027-01-31"),
-                Map.entry(
-                    "demo.eu.directory[0].endpoints[0].uri", "https://vop.rvm.example/v1/payee"),
-                Map.entry("demo.eu.directory[0].endpoints[0].priority", "1"),
-                Map.entry(
-                    "demo.eu.directory[0].endpoints[1].uri", "https://backup.rvm.example/v1/payee"),
-                Map.entry("demo.eu.directory[0].endpoints[1].priority", "2"),
-                Map.entry("demo.eu.directory[0].endpoints[1].valid-until", "2031-01-01T00:00:00Z"),
-                Map.entry("demo.eu.directory[0].endpoints[2].uri", "https://test.rvm.example/v1/p"),
-                Map.entry("demo.eu.directory[0].endpoints[2].environment", "TEST")));
+    EuSchemeProperties p = bind(Map.ofEntries(Map.entry("demo.eu.requester-bic", "SBRQDEF0XXX"), Map.entry("demo.eu.directory[0].bic", "RVMXDEF0XXX"),
+        Map.entry("demo.eu.directory[0].authorisations[0]", "PSDDE-BAFIN-100001"), Map.entry("demo.eu.directory[0].roles[0]", "RESPON"), Map.entry("demo.eu.directory[0].readiness", "2025-02-01"),
+        Map.entry("demo.eu.directory[0].leaving", "2030-12-31"), Map.entry("demo.eu.directory[0].account-holding-bics[0]", "BANKDEF0XXX"),
+        Map.entry("demo.eu.directory[0].options.VERLEI.readiness", "2025-02-01"), Map.entry("demo.eu.directory[0].options.VERLEI.leaving", "2027-01-31"),
+        Map.entry("demo.eu.directory[0].endpoints[0].uri", "https://vop.rvm.example/v1/payee"), Map.entry("demo.eu.directory[0].endpoints[0].priority", "1"),
+        Map.entry("demo.eu.directory[0].endpoints[1].uri", "https://backup.rvm.example/v1/payee"), Map.entry("demo.eu.directory[0].endpoints[1].priority", "2"),
+        Map.entry("demo.eu.directory[0].endpoints[1].valid-until", "2031-01-01T00:00:00Z"), Map.entry("demo.eu.directory[0].endpoints[2].uri", "https://test.rvm.example/v1/p"),
+        Map.entry("demo.eu.directory[0].endpoints[2].environment", "TEST")));
 
     VopParticipant rvm = EuSchemeConfiguration.participant(p.directory().get(0));
 
@@ -74,31 +59,17 @@ class EuDirectoryConfigurationTest {
     assertFalse(rvm.options().get("VERLEI").isActiveOn(LocalDate.of(2027, 2, 1)));
 
     Instant now = Instant.parse("2026-06-01T00:00:00Z");
-    assertEquals(
-        List.of(
-            URI.create("https://vop.rvm.example/v1/payee"),
-            URI.create("https://backup.rvm.example/v1/payee")),
-        rvm.addresses(EdsEnvironment.LIVE, 1, now));
-    assertEquals(
-        List.of(URI.create("https://vop.rvm.example/v1/payee")),
-        rvm.addresses(EdsEnvironment.LIVE, 1, Instant.parse("2032-01-01T00:00:00Z")));
-    assertEquals(
-        List.of(URI.create("https://test.rvm.example/v1/p")),
-        rvm.addresses(EdsEnvironment.TEST, 1, now));
+    assertEquals(List.of(URI.create("https://vop.rvm.example/v1/payee"), URI.create("https://backup.rvm.example/v1/payee")), rvm.addresses(EdsEnvironment.LIVE, 1, now));
+    assertEquals(List.of(URI.create("https://vop.rvm.example/v1/payee")), rvm.addresses(EdsEnvironment.LIVE, 1, Instant.parse("2032-01-01T00:00:00Z")));
+    assertEquals(List.of(URI.create("https://test.rvm.example/v1/p")), rvm.addresses(EdsEnvironment.TEST, 1, now));
   }
 
   @Test
   void theShortFormStillMeansOneLiveAddress() {
-    EuSchemeProperties p =
-        bind(
-            Map.of(
-                "demo.eu.directory[0].bic", "SBOXDEF0XXX",
-                "demo.eu.directory[0].endpoint", "https://sandbox.example/vop/v1/payee",
-                "demo.eu.directory[0].identification-schemes[0]", "LEI"));
+    EuSchemeProperties p = bind(
+        Map.of("demo.eu.directory[0].bic", "SBOXDEF0XXX", "demo.eu.directory[0].endpoint", "https://sandbox.example/vop/v1/payee", "demo.eu.directory[0].identification-schemes[0]", "LEI"));
     VopParticipant sandbox = EuSchemeConfiguration.participant(p.directory().get(0));
-    assertEquals(
-        List.of(URI.create("https://sandbox.example/vop/v1/payee")),
-        sandbox.addresses(EdsEnvironment.LIVE, 1, Instant.now()));
+    assertEquals(List.of(URI.create("https://sandbox.example/vop/v1/payee")), sandbox.addresses(EdsEnvironment.LIVE, 1, Instant.now()));
     assertTrue(sandbox.supportsScheme("LEI", LocalDate.of(2026, 6, 1)));
     assertTrue(sandbox.roles().isEmpty());
   }
@@ -106,12 +77,8 @@ class EuDirectoryConfigurationTest {
   @Test
   void theDirectoryCanBeReadFromAnEdsFile(@TempDir Path dir) throws Exception {
     Path file = dir.resolve("EDS-VOP-V1-F-2026-03-04.csv");
-    Files.writeString(
-        file,
-        "participantBic,participantName,countryCode,nans,scheme,roles,readinessDate\n"
-            + "ALPHDEFFXXX,Alpha Bank,DE,PSDDE-BAFIN-100001,VOP,REQUES,2025-02-01\n");
-    EuSchemeProperties p =
-        bind(Map.of("demo.eu.directory-file", file.toString(), "demo.eu.requester-bic", "X"));
+    Files.writeString(file, "participantBic,participantName,countryCode,nans,scheme,roles,readinessDate\n" + "ALPHDEFFXXX,Alpha Bank,DE,PSDDE-BAFIN-100001,VOP,REQUES,2025-02-01\n");
+    EuSchemeProperties p = bind(Map.of("demo.eu.directory-file", file.toString(), "demo.eu.requester-bic", "X"));
 
     EpcDirectory directory = new EuSchemeConfiguration().epcDirectory(p);
 

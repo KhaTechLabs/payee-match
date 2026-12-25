@@ -39,22 +39,12 @@ public final class ClientAssertion {
    *
    * @param lifetime how long each assertion is valid; keep it short, for example one minute
    */
-  public ClientAssertion(
-      PrivateKey key,
-      JwsAlgorithm algorithm,
-      String kid,
-      String clientId,
-      String audience,
-      Duration lifetime,
-      Clock clock) {
+  public ClientAssertion(PrivateKey key, JwsAlgorithm algorithm, String kid, String clientId, String audience, Duration lifetime, Clock clock) {
     if (key == null || algorithm == null || kid == null || clientId == null || audience == null) {
       throw new IllegalArgumentException("key, algorithm, kid, clientId and audience are required");
     }
     try {
-      this.signer =
-          algorithm == JwsAlgorithm.ES256
-              ? new ECDSASigner(key, Curve.P_256)
-              : new RSASSASigner(key);
+      this.signer = algorithm == JwsAlgorithm.ES256 ? new ECDSASigner(key, Curve.P_256) : new RSASSASigner(key);
     } catch (JOSEException | IllegalArgumentException e) {
       throw new IllegalArgumentException("Key does not suit " + algorithm, e);
     }
@@ -69,15 +59,8 @@ public final class ClientAssertion {
   /** A new signed assertion. */
   public String create() {
     Instant now = clock.instant();
-    JWTClaimsSet claims =
-        new JWTClaimsSet.Builder()
-            .issuer(clientId)
-            .subject(clientId)
-            .audience(audience)
-            .jwtID(UUID.randomUUID().toString())
-            .issueTime(Date.from(now))
-            .expirationTime(Date.from(now.plus(lifetime)))
-            .build();
+    JWTClaimsSet claims = new JWTClaimsSet.Builder().issuer(clientId).subject(clientId).audience(audience).jwtID(UUID.randomUUID().toString()).issueTime(Date.from(now))
+        .expirationTime(Date.from(now.plus(lifetime))).build();
     SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(algorithm).keyID(kid).build(), claims);
     try {
       jwt.sign(signer);

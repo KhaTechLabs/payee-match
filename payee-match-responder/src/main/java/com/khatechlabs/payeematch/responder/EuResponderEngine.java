@@ -67,12 +67,8 @@ public final class EuResponderEngine {
   /** Media type of a successful response. */
   public static final String JSON = "application/json";
 
-  private static final JsonMapper MAPPER =
-      JsonMapper.builder()
-          .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-          .changeDefaultPropertyInclusion(
-              incl -> JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, null))
-          .build();
+  private static final JsonMapper MAPPER = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+      .changeDefaultPropertyInclusion(incl -> JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, null)).build();
 
   /**
    * A request as received.
@@ -83,11 +79,7 @@ public final class EuResponderEngine {
    * @param clientCertificate the certificate the requester authenticated with, if any
    */
   @SuppressWarnings("ArrayRecordComponent") // Carries raw bytes; never compared or hashed.
-  public record Inbound(
-      byte[] body,
-      Optional<String> requestId,
-      Optional<String> requestTimestamp,
-      Optional<X509Certificate> clientCertificate) {
+  public record Inbound(byte[] body, Optional<String> requestId, Optional<String> requestTimestamp, Optional<X509Certificate> clientCertificate) {
 
     /** Validates. */
     public Inbound {
@@ -98,13 +90,8 @@ public final class EuResponderEngine {
     }
 
     /** A request with its body and headers, and the client certificate. */
-    public static Inbound of(
-        byte[] body, String requestId, String requestTimestamp, X509Certificate certificate) {
-      return new Inbound(
-          body,
-          Optional.ofNullable(requestId),
-          Optional.ofNullable(requestTimestamp),
-          Optional.ofNullable(certificate));
+    public static Inbound of(byte[] body, String requestId, String requestTimestamp, X509Certificate certificate) {
+      return new Inbound(body, Optional.ofNullable(requestId), Optional.ofNullable(requestTimestamp), Optional.ofNullable(certificate));
     }
   }
 
@@ -137,8 +124,7 @@ public final class EuResponderEngine {
   }
 
   /** Starts a builder. */
-  public static Builder builder(
-      EpcVopResponder responder, EuAccountDirectory accounts, EpcClientCheck clientCheck) {
+  public static Builder builder(EpcVopResponder responder, EuAccountDirectory accounts, EpcClientCheck clientCheck) {
     return new Builder(responder, accounts, clientCheck);
   }
 
@@ -153,9 +139,7 @@ public final class EuResponderEngine {
     long startNanos = System.nanoTime();
     Trace trace = new Trace();
     Map<String, String> headers = new LinkedHashMap<>();
-    in.requestId()
-        .filter(EuResponderEngine::isUuid)
-        .ifPresent(id -> headers.put(VopWire.REQUEST_ID, id));
+    in.requestId().filter(EuResponderEngine::isUuid).ifPresent(id -> headers.put(VopWire.REQUEST_ID, id));
     ResponderEngine.Outbound out;
     try {
       out = process(in, trace, headers);
@@ -164,23 +148,10 @@ public final class EuResponderEngine {
     } catch (RuntimeException e) {
       // Top-level boundary: an unexpected failure becomes a 500 that leaks nothing.
       LOG.error("Payee verification failed unexpectedly: {}", e.getClass().getName());
-      out =
-          problem(
-              trace,
-              new VopWire.ProblemBody(
-                  "about:blank", null, "Internal server error", 500, null, null),
-              headers);
+      out = problem(trace, new VopWire.ProblemBody("about:blank", null, "Internal server error", 500, null, null), headers);
     }
-    notify(
-        new CheckRecord(
-            start,
-            trace.clientId,
-            out.status(),
-            trace.answer.map(VopAnswer::outcome),
-            trace.answer.map(a -> a.code().name()),
-            trace.accountReference,
-            Optional.ofNullable(trace.problem),
-            Duration.ofNanos(System.nanoTime() - startNanos)));
+    notify(new CheckRecord(start, trace.clientId, out.status(), trace.answer.map(VopAnswer::outcome), trace.answer.map(a -> a.code().name()), trace.accountReference,
+        Optional.ofNullable(trace.problem), Duration.ofNanos(System.nanoTime() - startNanos)));
     return out;
   }
 
@@ -204,20 +175,14 @@ public final class EuResponderEngine {
       body = MAPPER.readValue(in.body(), VopWire.Request.class);
     } catch (JacksonException e) {
       // Jackson's message may quote the body, so only its kind is reported.
-      throw new VopException(
-          VopErrorCode.FORMAT_ERROR, "Body is not a valid request: " + kind(e), "");
+      throw new VopException(VopErrorCode.FORMAT_ERROR, "Body is not a valid request: " + kind(e), "");
     }
-    VopCheck check =
-        EpcVopCodec.decodeRequest(
-            in.requestId().orElse(null), in.requestTimestamp().orElse(null), body);
+    VopCheck check = EpcVopCodec.decodeRequest(in.requestId().orElse(null), in.requestTimestamp().orElse(null), body);
     VopParticipant requester = clientCheck.check(in.clientCertificate(), check.requester());
     trace.clientId = Optional.of(requester.bic().value());
     VopTimestamp.check(in.requestTimestamp().get(), clock.instant(), maxAge, maxAhead);
     if (!ownBics.isEmpty() && ownBics.stream().noneMatch(b -> b.sameAs(check.responder()))) {
-      throw new VopException(
-          VopErrorCode.FORMAT_ERROR,
-          "The request is addressed to another PSP",
-          "/partyAgent/financialInstitutionId/bicfi");
+      throw new VopException(VopErrorCode.FORMAT_ERROR, "The request is addressed to another PSP", "/partyAgent/financialInstitutionId/bicfi");
     }
     if (pseudonymiser != null) {
       trace.accountReference = Optional.of(pseudonymiser.reference(check.iban()));
@@ -226,17 +191,13 @@ public final class EuResponderEngine {
     VopAnswer answer;
     Optional<VopAccountLookup> lookup = lookup(check);
     if (lookup.isEmpty()) {
-      answer =
-          check.name().isPresent()
-              ? VopAnswer.name(VopMatchCode.NOAP)
-              : VopAnswer.id(VopMatchCode.NOAP);
+      answer = check.name().isPresent() ? VopAnswer.name(VopMatchCode.NOAP) : VopAnswer.id(VopMatchCode.NOAP);
     } else {
       answer = responder.respond(check, lookup.get());
     }
     trace.answer = Optional.of(answer);
     headers.put(VopWire.RESPONSE_TIMESTAMP, VopTimestamp.format(clock.instant()));
-    return new ResponderEngine.Outbound(
-        200, JSON, MAPPER.writeValueAsBytes(EpcVopCodec.encodeResponse(answer)), headers);
+    return new ResponderEngine.Outbound(200, JSON, MAPPER.writeValueAsBytes(EpcVopCodec.encodeResponse(answer)), headers);
   }
 
   private static String kind(JacksonException e) {
@@ -290,8 +251,7 @@ public final class EuResponderEngine {
     return Optional.ofNullable(lookup);
   }
 
-  private ResponderEngine.Outbound problem(
-      Trace trace, VopWire.ProblemBody problem, Map<String, String> headers) {
+  private ResponderEngine.Outbound problem(Trace trace, VopWire.ProblemBody problem, Map<String, String> headers) {
     trace.problem = problem.code() != null ? problem.code() : problem.title();
     headers.put(VopWire.RESPONSE_TIMESTAMP, VopTimestamp.format(clock.instant()));
     byte[] body;
@@ -339,8 +299,7 @@ public final class EuResponderEngine {
     private int maxBodyBytes = 16 * 1024;
     private Clock clock = Clock.systemUTC();
 
-    private Builder(
-        EpcVopResponder responder, EuAccountDirectory accounts, EpcClientCheck clientCheck) {
+    private Builder(EpcVopResponder responder, EuAccountDirectory accounts, EpcClientCheck clientCheck) {
       this.responder = responder;
       this.accounts = accounts;
       this.clientCheck = clientCheck;
@@ -413,8 +372,7 @@ public final class EuResponderEngine {
         throw new IllegalArgumentException("timestamp window must not be negative");
       }
       if (listeners == null || clock == null || maxBodyBytes < 1) {
-        throw new IllegalArgumentException(
-            "listeners, clock and a positive body limit are required");
+        throw new IllegalArgumentException("listeners, clock and a positive body limit are required");
       }
       return new EuResponderEngine(this);
     }

@@ -15,12 +15,7 @@ import java.util.List;
  *
  * @author Navjyot Joshi
  */
-record ParsedName(
-    List<Token> tokens,
-    boolean honorificStripped,
-    String legalForm,
-    String legalFormText,
-    List<String> lookalikeWords) {
+record ParsedName(List<Token> tokens, boolean honorificStripped, String legalForm, String legalFormText, List<String> lookalikeWords) {
 
   /** Copies the list. */
   ParsedName {

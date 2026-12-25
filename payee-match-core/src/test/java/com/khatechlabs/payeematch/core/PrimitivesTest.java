@@ -33,10 +33,7 @@ class PrimitivesTest {
       String b = random.nextInt(4) == 0 ? mutate(a, random) : randomWord(random);
       int full = fullTable(a, b);
       for (int limit = 0; limit <= 3; limit++) {
-        assertEquals(
-            Math.min(full, limit + 1),
-            EditDistance.distance(a, b, limit),
-            a + " / " + b + " limit " + limit);
+        assertEquals(Math.min(full, limit + 1), EditDistance.distance(a, b, limit), a + " / " + b + " limit " + limit);
       }
     }
   }
@@ -91,10 +88,7 @@ class PrimitivesTest {
       for (int j = 1; j <= b.length(); j++) {
         int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
         d[i][j] = Math.min(Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1), d[i - 1][j - 1] + cost);
-        if (i > 1
-            && j > 1
-            && a.charAt(i - 1) == b.charAt(j - 2)
-            && a.charAt(i - 2) == b.charAt(j - 1)) {
+        if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) {
           d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
         }
       }
@@ -114,8 +108,7 @@ class PrimitivesTest {
     assertEquals("lukasz", TextNormalizer.fold((char) 0x142 + "ukasz"));
     assertEquals("bjorn", TextNormalizer.fold("bj" + (char) 0xf6 + "rn"));
     assertEquals("strasse", TextNormalizer.fold("stra" + (char) 0xdf + "e"));
-    assertEquals(
-        "jose garcia", TextNormalizer.fold("jos" + (char) 0xe9 + " garc" + (char) 0xed + "a"));
+    assertEquals("jose garcia", TextNormalizer.fold("jos" + (char) 0xe9 + " garc" + (char) 0xed + "a"));
   }
 
   @Test
@@ -130,9 +123,7 @@ class PrimitivesTest {
   void skeletonMapsLookalikes() {
     assertEquals(TextNormalizer.skeleton("Barclays"), TextNormalizer.skeleton("BarcIays"));
     assertEquals("barclays", TextNormalizer.skeleton("BarcIays"));
-    assertEquals(
-        TextNormalizer.skeleton("paypal"),
-        TextNormalizer.skeleton(String.valueOf((char) 0x440) + "aypal"));
+    assertEquals(TextNormalizer.skeleton("paypal"), TextNormalizer.skeleton(String.valueOf((char) 0x440) + "aypal"));
     // A capital I can be the letter i (a name in capitals) or an imitation of l, even in one word.
     assertEquals("*mper*a*", TextNormalizer.skeleton("IMPERIAI", "imperiai", true));
     assertTrue(TextNormalizer.looksAlike("*mperia*", "imperial"));
@@ -166,8 +157,7 @@ class PrimitivesTest {
     RulePack uk = RulePack.classpath("uk");
     ParsedName business = NameParser.parse("The ACME Technologies Limited", false, uk);
     assertEquals("ltd", business.legalForm());
-    assertEquals(
-        List.of("acme", "technologies"), business.tokens().stream().map(Token::norm).toList());
+    assertEquals(List.of("acme", "technologies"), business.tokens().stream().map(Token::norm).toList());
 
     ParsedName person = NameParser.parse("Dr. Jane Doe", true, uk);
     assertTrue(person.honorificStripped());
@@ -176,20 +166,10 @@ class PrimitivesTest {
 
   @Test
   void piecesRememberHyphenJoins() {
-    assertEquals(
-        List.of(
-            new TextNormalizer.Piece("Mary", false),
-            new TextNormalizer.Piece("Jane", true),
-            new TextNormalizer.Piece("Smith", false),
-            new TextNormalizer.Piece("Jones", true)),
+    assertEquals(List.of(new TextNormalizer.Piece("Mary", false), new TextNormalizer.Piece("Jane", true), new TextNormalizer.Piece("Smith", false), new TextNormalizer.Piece("Jones", true)),
         TextNormalizer.pieces("Mary-Jane Smith-Jones"));
-    assertEquals(
-        List.of(new TextNormalizer.Piece("Smith", false), new TextNormalizer.Piece("Jones", false)),
-        TextNormalizer.pieces("Smith - Jones"));
-    assertEquals(
-        List.of(new TextNormalizer.Piece("Smith", false)), TextNormalizer.pieces("-Smith"));
-    assertEquals(
-        List.of(new TextNormalizer.Piece("A", false), new TextNormalizer.Piece("B", true)),
-        TextNormalizer.pieces("A" + new String(Character.toChars(0x2010)) + "B"));
+    assertEquals(List.of(new TextNormalizer.Piece("Smith", false), new TextNormalizer.Piece("Jones", false)), TextNormalizer.pieces("Smith - Jones"));
+    assertEquals(List.of(new TextNormalizer.Piece("Smith", false)), TextNormalizer.pieces("-Smith"));
+    assertEquals(List.of(new TextNormalizer.Piece("A", false), new TextNormalizer.Piece("B", true)), TextNormalizer.pieces("A" + new String(Character.toChars(0x2010)) + "B"));
   }
 }

@@ -56,8 +56,7 @@ final class Corpus {
     Map<String, List<String>> map = new LinkedHashMap<>();
     for (String line : lines(file)) {
       int bar = line.indexOf('|');
-      map.computeIfAbsent(line.substring(bar + 1), k -> new ArrayList<>())
-          .add(line.substring(0, bar));
+      map.computeIfAbsent(line.substring(bar + 1), k -> new ArrayList<>()).add(line.substring(0, bar));
     }
     return map;
   }
@@ -66,7 +65,7 @@ final class Corpus {
     List<String[]> out = new ArrayList<>();
     for (String line : lines(file)) {
       int bar = line.indexOf('|');
-      out.add(new String[] {line.substring(0, bar), line.substring(bar + 1)});
+      out.add(new String[]{line.substring(0, bar), line.substring(bar + 1)});
     }
     return out;
   }

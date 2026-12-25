@@ -23,11 +23,7 @@ class ParticipantDirectoryTest {
 
   @Test
   void staticDirectoryFindsSingleCodesAndRanges() {
-    ParticipantDirectory d =
-        StaticParticipantDirectory.builder()
-            .range("20-00-00", "20-99-99", A)
-            .add("400530", B)
-            .build();
+    ParticipantDirectory d = StaticParticipantDirectory.builder().range("20-00-00", "20-99-99", A).add("400530", B).build();
     assertEquals(Optional.of(A), d.find(SortCode.parse("200000")));
     assertEquals(Optional.of(A), d.find(SortCode.parse("205555")));
     assertEquals(Optional.of(A), d.find(SortCode.parse("209999")));
@@ -39,8 +35,7 @@ class ParticipantDirectoryTest {
 
   @Test
   void overlappingRangesAreRefused() {
-    StaticParticipantDirectory.Builder b =
-        StaticParticipantDirectory.builder().range("200000", "209999", A);
+    StaticParticipantDirectory.Builder b = StaticParticipantDirectory.builder().range("200000", "209999", A);
     assertThrows(IllegalArgumentException.class, () -> b.add("205000", B));
     assertThrows(IllegalArgumentException.class, () -> b.range("190000", "200000", B));
     assertThrows(IllegalArgumentException.class, () -> b.range("300000", "200000", B));
@@ -57,17 +52,11 @@ class ParticipantDirectoryTest {
   void cacheKeepsAnswersUntilTheyExpire() {
     Fixtures.MutableClock clock = new Fixtures.MutableClock(Instant.parse("2026-12-01T00:00:00Z"));
     AtomicInteger calls = new AtomicInteger();
-    ParticipantDirectory slow =
-        sortCode -> {
-          calls.incrementAndGet();
-          return sortCode.digits().startsWith("20") ? Optional.of(A) : Optional.empty();
-        };
-    CachingParticipantDirectory d =
-        CachingParticipantDirectory.builder(slow)
-            .ttl(Duration.ofMinutes(60))
-            .notFoundTtl(Duration.ofMinutes(5))
-            .clock(clock)
-            .build();
+    ParticipantDirectory slow = sortCode -> {
+      calls.incrementAndGet();
+      return sortCode.digits().startsWith("20") ? Optional.of(A) : Optional.empty();
+    };
+    CachingParticipantDirectory d = CachingParticipantDirectory.builder(slow).ttl(Duration.ofMinutes(60)).notFoundTtl(Duration.ofMinutes(5)).clock(clock).build();
 
     assertEquals(Optional.of(A), d.find(SortCode.parse("200000")));
     assertEquals(Optional.of(A), d.find(SortCode.parse("200000")));
@@ -89,19 +78,13 @@ class ParticipantDirectoryTest {
   void expiredAnswerIsUsedWhileTheDirectoryFails() {
     Fixtures.MutableClock clock = new Fixtures.MutableClock(Instant.parse("2026-12-01T00:00:00Z"));
     AtomicBoolean down = new AtomicBoolean();
-    ParticipantDirectory flaky =
-        sortCode -> {
-          if (down.get()) {
-            throw new IllegalStateException("down");
-          }
-          return Optional.of(A);
-        };
-    CachingParticipantDirectory d =
-        CachingParticipantDirectory.builder(flaky)
-            .ttl(Duration.ofMinutes(1))
-            .staleIfError(Duration.ofMinutes(10))
-            .clock(clock)
-            .build();
+    ParticipantDirectory flaky = sortCode -> {
+      if (down.get()) {
+        throw new IllegalStateException("down");
+      }
+      return Optional.of(A);
+    };
+    CachingParticipantDirectory d = CachingParticipantDirectory.builder(flaky).ttl(Duration.ofMinutes(1)).staleIfError(Duration.ofMinutes(10)).clock(clock).build();
     d.find(SortCode.parse("200000"));
     down.set(true);
     clock.advance(Duration.ofMinutes(5));
@@ -114,14 +97,10 @@ class ParticipantDirectoryTest {
   @Test
   void fullCacheStartsAgain() {
     AtomicInteger calls = new AtomicInteger();
-    CachingParticipantDirectory d =
-        CachingParticipantDirectory.builder(
-                sortCode -> {
-                  calls.incrementAndGet();
-                  return Optional.of(A);
-                })
-            .maxEntries(2)
-            .build();
+    CachingParticipantDirectory d = CachingParticipantDirectory.builder(sortCode -> {
+      calls.incrementAndGet();
+      return Optional.of(A);
+    }).maxEntries(2).build();
     d.find(SortCode.parse("100000"));
     d.find(SortCode.parse("100001"));
     d.find(SortCode.parse("100002"));

@@ -17,12 +17,7 @@ import java.util.Set;
  *
  * @author Navjyot Joshi
  */
-public record MatchResult(
-    MatchOutcome outcome,
-    double score,
-    Set<ReasonCode> reasonCodes,
-    Optional<String> matchedName,
-    String ruleSetVersion) {
+public record MatchResult(MatchOutcome outcome, double score, Set<ReasonCode> reasonCodes, Optional<String> matchedName, String ruleSetVersion) {
 
   /** Makes the reason codes immutable and ordered. */
   public MatchResult {

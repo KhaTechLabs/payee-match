@@ -33,175 +33,26 @@ import java.util.Random;
 public final class SandboxEuAccounts {
 
   /** The CSV header line. */
-  public static final String CSV_HEADER =
-      "iban,name,type,status,tradingNames,jointHolders,identifiers,note";
+  public static final String CSV_HEADER = "iban,name,type,status,tradingNames,jointHolders,identifiers,note";
 
   private static final int GENERATED = 120;
   private static final long SEED = 20_261_217L;
 
-  private static final String[] GIVEN = {
-    "Anna",
-    "Lena",
-    "Felix",
-    "Jonas",
-    "Klara",
-    "Matthias",
-    "Sophie",
-    "Julien",
-    "Camille",
-    "Élodie",
-    "François",
-    "Hélène",
-    "Luca",
-    "Giulia",
-    "Matteo",
-    "Chiara",
-    "Lorenzo",
-    "Francesca",
-    "Lucía",
-    "José",
-    "Álvaro",
-    "Carmen",
-    "Inés",
-    "Sergio",
-    "Daan",
-    "Sanne",
-    "Bram",
-    "Femke",
-    "Joost",
-    "Agnieszka",
-    "Piotr",
-    "Katarzyna",
-    "Tomasz",
-    "Zofia",
-    "Søren",
-    "Mette",
-    "Björn",
-    "Åsa",
-    "Mikko",
-    "Aino",
-    "João",
-    "Inês",
-    "Tiago",
-    "Mariana",
-    "Seán",
-    "Aoife",
-    "Ondřej",
-    "Eliška"
-  };
+  private static final String[] GIVEN = {"Anna", "Lena", "Felix", "Jonas", "Klara", "Matthias", "Sophie", "Julien", "Camille", "Élodie", "François", "Hélène", "Luca", "Giulia", "Matteo", "Chiara",
+      "Lorenzo", "Francesca", "Lucía", "José", "Álvaro", "Carmen", "Inés", "Sergio", "Daan", "Sanne", "Bram", "Femke", "Joost", "Agnieszka", "Piotr", "Katarzyna", "Tomasz", "Zofia", "Søren", "Mette",
+      "Björn", "Åsa", "Mikko", "Aino", "João", "Inês", "Tiago", "Mariana", "Seán", "Aoife", "Ondřej", "Eliška"};
 
-  private static final String[] SURNAMES = {
-    "Schneider",
-    "Fischer",
-    "Weber",
-    "Wagner",
-    "Hoffmann",
-    "Schäfer",
-    "Koch",
-    "Bauer",
-    "Martin",
-    "Bernard",
-    "Dubois",
-    "Lefèvre",
-    "Moreau",
-    "Girard",
-    "Rossi",
-    "Russo",
-    "Ferrari",
-    "Esposito",
-    "Bianchi",
-    "Romano",
-    "García",
-    "Fernández",
-    "López",
-    "Martínez",
-    "Sánchez",
-    "Pérez",
-    "de Vries",
-    "van den Berg",
-    "Jansen",
-    "Visser",
-    "Bakker",
-    "Kowalski",
-    "Nowak",
-    "Wiśniewski",
-    "Wójcik",
-    "Jensen",
-    "Nielsen",
-    "Andersson",
-    "Lindqvist",
-    "Virtanen",
-    "Korhonen",
-    "Silva",
-    "Santos",
-    "Ferreira",
-    "Murphy",
-    "O'Brien",
-    "Novák",
-    "Dvořák"
-  };
+  private static final String[] SURNAMES = {"Schneider", "Fischer", "Weber", "Wagner", "Hoffmann", "Schäfer", "Koch", "Bauer", "Martin", "Bernard", "Dubois", "Lefèvre", "Moreau", "Girard", "Rossi",
+      "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "García", "Fernández", "López", "Martínez", "Sánchez", "Pérez", "de Vries", "van den Berg", "Jansen", "Visser", "Bakker", "Kowalski",
+      "Nowak", "Wiśniewski", "Wójcik", "Jensen", "Nielsen", "Andersson", "Lindqvist", "Virtanen", "Korhonen", "Silva", "Santos", "Ferreira", "Murphy", "O'Brien", "Novák", "Dvořák"};
 
-  private static final String[] BUSINESS_FIRST = {
-    "Alpen",
-    "Rhein",
-    "Atlantique",
-    "Mediterranea",
-    "Iberia",
-    "Nordic",
-    "Baltic",
-    "Danubio",
-    "Lumière",
-    "Sole",
-    "Molen",
-    "Vistula"
-  };
+  private static final String[] BUSINESS_FIRST = {"Alpen", "Rhein", "Atlantique", "Mediterranea", "Iberia", "Nordic", "Baltic", "Danubio", "Lumière", "Sole", "Molen", "Vistula"};
 
-  private static final String[] BUSINESS_SECOND = {
-    "Logistik",
-    "Bau",
-    "Conseil",
-    "Trasporti",
-    "Distribución",
-    "Techniek",
-    "Handel",
-    "Services",
-    "Software",
-    "Immobilier",
-    "Alimentari",
-    "Energía"
-  };
+  private static final String[] BUSINESS_SECOND = {"Logistik", "Bau", "Conseil", "Trasporti", "Distribución", "Techniek", "Handel", "Services", "Software", "Immobilier", "Alimentari", "Energía"};
 
-  private static final String[] LEGAL_FORMS = {
-    "GmbH",
-    "AG",
-    "SARL",
-    "SAS",
-    "S.r.l.",
-    "S.p.A.",
-    "S.L.",
-    "S.A.",
-    "B.V.",
-    "N.V.",
-    "Sp. z o.o.",
-    "ApS",
-    "AB",
-    "Oy",
-    "Lda",
-    "Ltd"
-  };
+  private static final String[] LEGAL_FORMS = {"GmbH", "AG", "SARL", "SAS", "S.r.l.", "S.p.A.", "S.L.", "S.A.", "B.V.", "N.V.", "Sp. z o.o.", "ApS", "AB", "Oy", "Lda", "Ltd"};
 
-  private static final String[] TRADES = {
-    "Bäckerei",
-    "Boulangerie",
-    "Pasticceria",
-    "Panadería",
-    "Bakkerij",
-    "Malerbetrieb",
-    "Plomberie",
-    "Idraulica",
-    "Fontanería",
-    "Loodgieter"
-  };
+  private static final String[] TRADES = {"Bäckerei", "Boulangerie", "Pasticceria", "Panadería", "Bakkerij", "Malerbetrieb", "Plomberie", "Idraulica", "Fontanería", "Loodgieter"};
 
   private final Map<String, SandboxEuAccount> byIban;
 
@@ -273,9 +124,7 @@ public final class SandboxEuAccounts {
   /** What a responding PSP holding these accounts finds for {@code iban}. */
   public VopAccountLookup lookup(Iban iban) {
     SandboxEuAccount held = byIban.get(iban.value());
-    return held == null
-        ? VopAccountLookup.notFound()
-        : VopAccountLookup.found(held.holder(), held.identifiers());
+    return held == null ? VopAccountLookup.notFound() : VopAccountLookup.found(held.holder(), held.identifiers());
   }
 
   /** Writes the accounts as CSV, header first. */
@@ -288,16 +137,8 @@ public final class SandboxEuAccounts {
       for (PartyIdentifier id : a.identifiers()) {
         ids.add(id.scheme() + ":" + id.value());
       }
-      List<String> fields =
-          List.of(
-              a.iban().value(),
-              h.name(),
-              h.type().name(),
-              h.status().name(),
-              String.join("|", h.tradingNames()),
-              String.join("|", h.jointHolders()),
-              String.join("|", ids),
-              a.note());
+      List<String> fields = List.of(a.iban().value(), h.name(), h.type().name(), h.status().name(), String.join("|", h.tradingNames()), String.join("|", h.jointHolders()), String.join("|", ids),
+          a.note());
       for (int i = 0; i < fields.size(); i++) {
         if (i > 0) {
           out.write(',');
@@ -313,13 +154,8 @@ public final class SandboxEuAccounts {
       throw new IllegalArgumentException("expected 4 to 8 fields, found " + f.size());
     }
     Iban iban = Iban.parse(f.get(0));
-    RegisteredAccount holder =
-        new RegisteredAccount(
-            f.get(1),
-            SandboxAccounts.enumValue(AccountType.class, f.get(2), "type"),
-            SandboxAccounts.enumValue(AccountStatus.class, f.get(3), "status"),
-            SandboxAccounts.list(f.size() > 4 ? f.get(4) : ""),
-            SandboxAccounts.list(f.size() > 5 ? f.get(5) : ""));
+    RegisteredAccount holder = new RegisteredAccount(f.get(1), SandboxAccounts.enumValue(AccountType.class, f.get(2), "type"), SandboxAccounts.enumValue(AccountStatus.class, f.get(3), "status"),
+        SandboxAccounts.list(f.size() > 4 ? f.get(4) : ""), SandboxAccounts.list(f.size() > 5 ? f.get(5) : ""));
     List<PartyIdentifier> ids = new ArrayList<>();
     for (String id : SandboxAccounts.list(f.size() > 6 ? f.get(6) : "")) {
       ids.add(identifier(id));
@@ -337,10 +173,7 @@ public final class SandboxEuAccounts {
     return switch (scheme.toUpperCase(Locale.ROOT)) {
       case "LEI" -> PartyIdentifier.lei(value);
       case "BIC" -> PartyIdentifier.bic(value);
-      default ->
-          scheme.matches("[A-Z0-9]{1,4}")
-              ? PartyIdentifier.code(scheme, value)
-              : PartyIdentifier.proprietary(scheme, value);
+      default -> scheme.matches("[A-Z0-9]{1,4}") ? PartyIdentifier.code(scheme, value) : PartyIdentifier.proprietary(scheme, value);
     };
   }
 
@@ -348,47 +181,15 @@ public final class SandboxEuAccounts {
 
   private static void scenarios(Builder b) {
     b.add(SandboxEuScenarios.PERSONAL, active("Jürgen Müller", AccountType.PERSONAL), "personal");
-    b.add(
-        SandboxEuScenarios.JOINT,
-        new RegisteredAccount(
-            "Marie Dupont",
-            AccountType.PERSONAL,
-            AccountStatus.ACTIVE,
-            List.of(),
-            List.of("Pierre Dupont")),
-        "joint");
-    b.add(
-        new SandboxEuAccount(
-            SandboxEuScenarios.BUSINESS,
-            active("Acme Handels GmbH", AccountType.BUSINESS),
-            List.of(SandboxEuScenarios.LEI, SandboxEuScenarios.TAX_ID),
-            "business with LEI and tax number"));
-    b.add(
-        SandboxEuScenarios.TRADING_AS,
-        new RegisteredAccount(
-            "Sofia Rossi",
-            AccountType.BUSINESS,
-            AccountStatus.ACTIVE,
-            List.of("Pasticceria Rossi"),
-            List.of()),
-        "sole trader with trading name");
-    b.add(
-        SandboxEuScenarios.GREEK,
-        active("Γεώργιος Παπαδόπουλος", AccountType.PERSONAL),
-        "name held in Greek script");
-    b.add(
-        SandboxEuScenarios.CLOSED,
-        active("Lukas Schmidt", AccountType.PERSONAL).withStatus(AccountStatus.CLOSED),
-        "closed");
+    b.add(SandboxEuScenarios.JOINT, new RegisteredAccount("Marie Dupont", AccountType.PERSONAL, AccountStatus.ACTIVE, List.of(), List.of("Pierre Dupont")), "joint");
+    b.add(new SandboxEuAccount(SandboxEuScenarios.BUSINESS, active("Acme Handels GmbH", AccountType.BUSINESS), List.of(SandboxEuScenarios.LEI, SandboxEuScenarios.TAX_ID),
+        "business with LEI and tax number"));
+    b.add(SandboxEuScenarios.TRADING_AS, new RegisteredAccount("Sofia Rossi", AccountType.BUSINESS, AccountStatus.ACTIVE, List.of("Pasticceria Rossi"), List.of()), "sole trader with trading name");
+    b.add(SandboxEuScenarios.GREEK, active("Γεώργιος Παπαδόπουλος", AccountType.PERSONAL), "name held in Greek script");
+    b.add(SandboxEuScenarios.CLOSED, active("Lukas Schmidt", AccountType.PERSONAL).withStatus(AccountStatus.CLOSED), "closed");
     b.add(SandboxEuScenarios.FAULT_SLOW, active("Anna Becker", AccountType.PERSONAL), "slow");
-    for (Iban fault :
-        List.of(
-            SandboxEuScenarios.FAULT_TIMEOUT,
-            SandboxEuScenarios.FAULT_SERVER_ERROR,
-            SandboxEuScenarios.FAULT_UNAVAILABLE,
-            SandboxEuScenarios.FAULT_RATE_LIMITED,
-            SandboxEuScenarios.FAULT_MALFORMED,
-            SandboxEuScenarios.FAULT_CONNECTION_CLOSED)) {
+    for (Iban fault : List.of(SandboxEuScenarios.FAULT_TIMEOUT, SandboxEuScenarios.FAULT_SERVER_ERROR, SandboxEuScenarios.FAULT_UNAVAILABLE, SandboxEuScenarios.FAULT_RATE_LIMITED,
+        SandboxEuScenarios.FAULT_MALFORMED, SandboxEuScenarios.FAULT_CONNECTION_CLOSED)) {
       b.add(fault, active("Fault Account", AccountType.PERSONAL), "fault");
     }
   }
@@ -406,33 +207,14 @@ public final class SandboxEuAccounts {
         note = "personal";
       } else if (kind < 67) {
         String surname = pick(random, SURNAMES);
-        holder =
-            new RegisteredAccount(
-                pick(random, GIVEN) + " " + surname,
-                AccountType.PERSONAL,
-                AccountStatus.ACTIVE,
-                List.of(),
-                List.of(pick(random, GIVEN) + " " + surname));
+        holder = new RegisteredAccount(pick(random, GIVEN) + " " + surname, AccountType.PERSONAL, AccountStatus.ACTIVE, List.of(), List.of(pick(random, GIVEN) + " " + surname));
         note = "joint";
       } else if (kind < 90) {
-        holder =
-            active(
-                pick(random, BUSINESS_FIRST)
-                    + " "
-                    + pick(random, BUSINESS_SECOND)
-                    + " "
-                    + pick(random, LEGAL_FORMS),
-                AccountType.BUSINESS);
+        holder = active(pick(random, BUSINESS_FIRST) + " " + pick(random, BUSINESS_SECOND) + " " + pick(random, LEGAL_FORMS), AccountType.BUSINESS);
         note = "business";
       } else if (kind < 97) {
         String surname = pick(random, SURNAMES);
-        holder =
-            new RegisteredAccount(
-                pick(random, GIVEN) + " " + surname,
-                AccountType.BUSINESS,
-                AccountStatus.ACTIVE,
-                List.of(pick(random, TRADES) + " " + surname),
-                List.of());
+        holder = new RegisteredAccount(pick(random, GIVEN) + " " + surname, AccountType.BUSINESS, AccountStatus.ACTIVE, List.of(pick(random, TRADES) + " " + surname), List.of());
         note = "sole trader with trading name";
       } else {
         holder = active(person(random), AccountType.PERSONAL).withStatus(AccountStatus.CLOSED);

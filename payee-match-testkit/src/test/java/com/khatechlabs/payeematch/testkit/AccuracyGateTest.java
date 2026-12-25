@@ -28,8 +28,7 @@ class AccuracyGateTest {
 
   private static final long SEED = 42;
   private static final Path OUT = Path.of("target", "accuracy");
-  private static final PayeeMatcher MATCHER =
-      PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
+  private static final PayeeMatcher MATCHER = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
 
   @Test
   void ukSyntheticGates() throws IOException {
@@ -39,15 +38,9 @@ class AccuracyGateTest {
     CsvPairDataset.write(dataset, OUT.resolve(dataset.name() + ".csv"));
 
     AccuracyReport labelled = AccuracyRunner.run(MATCHER, dataset, null);
-    Files.writeString(
-        OUT.resolve(dataset.name() + "-labelled.md"),
-        labelled.toMarkdown(true),
-        StandardCharsets.UTF_8);
+    Files.writeString(OUT.resolve(dataset.name() + "-labelled.md"), labelled.toMarkdown(true), StandardCharsets.UTF_8);
     AccuracyReport unknown = AccuracyRunner.run(MATCHER, dataset, AccountType.UNKNOWN);
-    Files.writeString(
-        OUT.resolve(dataset.name() + "-unknown.md"),
-        unknown.toMarkdown(true),
-        StandardCharsets.UTF_8);
+    Files.writeString(OUT.resolve(dataset.name() + "-unknown.md"), unknown.toMarkdown(true), StandardCharsets.UTF_8);
 
     String update = System.getProperty("accuracy.updateBaseline");
     if (update != null) {
@@ -68,8 +61,7 @@ class AccuracyGateTest {
     if (pairs != 20_000) {
       return null;
     }
-    try (InputStream in =
-        AccuracyGateTest.class.getResourceAsStream("/baselines/uk-synthetic-labelled.properties")) {
+    try (InputStream in = AccuracyGateTest.class.getResourceAsStream("/baselines/uk-synthetic-labelled.properties")) {
       if (in == null) {
         return null;
       }

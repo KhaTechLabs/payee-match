@@ -13,8 +13,7 @@ import java.util.Optional;
  *
  * @author Navjyot Joshi
  */
-public record PayeeCheckResponse(
-    CheckOutcome outcome, Optional<String> reasonCode, Optional<String> accountName) {
+public record PayeeCheckResponse(CheckOutcome outcome, Optional<String> reasonCode, Optional<String> accountName) {
 
   /** Validates. */
   public PayeeCheckResponse {

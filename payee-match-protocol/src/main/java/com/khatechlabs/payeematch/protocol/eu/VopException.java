@@ -47,7 +47,6 @@ public final class VopException extends RuntimeException {
 
   /** The error response body. */
   public VopWire.ProblemBody toProblemBody() {
-    return new VopWire.ProblemBody(
-        "about:blank", code.name(), code.title(), code.status(), detail, pointer);
+    return new VopWire.ProblemBody("about:blank", code.name(), code.title(), code.status(), detail, pointer);
   }
 }

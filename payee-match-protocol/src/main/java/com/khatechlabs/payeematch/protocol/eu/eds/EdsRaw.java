@@ -14,22 +14,16 @@ final class EdsRaw {
   private EdsRaw() {}
 
   /** The attributes of the file: {@code null} fields when the format has none (CSV). */
-  record Header(String product, String fileType, String fileDate, String effectiveDateTime) {}
+  record Header(String product, String fileType, String fileDate, String effectiveDateTime) {
+  }
 
   /** One scheme option of a participant. */
-  record Option(String code, String readinessDate, String leavingDate) {}
+  record Option(String code, String readinessDate, String leavingDate) {
+  }
 
   /** One address record. */
-  record Uri(
-      String environment,
-      String operation,
-      String apiUri,
-      String apiVersion,
-      String priorityNumber,
-      List<String> accountHoldingBics,
-      String startDateTime,
-      String endDateTime,
-      String note) {}
+  record Uri(String environment, String operation, String apiUri, String apiVersion, String priorityNumber, List<String> accountHoldingBics, String startDateTime, String endDateTime, String note) {
+  }
 
   /** One participant with its VOP scheme entry. */
   static final class Participant {
@@ -47,5 +41,6 @@ final class EdsRaw {
   }
 
   /** The whole file. */
-  record File(Header header, List<Participant> participants) {}
+  record File(Header header, List<Participant> participants) {
+  }
 }

@@ -85,7 +85,7 @@ final class Der {
     String string() {
       return switch (tag) {
         case 0x0C, 0x13, 0x16, 0x14 -> // UTF8String, PrintableString, IA5String, TeletexString
-            new String(data, start, end - start, StandardCharsets.UTF_8);
+          new String(data, start, end - start, StandardCharsets.UTF_8);
         case 0x1E -> new String(data, start, end - start, StandardCharsets.UTF_16BE); // BMPString
         default -> null;
       };

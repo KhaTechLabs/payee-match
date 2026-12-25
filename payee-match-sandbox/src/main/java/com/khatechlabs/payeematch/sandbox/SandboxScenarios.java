@@ -62,8 +62,7 @@ public final class SandboxScenarios {
    * Building society account of "Michael Green" with roll number {@link #ROLL_NUMBER_REFERENCE}.
    * Without the roll number, or with another one, the answer is IVCR.
    */
-  public static final UkAccount ROLL_NUMBER =
-      new UkAccount(BUILDING_SOCIETY, "20000001", Optional.of(ROLL_NUMBER_REFERENCE));
+  public static final UkAccount ROLL_NUMBER = new UkAccount(BUILDING_SOCIETY, "20000001", Optional.of(ROLL_NUMBER_REFERENCE));
 
   /** Answers after 10 seconds, longer than a requester should wait. */
   public static final UkAccount FAULT_TIMEOUT = bank("90000001");

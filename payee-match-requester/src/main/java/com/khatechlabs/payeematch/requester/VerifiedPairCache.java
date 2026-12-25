@@ -40,7 +40,8 @@ public final class VerifiedPairCache {
 
   private static final int MIN_KEY_BYTES = 32;
 
-  private record Cached(VerificationResult result, Instant expiresAt) {}
+  private record Cached(VerificationResult result, Instant expiresAt) {
+  }
 
   private final byte[] key;
   private final Duration ttl;
@@ -54,15 +55,14 @@ public final class VerifiedPairCache {
     this.outcomes = EnumSet.copyOf(b.outcomes);
     this.clock = b.clock;
     int max = b.maxEntries;
-    this.entries =
-        new LinkedHashMap<>(16, 0.75f, true) {
-          private static final long serialVersionUID = 1L;
+    this.entries = new LinkedHashMap<>(16, 0.75f, true) {
+      private static final long serialVersionUID = 1L;
 
-          @Override
-          protected boolean removeEldestEntry(Map.Entry<String, Cached> eldest) {
-            return size() > max;
-          }
-        };
+      @Override
+      protected boolean removeEldestEntry(Map.Entry<String, Cached> eldest) {
+        return size() > max;
+      }
+    };
   }
 
   /**
@@ -122,12 +122,7 @@ public final class VerifiedPairCache {
   private String keyOf(PayeeCheckRequest request) {
     StringBuilder s = new StringBuilder();
     if (request.account() instanceof UkAccount uk) {
-      s.append("GB:")
-          .append(uk.sortCode().digits())
-          .append(':')
-          .append(uk.accountNumber())
-          .append(':')
-          .append(uk.secondaryReference().orElse(""));
+      s.append("GB:").append(uk.sortCode().digits()).append(':').append(uk.accountNumber()).append(':').append(uk.secondaryReference().orElse(""));
     } else {
       s.append(request.account().country()).append(':').append(request.account());
     }

@@ -19,26 +19,14 @@ import java.util.regex.Pattern;
 public final class VopTimestamp {
 
   /** The pattern the specification gives for this format. */
-  private static final Pattern FORMAT =
-      Pattern.compile(
-          "[0-9]{4}(-[0-9]{2}){2}T[0-9]{2}(:[0-9]{2}){2}(\\.[0-9]{0,2}[1-9])?"
-              + "(Z|([-+][0-9]{2}(:[0-9]{2})?))");
+  private static final Pattern FORMAT = Pattern.compile("[0-9]{4}(-[0-9]{2}){2}T[0-9]{2}(:[0-9]{2}){2}(\\.[0-9]{0,2}[1-9])?" + "(Z|([-+][0-9]{2}(:[0-9]{2})?))");
 
   private VopTimestamp() {}
 
   /** Writes {@code instant} in UTC, truncated to milliseconds, without trailing zeros. */
   public static String format(Instant instant) {
     OffsetDateTime t = instant.truncatedTo(ChronoUnit.MILLIS).atOffset(ZoneOffset.UTC);
-    String base =
-        String.format(
-            Locale.ROOT,
-            "%04d-%02d-%02dT%02d:%02d:%02d",
-            t.getYear(),
-            t.getMonthValue(),
-            t.getDayOfMonth(),
-            t.getHour(),
-            t.getMinute(),
-            t.getSecond());
+    String base = String.format(Locale.ROOT, "%04d-%02d-%02dT%02d:%02d:%02d", t.getYear(), t.getMonthValue(), t.getDayOfMonth(), t.getHour(), t.getMinute(), t.getSecond());
     int millis = t.getNano() / 1_000_000;
     if (millis == 0) {
       return base + "Z";
@@ -59,8 +47,7 @@ public final class VopTimestamp {
    */
   public static OffsetDateTime parse(String text) {
     if (text == null || !FORMAT.matcher(text).matches()) {
-      throw new VopException(
-          VopErrorCode.TIMESTAMP_INVALID, "Timestamp missing or not in the required format", null);
+      throw new VopException(VopErrorCode.TIMESTAMP_INVALID, "Timestamp missing or not in the required format", null);
     }
     String iso = text;
     // A numeric offset may omit its minutes (+02); java.time needs them.

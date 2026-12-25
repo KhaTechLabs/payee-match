@@ -17,14 +17,7 @@ import java.util.List;
  *
  * @author Navjyot Joshi
  */
-public record LedgerAccount(
-    String sortCode,
-    String accountNumber,
-    String holderName,
-    boolean business,
-    AccountStatus status,
-    List<String> tradingNames,
-    List<String> otherHolders) {
+public record LedgerAccount(String sortCode, String accountNumber, String holderName, boolean business, AccountStatus status, List<String> tradingNames, List<String> otherHolders) {
 
   /** Copies the lists. */
   public LedgerAccount {

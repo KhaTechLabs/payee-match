@@ -39,8 +39,7 @@ class UkOutcomeSnapshotTest {
   private static final long SEED = 42;
   private static final int SYNTHETIC_PAIRS = 20_000;
   private static final int SHOWN = 20;
-  private static final PayeeMatcher MATCHER =
-      PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
+  private static final PayeeMatcher MATCHER = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).build();
 
   /** With {@code -Dsnapshot.update=true}, rewrites the snapshot before the checks run. */
   @BeforeAll
@@ -48,19 +47,10 @@ class UkOutcomeSnapshotTest {
     if (Boolean.getBoolean("snapshot.update")) {
       List<LabeledPair> pairs = new ArrayList<>(GoldenDataset.uk().pairs());
       pairs.addAll(SyntheticDataset.of(SEED, SYNTHETIC_PAIRS).pairs());
-      OutcomeSnapshot.record(MATCHER, pairs)
-          .write(
-              SNAPSHOT,
-              List.of(
-                  "Pinned answers of the UK engine (rule pack uk, default MatchConfig).",
-                  "Pairs: the golden cases, then SyntheticDataset seed "
-                      + SEED
-                      + ", "
-                      + SYNTHETIC_PAIRS
-                      + " pairs. Made-up names.",
-                  "Regenerate only for an intended change, and review the diff:",
-                  "mvn -pl payee-match-testkit test -Dtest=UkOutcomeSnapshotTest"
-                      + " -Dsnapshot.update=true"));
+      OutcomeSnapshot.record(MATCHER, pairs).write(SNAPSHOT,
+          List.of("Pinned answers of the UK engine (rule pack uk, default MatchConfig).",
+              "Pairs: the golden cases, then SyntheticDataset seed " + SEED + ", " + SYNTHETIC_PAIRS + " pairs. Made-up names.", "Regenerate only for an intended change, and review the diff:",
+              "mvn -pl payee-match-testkit test -Dtest=UkOutcomeSnapshotTest" + " -Dsnapshot.update=true"));
     }
   }
 
@@ -71,29 +61,16 @@ class UkOutcomeSnapshotTest {
       Files.createDirectories(DIFF.getParent());
       Files.writeString(DIFF, String.join("\n", diffs) + "\n", StandardCharsets.UTF_8);
     }
-    assertTrue(
-        diffs.isEmpty(),
-        () ->
-            diffs.size()
-                + " UK answers changed (all of them in "
-                + DIFF
-                + "). If intended, regenerate with -Dsnapshot.update=true and review the diff.\n"
-                + String.join("\n", diffs.subList(0, Math.min(SHOWN, diffs.size()))));
+    assertTrue(diffs.isEmpty(), () -> diffs.size() + " UK answers changed (all of them in " + DIFF + "). If intended, regenerate with -Dsnapshot.update=true and review the diff.\n"
+        + String.join("\n", diffs.subList(0, Math.min(SHOWN, diffs.size()))));
   }
 
   @Test
   void snapshotHoldsEveryGoldenCaseAsWritten() throws IOException {
-    Map<String, OutcomeSnapshot.Entry> byId =
-        OutcomeSnapshot.read(SNAPSHOT).entries().stream()
-            .collect(Collectors.toMap(OutcomeSnapshot.Entry::id, Function.identity()));
+    Map<String, OutcomeSnapshot.Entry> byId = OutcomeSnapshot.read(SNAPSHOT).entries().stream().collect(Collectors.toMap(OutcomeSnapshot.Entry::id, Function.identity()));
     for (LabeledPair p : GoldenDataset.uk().pairs()) {
       OutcomeSnapshot.Entry e = byId.get(p.id());
-      boolean same =
-          e != null
-              && e.submitted().equals(p.submitted())
-              && e.registered().equals(p.registered())
-              && e.type() == p.type()
-              && e.country().equals(p.country());
+      boolean same = e != null && e.submitted().equals(p.submitted()) && e.registered().equals(p.registered()) && e.type() == p.type() && e.country().equals(p.country());
       assertTrue(same, p.id() + " was added or edited after the snapshot; regenerate it");
     }
   }
@@ -111,11 +88,7 @@ class UkOutcomeSnapshotTest {
     assertFalse(read.ruleSetVersion().isEmpty());
     assertTrue(read.compare(MATCHER).isEmpty());
 
-    PayeeMatcher stricter =
-        PayeeMatcher.builder()
-            .rulePack(RulePack.classpath("uk"))
-            .config(MatchConfig.defaults().withThresholds(0.99, 0.95))
-            .build();
+    PayeeMatcher stricter = PayeeMatcher.builder().rulePack(RulePack.classpath("uk")).config(MatchConfig.defaults().withThresholds(0.99, 0.95)).build();
     List<String> diffs = read.compare(stricter);
     assertFalse(diffs.isEmpty());
     assertTrue(diffs.get(0).contains("\n    was: "), diffs.get(0));

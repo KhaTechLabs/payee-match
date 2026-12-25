@@ -27,19 +27,14 @@ public final class AccountPseudonymiser {
   /** Uses {@code key}, at least {@link #MIN_KEY_BYTES} bytes long. */
   public AccountPseudonymiser(byte[] key) {
     if (key == null || key.length < MIN_KEY_BYTES) {
-      throw new IllegalArgumentException(
-          "audit identifier key must be at least " + MIN_KEY_BYTES + " bytes");
+      throw new IllegalArgumentException("audit identifier key must be at least " + MIN_KEY_BYTES + " bytes");
     }
     this.key = new SecretKeySpec(key.clone(), "HmacSHA256");
   }
 
   /** The reference for {@code account}: 22 URL-safe characters. */
   public String reference(UkAccount account) {
-    return hmac(
-        account.sortCode().digits()
-            + ":"
-            + account.accountNumber()
-            + account.secondaryReference().map(r -> ":" + r).orElse(""));
+    return hmac(account.sortCode().digits() + ":" + account.accountNumber() + account.secondaryReference().map(r -> ":" + r).orElse(""));
   }
 
   /**
