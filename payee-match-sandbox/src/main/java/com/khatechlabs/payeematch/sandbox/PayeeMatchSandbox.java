@@ -76,6 +76,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.net.ssl.SSLPeerUnverifiedException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -119,7 +121,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
   /** Participant id of the sandbox in its directory. */
   public static final String PARTICIPANT_ID = "sandbox";
 
-  private static final System.Logger LOG = System.getLogger(PayeeMatchSandbox.class.getName());
+  private static final Logger LOG = LoggerFactory.getLogger(PayeeMatchSandbox.class);
   private static final String SIGNATURE_HEADER = "x-jws-signature";
   private static final JsonMapper JSON = new JsonMapper();
   private static final Set<String> EU_SCHEMES = Set.of("LEI", "TXID");
@@ -517,7 +519,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       headers.forEach((k, v) -> ex.getResponseHeaders().add(k, v));
       send(ex, out.status(), out.contentType(), out.body());
     } catch (IOException | UncheckedIOException e) {
-      LOG.log(System.Logger.Level.DEBUG, "Check request failed: " + e.getClass().getName());
+      LOG.debug("Check request failed: {}", e.getClass().getName());
     }
   }
 
@@ -566,7 +568,7 @@ public final class PayeeMatchSandbox implements AutoCloseable {
       out.headers().forEach((k, v) -> ex.getResponseHeaders().add(k, v));
       send(ex, out.status(), out.contentType(), out.body());
     } catch (IOException | UncheckedIOException e) {
-      LOG.log(System.Logger.Level.DEBUG, "EU check request failed: " + e.getClass().getName());
+      LOG.debug("EU check request failed: {}", e.getClass().getName());
     }
   }
 

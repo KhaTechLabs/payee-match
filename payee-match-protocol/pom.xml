@@ -20,6 +20,10 @@
       <artifactId>payee-match-core</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+    </dependency>
     <!-- Only needed to read an EDS file in JSON format. -->
     <dependency>
       <groupId>tools.jackson.core</groupId>

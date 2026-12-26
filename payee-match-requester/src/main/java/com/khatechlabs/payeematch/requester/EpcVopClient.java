@@ -43,6 +43,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -90,7 +92,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class EpcVopClient implements EuPayeeVerificationClient, AutoCloseable {
 
-  private static final System.Logger LOG = System.getLogger(EpcVopClient.class.getName());
+  private static final Logger LOG = LoggerFactory.getLogger(EpcVopClient.class);
 
   private static final JsonMapper MAPPER = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
       .changeDefaultPropertyInclusion(incl -> JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, null)).build();
@@ -205,7 +207,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     } catch (RuntimeException e) {
       // The directory and the resolver are your code; any failure means the directory is
       // unavailable.
-      LOG.log(System.Logger.Level.WARNING, "EPC directory failed: " + e.getClass().getName());
+      LOG.warn("EPC directory failed: {}", e.getClass().getName());
       return fail(VerificationFailure.DIRECTORY_UNAVAILABLE, Optional.empty(), requestId, 0, start);
     }
     if (found.isEmpty()) {
@@ -338,7 +340,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       if (!(cause instanceof IOException)) {
-        LOG.log(System.Logger.Level.WARNING, "Request to " + bic.value() + " failed: " + cause.getClass().getName());
+        LOG.warn("Request to {} failed: {}", bic.value(), cause.getClass().getName());
       }
       return Attempt.again(VerificationFailure.CONNECTION_FAILED, Optional.empty());
     }
@@ -351,23 +353,23 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
     if (status == 200) {
       Optional<String> echoed = response.headers().firstValue(VopWire.REQUEST_ID);
       if (echoed.isPresent() && !echoed.get().equalsIgnoreCase(requestId.toString())) {
-        LOG.log(System.Logger.Level.WARNING, "Answer from " + bic.value() + " has another id");
+        LOG.warn("Answer from {} has another id", bic.value());
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       VopAnswer answer;
       try {
         answer = EpcVopCodec.decodeResponse(MAPPER.readValue(body, VopWire.Response.class));
       } catch (JacksonException | VopException e) {
-        LOG.log(System.Logger.Level.WARNING, "Answer from " + bic.value() + " could not be read: " + e.getClass().getSimpleName());
+        LOG.warn("Answer from {} could not be read: {}", bic.value(), e.getClass().getSimpleName());
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       if (answer.nameMatch().isPresent() != nameCheck) {
-        LOG.log(System.Logger.Level.WARNING, "Answer from " + bic.value() + " is for another check");
+        LOG.warn("Answer from {} is for another check", bic.value());
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       // Without an agreement a response must be in the limited Latin set too (EPC288-23 II).
       if (!agreed && answer.matchedName().isPresent() && !SepaCharacters.isBasic(answer.matchedName().get())) {
-        LOG.log(System.Logger.Level.WARNING, "Answer from " + bic.value() + " has characters outside the basic Latin set");
+        LOG.warn("Answer from {} has characters outside the basic Latin set", bic.value());
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       return Attempt.answer(answer);
@@ -447,7 +449,7 @@ public final class EpcVopClient implements EuPayeeVerificationClient, AutoClosea
         l.accept(result);
       } catch (RuntimeException e) {
         // A listener must never break a check.
-        LOG.log(System.Logger.Level.WARNING, "Listener failed: " + e.getClass().getName());
+        LOG.warn("Listener failed: {}", e.getClass().getName());
       }
     }
   }

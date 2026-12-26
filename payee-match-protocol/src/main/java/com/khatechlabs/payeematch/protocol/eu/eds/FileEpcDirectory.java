@@ -14,6 +14,8 @@ import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * An {@link EpcDirectory} over an EDS file on disk that is replaced when a newer file is put there.
@@ -30,7 +32,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class FileEpcDirectory implements EpcDirectory, AutoCloseable {
 
-  private static final System.Logger LOG = System.getLogger(FileEpcDirectory.class.getName());
+  private static final Logger LOG = LoggerFactory.getLogger(FileEpcDirectory.class);
 
   private final Path file;
   private final EdsFileLoader.Format format;
@@ -110,11 +112,11 @@ public final class FileEpcDirectory implements EpcDirectory, AutoCloseable {
     var unused = scheduler.scheduleWithFixedDelay(() -> {
       try {
         if (reloadIfChanged()) {
-          LOG.log(System.Logger.Level.INFO, "EDS directory reloaded: " + current.directory().size() + " BICs");
+          LOG.info("EDS directory reloaded: {} BICs", current.directory().size());
         }
       } catch (RuntimeException e) {
         // A bad file must not stop the reload loop; the last good directory stays.
-        LOG.log(System.Logger.Level.WARNING, "EDS file not reloaded, keeping the last good one: " + e.getMessage());
+        LOG.warn("EDS file not reloaded, keeping the last good one: {}", e.getMessage());
       }
     }, interval.toMillis(), interval.toMillis(), TimeUnit.MILLISECONDS);
     return this;

@@ -32,6 +32,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Sends UK Confirmation of Payee checks to the institutions that hold the accounts.
@@ -70,7 +72,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class UkCopClient implements PayeeVerificationClient, AutoCloseable {
 
-  private static final System.Logger LOG = System.getLogger(UkCopClient.class.getName());
+  private static final Logger LOG = LoggerFactory.getLogger(UkCopClient.class);
   private static final Set<String> RESTRICTED_HEADERS = Set.of("content-type", "accept", "authorization", "content-length", "host");
 
   private final HttpClient http;
@@ -198,7 +200,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       }
     } catch (RuntimeException e) {
       // The directory is your code; any failure means it is unavailable.
-      LOG.log(System.Logger.Level.WARNING, "Participant directory failed: " + e.getClass().getName());
+      LOG.warn("Participant directory failed: {}", e.getClass().getName());
       return VerificationResult.failed(VerificationFailure.DIRECTORY_UNAVAILABLE, Optional.empty(), Optional.empty(), interactionId, 0, since(start));
     }
     if (found.isEmpty()) {
@@ -241,7 +243,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
           authorization.invalidate(participant);
         } catch (RuntimeException e) {
           // Invalidating is best effort; the check goes on.
-          LOG.log(System.Logger.Level.WARNING, "Invalidating the credential failed");
+          LOG.warn("Invalidating the credential failed");
         }
         continue;
       }
@@ -298,7 +300,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       authorization.authorization(p).ifPresent(a -> rb.header("Authorization", a));
     } catch (RuntimeException e) {
       // The credential provider is your code; any failure means there is no credential.
-      LOG.log(System.Logger.Level.WARNING, "No credential for participant " + p.id() + ": " + e.getClass().getName());
+      LOG.warn("No credential for participant {}: {}", p.id(), e.getClass().getName());
       return Attempt.stop(VerificationFailure.AUTHORIZATION_FAILED, Optional.empty());
     }
 
@@ -324,7 +326,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       if (cause instanceof IOException) {
         return Attempt.again(VerificationFailure.CONNECTION_FAILED, Optional.empty(), Optional.empty());
       }
-      LOG.log(System.Logger.Level.WARNING, "Request to participant " + p.id() + " failed: " + cause.getClass().getName());
+      LOG.warn("Request to participant {} failed: {}", p.id(), cause.getClass().getName());
       return Attempt.again(VerificationFailure.CONNECTION_FAILED, Optional.empty(), Optional.empty());
     }
     return read(p, response);
@@ -337,7 +339,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       try {
         signing.verify(body, response.headers().firstValue(signatureHeader));
       } catch (JwsVerificationException e) {
-        LOG.log(System.Logger.Level.WARNING, "Answer from participant " + p.id() + " has a bad signature: " + e.getMessage());
+        LOG.warn("Answer from participant {} has a bad signature: {}", p.id(), e.getMessage());
         return Attempt.stop(VerificationFailure.INVALID_SIGNATURE, Optional.empty(), Health.UP);
       }
       PayeeCheckResponse decoded;
@@ -345,7 +347,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         decoded = codec.decodeResponse(body);
       } catch (RuntimeException e) {
         // The codec is your code; an answer it cannot read is a failed check.
-        LOG.log(System.Logger.Level.WARNING, "Answer from participant " + p.id() + " could not be read: " + e.getClass().getName());
+        LOG.warn("Answer from participant {} could not be read: {}", p.id(), e.getClass().getName());
         return Attempt.stop(VerificationFailure.INVALID_RESPONSE, Optional.empty(), Health.UP);
       }
       if (decoded == null) {
@@ -379,7 +381,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
       }
     } catch (RuntimeException e) {
       // The codec is your code; fall back to the status alone.
-      LOG.log(System.Logger.Level.DEBUG, "Problem body could not be read: " + e.getClass().getName());
+      LOG.debug("Problem body could not be read: {}", e.getClass().getName());
     }
     return Optional.of(Problem.of(status, "HTTP " + status));
   }
@@ -428,7 +430,7 @@ public final class UkCopClient implements PayeeVerificationClient, AutoCloseable
         l.onResult(result);
       } catch (RuntimeException e) {
         // A listener must never break a check.
-        LOG.log(System.Logger.Level.WARNING, "Requester listener failed: " + e.getClass().getName());
+        LOG.warn("Requester listener failed: {}", e.getClass().getName());
       }
     }
   }
