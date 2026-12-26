@@ -60,8 +60,8 @@ version tag. This page lists the one-off setup and the steps for each release.
 5. On GitHub, open **Actions > Release > Run workflow**, choose the tag (for example `v0.5.0`) under "Use workflow from", and run it; then approve the `release` environment. The workflow checks the tag matches the
    version, runs the tests, then signs and uploads to Central, pushes
    `ghcr.io/khatechlabs/payee-match-sandbox:0.5.0`, and creates a GitHub release with the SBOMs.
-   For a `0.x` release, edit the GitHub release: tick **Set as a pre-release** and put the text from
-   `docs/releases/<version>.md` at the top (copy `0.1.0.md` and adjust it).
+   Edit the GitHub release and put the text from `docs/releases/<version>.md` at the top (copy
+   `0.1.0.md` and adjust it). Do not mark it as a pre-release.
 6. At <https://central.sonatype.com/publishing/deployments>, check the deployment and press
    **Publish**. (Uploads are not published automatically; pass `-Dcentral.autoPublish=true` to
    change that.) Artifacts reach Maven Central within about 30 minutes.
