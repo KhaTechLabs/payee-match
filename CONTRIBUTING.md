@@ -59,7 +59,7 @@ anything newer than Java 17 is not accepted**, even if it works on your JDK 21 o
 - No dependency that needs a Java version after 17.
 
 The build helps you: the compiler is set to `--release 17`, so a newer language feature or API fails
-to compile even when you run Maven on JDK 21 or 25. CI builds and tests on JDK 17 and 21. To be sure
+to compile even when you run Maven on JDK 21 or 25. CI builds and tests on JDK 17, 21 and 25. To be sure
 before you send a change, run `mvn verify` once on JDK 17. If CI fails on one version only, fix
 the change; do not raise the baseline.
 

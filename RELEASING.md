@@ -1,8 +1,8 @@
 # Releasing payee-match
 
 Releases go to Maven Central under the `com.khatechlabs` group, with the sandbox image on GitHub
-Container Registry. The [Release workflow](.github/workflows/release.yml) does the work when a
-version tag is pushed. This page lists the one-off setup and the steps for each release.
+Container Registry. The [Release workflow](.github/workflows/release.yml) does the work when you start it by hand for a
+version tag. This page lists the one-off setup and the steps for each release.
 
 ## One-off setup
 
@@ -50,14 +50,14 @@ version tag is pushed. This page lists the one-off setup and the steps for each 
    ```
 
    Reports are written to `*/target/japicmp/`.
-4. Tag `main` and push the tag:
+4. Tag `main` and push the tag (pushing it does not start the release):
 
    ```
    git tag -s v0.5.0 -m "payee-match 0.5.0"
    git push origin v0.5.0
    ```
 
-5. Approve the `release` environment in the workflow run. The workflow checks the tag matches the
+5. On GitHub, open **Actions > Release > Run workflow**, choose the tag (for example `v0.5.0`) under "Use workflow from", and run it; then approve the `release` environment. The workflow checks the tag matches the
    version, runs the tests, then signs and uploads to Central, pushes
    `ghcr.io/khatechlabs/payee-match-sandbox:0.5.0`, and creates a GitHub release with the SBOMs.
    For a `0.x` release, edit the GitHub release: tick **Set as a pre-release** and put the text from
