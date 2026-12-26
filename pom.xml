@@ -29,7 +29,8 @@
   <developers>
     <developer>
       <id>KhaTechLabs</id>
-      <name>Kha Tech Labs maintainers</name>
+      <name>Kha Tech Labs</name>
+      <email>admin@khatechlabs.com</email>
       <organization>Kha Tech Labs</organization>
       <organizationUrl>https://github.com/KhaTechLabs</organizationUrl>
     </developer>
