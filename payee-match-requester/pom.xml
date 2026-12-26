@@ -12,7 +12,7 @@
 
   <artifactId>payee-match-requester</artifactId>
   <name>payee-match-requester</name>
-  <description>Client for sending payee name checks to other institutions</description>
+  <description>Client for sending UK Confirmation of Payee and EU Verification of Payee checks to other institutions</description>
 
   <dependencies>
     <dependency>

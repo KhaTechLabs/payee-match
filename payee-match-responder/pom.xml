@@ -12,7 +12,7 @@
 
   <artifactId>payee-match-responder</artifactId>
   <name>payee-match-responder</name>
-  <description>Framework-neutral engine for answering UK Confirmation of Payee requests</description>
+  <description>Framework-neutral engine for answering UK Confirmation of Payee and EU Verification of Payee requests</description>
 
   <dependencies>
     <dependency>

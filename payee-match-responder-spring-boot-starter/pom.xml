@@ -12,7 +12,7 @@
 
   <artifactId>payee-match-responder-spring-boot-starter</artifactId>
   <name>payee-match-responder-spring-boot-starter</name>
-  <description>Spring Boot starter for hosting a UK Confirmation of Payee responder</description>
+  <description>Spring Boot starter for hosting a UK Confirmation of Payee and EU Verification of Payee responder</description>
 
   <properties>
     <!-- Built and tested against this line; an application's own Spring Boot version wins. -->

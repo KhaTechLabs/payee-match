@@ -12,7 +12,7 @@
 
   <artifactId>payee-match-sandbox</artifactId>
   <name>payee-match-sandbox</name>
-  <description>Local UK Confirmation of Payee responder with synthetic accounts, for testing</description>
+  <description>Local UK Confirmation of Payee and EU Verification of Payee responder with synthetic accounts, for testing</description>
 
   <dependencies>
     <dependency>
