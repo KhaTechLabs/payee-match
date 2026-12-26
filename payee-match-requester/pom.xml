@@ -86,4 +86,74 @@
       </plugin>
     </plugins>
   </build>
+  <!--
+    The protocol and security classes are shaded into this jar, so the release adds their sources to the
+    sources and javadoc jars too: the three source folders are merged into target/merged-sources, which
+    is packed as the sources jar and used as the javadoc source path.
+  -->
+  <profiles>
+    <profile>
+      <id>release</id>
+      <properties>
+        <maven.source.skip>true</maven.source.skip>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-resources-plugin</artifactId>
+            <version>3.3.1</version>
+            <executions>
+              <execution>
+                <id>merge-sources</id>
+                <phase>prepare-package</phase>
+                <goals>
+                  <goal>copy-resources</goal>
+                </goals>
+                <configuration>
+                  <outputDirectory>${project.build.directory}/merged-sources</outputDirectory>
+                  <resources>
+                    <resource>
+                      <directory>${project.basedir}/src/main/java</directory>
+                    </resource>
+                    <resource>
+                      <directory>${project.basedir}/../payee-match-protocol/src/main/java</directory>
+                    </resource>
+                    <resource>
+                      <directory>${project.basedir}/../payee-match-security/src/main/java</directory>
+                    </resource>
+                  </resources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <version>3.5.0</version>
+            <executions>
+              <execution>
+                <id>sources-with-bundled-classes</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+                <configuration>
+                  <classifier>sources</classifier>
+                  <classesDirectory>${project.build.directory}/merged-sources</classesDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <configuration>
+              <sourcepath>${project.build.directory}/merged-sources</sourcepath>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
