@@ -72,6 +72,15 @@ PayeeMatcher matcher =
 See [adding and removing rules](configuration.md#adding-and-removing-rules) for every file
 that can be extended and the errors to expect.
 
+## Logging
+
+The requester, the responder and the EDS directory loader log through [SLF4J](https://www.slf4j.org/),
+so the lines go to whichever logger your application already uses (Logback, Log4j2, or `java.util.logging`
+through an SLF4J binding). Spring Boot applications need nothing. The matching engine in
+`payee-match-core` does not log. Messages contain BICs, participant ids and exception class names, never
+payee names or account numbers. If no SLF4J binding is on the classpath, SLF4J prints one warning at
+start-up and the library's log lines are dropped.
+
 ## Build from source
 
 Needs JDK 17 or later and Maven 3.8.1 or later.
