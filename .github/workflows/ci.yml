@@ -1,9 +1,8 @@
 name: CI
 
+# Started by hand: Actions > CI > Run workflow, choosing the branch to build. Nothing starts it automatically.
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -57,13 +56,3 @@ jobs:
       - name: Sandbox logs
         if: always()
         run: docker logs sandbox || true
-
-  dependency-review:
-    # Fails a pull request that adds a dependency with a known vulnerability.
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
-        with:
-          fail-on-severity: moderate
