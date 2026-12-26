@@ -15,15 +15,15 @@ The first release, for evaluation: test it on your own data and compare it with 
 - **Matching engine** (`payee-match-core`): `MATCH`, `CLOSE_MATCH` or `NO_MATCH` with a score and
   reason codes, thresholds, disclosure policy and limits, and the UK and EU rule packs as plain files
   you can copy, extend and combine.
-- **UK** (`payee-match-core`, `payee-match-protocol`): Confirmation of Payee answers, account
+- **UK** (`payee-match-core`, `payee-match-responder`, `payee-match-requester`): Confirmation of Payee answers, account
   number checks, modulus checking with Vocalink's tables, and a requester and responder.
-- **EU** (`payee-match-core`, `payee-match-protocol`): Verification of Payee requests and
+- **EU** (`payee-match-core`, `payee-match-responder`, `payee-match-requester`): Verification of Payee requests and
   answers after the EPC rulebook and API, the EPC matching recommendations as switches in
   `MatchConfig.epcRecommendations()` (SEPA conversion, matching by sound, abbreviations as a close
   match), directory handling with an EDS file loader (XML, JSON and CSV), character agreements and
   routing mechanisms.
 - **Hosting and sending**: `payee-match-responder`, a Spring Boot starter, `payee-match-requester`,
-  and `payee-match-security` (mutual TLS, OAuth tokens, message signatures).
+  with mutual TLS, OAuth tokens and message signatures built in.
 - **Tools**: a sandbox with test accounts and faults, a demo bank, and a testkit that measures
   accuracy on your own labelled data.
 - **Documentation**: the guides under `docs/`, with the [UK](docs/uk-requirements-conformance.md) and

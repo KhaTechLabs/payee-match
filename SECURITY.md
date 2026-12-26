@@ -39,7 +39,7 @@ Before 1.0, only the latest minor release gets security fixes. Upgrade to it to 
 
 ## In scope
 
-- Signature checking, replay protection and algorithm handling in `payee-match-security`.
+- Signature checking, replay protection and algorithm handling in the security classes (`com.khatechlabs.payeematch.security`).
 - Mutual TLS, OAuth token and request checks in the responder, starter and requester.
 - Personal data leaking into logs, metrics, exceptions, `toString` output or caches.
 - Matching results that return an account name when they should not, or give `MATCH` for a

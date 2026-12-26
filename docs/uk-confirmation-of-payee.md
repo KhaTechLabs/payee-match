@@ -1,6 +1,6 @@
 # UK Confirmation of Payee
 
-`payee-match-protocol` contains what a UK Confirmation of Payee (CoP) participant needs around the
+These classes are published inside `payee-match-responder` and `payee-match-requester`, not as an artifact of their own. They hold what a UK Confirmation of Payee (CoP) participant needs around the
 matching engine: account identifiers, modulus checking, the mapping from a match to a CoP answer,
 and an interface for the wire format.
 
@@ -11,12 +11,12 @@ specification by implementing one interface, `SchemeCodec`.
 ```xml
 <dependency>
   <groupId>com.khatechlabs</groupId>
-  <artifactId>payee-match-protocol</artifactId>
+  <artifactId>payee-match-responder</artifactId>
   <version>VERSION</version>
 </dependency>
 ```
 
-The module depends only on `payee-match-core`. It has no JSON library: use your own, or the one
+The classes depend only on `payee-match-core`. They have no JSON library: use your own, or the one
 your framework provides.
 
 ## Sending a request (requester)

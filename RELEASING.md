@@ -79,4 +79,4 @@ All modules except `payee-match-bench`, each with sources, javadoc, a CycloneDX 
 mvn -Prelease -Dgpg.skip -Dmaven.test.skip=true package
 ```
 
-This builds the sources, javadoc and SBOM without signing or uploading. `-Dmaven.test.skip=true` (not `-DskipTests`) also leaves out the responder test jar, which is not published. The release workflow runs the tests in a step of their own first.
+This builds the sources, javadoc and SBOM without signing or uploading. `-Dmaven.test.skip=true` (not `-DskipTests`) also leaves out the responder test jar, which is not published. `payee-match-protocol` and `payee-match-security` are not uploaded either: their classes are shaded into the responder and requester jars, and the published POMs of those two list the dependencies directly. The release workflow runs the tests in a step of their own first.

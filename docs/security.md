@@ -1,14 +1,14 @@
 # Transport and message security
 
-`payee-match-security` holds the plumbing scheme connections need: mutual TLS, OAuth access tokens
-with a signed client assertion, and detached message signatures. It has one runtime dependency,
+These classes are published inside `payee-match-responder` and `payee-match-requester`, not as an artifact of their own. They hold the plumbing scheme connections need: mutual TLS, OAuth access tokens
+with a signed client assertion, and detached message signatures. They have one runtime dependency,
 [Nimbus JOSE+JWT](https://connect2id.com/products/nimbus-jose-jwt) (Apache-2.0), which brings no
 further libraries.
 
 ```xml
 <dependency>
   <groupId>com.khatechlabs</groupId>
-  <artifactId>payee-match-security</artifactId>
+  <artifactId>payee-match-requester</artifactId>
   <version>VERSION</version>
 </dependency>
 ```
