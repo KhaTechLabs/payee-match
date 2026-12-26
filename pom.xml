@@ -22,15 +22,15 @@
   </licenses>
 
   <organization>
-    <name>KhaTechLabs</name>
+    <name>Kha Tech Labs</name>
     <url>https://github.com/KhaTechLabs</url>
   </organization>
 
   <developers>
     <developer>
       <id>KhaTechLabs</id>
-      <name>KhaTechLabs maintainers</name>
-      <organization>KhaTechLabs</organization>
+      <name>Kha Tech Labs maintainers</name>
+      <organization>Kha Tech Labs</organization>
       <organizationUrl>https://github.com/KhaTechLabs</organizationUrl>
     </developer>
   </developers>

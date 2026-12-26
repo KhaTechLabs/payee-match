@@ -1,7 +1,7 @@
 # Security policy
 
-payee-match handles personal names, account identifiers, signing keys and TLS credentials for
-payment checks. Please report anything that could weaken that, privately.
+payee-match, developed and maintained by Kha Tech Labs, handles personal names, account identifiers, signing keys
+and TLS credentials for payment checks. Please report anything that could weaken that, privately.
 
 ## Reporting a vulnerability
 
