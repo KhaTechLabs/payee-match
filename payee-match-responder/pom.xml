@@ -40,6 +40,11 @@
       <artifactId>slf4j-api</artifactId>
     </dependency>
 
+    <!-- Needed by the security classes bundled into this jar. -->
+    <dependency>
+      <groupId>com.nimbusds</groupId>
+      <artifactId>nimbus-jose-jwt</artifactId>
+    </dependency>
     <!-- Used only by the classes that need them: JacksonWireCodec and MicrometerResponderListener. -->
     <dependency>
       <groupId>tools.jackson.core</groupId>
@@ -80,6 +85,41 @@
           <execution>
             <goals>
               <goal>test-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <!--
+        protocol and security are not published on their own: their classes are copied into this jar
+        with the same package names, so a requester and a responder in one application share the same types.
+        The published POM lists their dependencies (core, nimbus-jose-jwt) directly instead.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+        <configuration>
+          <createDependencyReducedPom>true</createDependencyReducedPom>
+          <artifactSet>
+            <includes>
+              <include>com.khatechlabs:payee-match-protocol</include>
+              <include>com.khatechlabs:payee-match-security</include>
+            </includes>
+          </artifactSet>
+          <filters>
+            <filter>
+              <artifact>*:*</artifact>
+              <excludes>
+                <exclude>META-INF/MANIFEST.MF</exclude>
+              </excludes>
+            </filter>
+          </filters>
+        </configuration>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
             </goals>
           </execution>
         </executions>

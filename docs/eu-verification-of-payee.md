@@ -1,6 +1,6 @@
 # EU Verification of Payee
 
-`payee-match-protocol` contains, in the package `com.khatechlabs.payeematch.protocol.eu`, what a
+These classes are published inside `payee-match-responder` and `payee-match-requester`, not as an artifact of their own. In the package `com.khatechlabs.payeematch.protocol.eu` they hold what a
 participant in the EPC Verification Of Payee (VOP) scheme needs around the matching engine: the
 messages of the inter-PSP API, their validation, IBAN, BIC and LEI checks, and the mapping from a
 match to a VOP answer. The EU rule pack, inside `payee-match-core`, supplies the names data.
@@ -40,12 +40,12 @@ below.
 ```xml
 <dependency>
   <groupId>com.khatechlabs</groupId>
-  <artifactId>payee-match-protocol</artifactId>
+  <artifactId>payee-match-responder</artifactId>
   <version>VERSION</version>
 </dependency>
 ```
 
-The module has no JSON library. The messages are plain records whose components are the JSON
+The protocol classes have no JSON library of their own. The messages are plain records whose components are the JSON
 field names, so a mapper that reads records (Jackson does) can use them directly. Configure it to
 leave out null fields and to reject unknown fields, because the specification answers an unknown
 field with a format error:
@@ -237,7 +237,7 @@ its local copy of the EPC Directory Service (EDS).
   identification code only inside the dates of the matching option.
 - The responder refuses a requester that lacks the `REQUES` role or is outside its dates with 401
   `CLIENT_INVALID`. An entry that names no roles is read as having both.
-- `Psd2Certificate.from(certificate)` (in `payee-match-security`) reads the PSD2 identifier, the
+- `Psd2Certificate.from(certificate)` (in the package `com.khatechlabs.payeematch.security`) reads the PSD2 identifier, the
   PSP roles, the competent authority and whether the certificate declares itself a qualified
   website authentication certificate. It parses the certificate with the JDK alone.
 - `EpcClientCheck.check(clientCertificate, requestingBic)` (in `payee-match-responder`) applies the

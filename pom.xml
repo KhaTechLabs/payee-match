@@ -393,6 +393,8 @@
               <waitUntil>validated</waitUntil>
               <deploymentName>payee-match ${project.version}</deploymentName>
               <excludeArtifacts>
+                <artifact>payee-match-protocol</artifact>
+                <artifact>payee-match-security</artifact>
                 <artifact>payee-match-bench</artifact>
                 <artifact>payee-match-demo-bank</artifact>
               </excludeArtifacts>

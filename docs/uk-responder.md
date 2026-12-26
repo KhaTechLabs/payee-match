@@ -25,8 +25,7 @@ directly (see [Without Spring](#without-spring)).
 </dependency>
 ```
 
-The starter brings `payee-match-responder` (with `payee-match-core`,
-`payee-match-protocol` and `payee-match-security`), `spring-boot-starter-webmvc` and Jackson.
+The starter brings `payee-match-responder` (which contains the protocol and security classes, and brings `payee-match-core`), `spring-boot-starter-webmvc` and Jackson.
 
 ## What happens to a request
 
