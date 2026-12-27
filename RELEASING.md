@@ -1,7 +1,8 @@
 # Releasing payee-match
 
 Releases go to Maven Central under the `com.khatechlabs` group, with the sandbox image on GitHub
-Container Registry. The [Release workflow](.github/workflows/release.yml) does the work when you start it by hand for a
+Container Registry (pushed by the separate [Sandbox image workflow](.github/workflows/sandbox-image.yml)).
+The [Release workflow](.github/workflows/release.yml) does the Central work when you start it by hand for a
 version tag. This page lists the one-off setup and the steps for each release.
 
 ## One-off setup
@@ -59,8 +60,9 @@ version tag. This page lists the one-off setup and the steps for each release.
    ```
 
 5. On GitHub, open **Actions > Release > Run workflow**, choose the tag (for example `v0.5.0`) under "Use workflow from", and run it; then approve the `release` environment. The workflow checks the tag matches the
-   version, runs the tests, then signs and uploads to Central, pushes
-   `ghcr.io/khatechlabs/payee-match-sandbox:0.5.0`, and creates a GitHub release with the SBOMs.
+   version, runs the tests, then signs and uploads to Central, and creates a GitHub release with the SBOMs.
+   Then run **Actions > Sandbox image** the same way (no approval needed); it pushes
+   `ghcr.io/khatechlabs/payee-match-sandbox:0.5.0`. The two workflows are independent.
    Edit the GitHub release and put the text from `docs/releases/<version>.md` at the top (copy
    `0.1.0.md` and adjust it). Do not mark it as a pre-release.
 6. At <https://central.sonatype.com/publishing/deployments>, check the deployment and press
