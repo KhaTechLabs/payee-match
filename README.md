@@ -15,6 +15,11 @@ deterministic, thread-safe and has no runtime dependencies.
 > and it is not validated on real payees. A new release may change method names or settings, so pin a
 > version and read the changelog before you upgrade. See [Evaluating payee-match](docs/evaluating.md).
 
+
+## Maintainer
+
+Developed and maintained by [Kha Tech Labs](https://github.com/KhaTechLabs).
+
 ## Quick look
 
 ```java
@@ -58,9 +63,6 @@ Dependencies, imports and your own rules are in [Getting started](docs/getting-s
 - [Testkit](payee-match-testkit/README.md): measure accuracy on your own labelled data
 - Reports: [UK accuracy](docs/accuracy-report.md), [EU accuracy](docs/accuracy-report-eu.md), [performance](docs/performance-report.md)
 
-## Maintainer
-
-Developed and maintained by [Kha Tech Labs](https://github.com/KhaTechLabs).
 
 ## Support
 
