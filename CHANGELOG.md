@@ -7,7 +7,7 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
 
 ## Unreleased
 
-## 0.1.0 (date set at release)
+## 0.1.0 (2026-12-28)
 
 The first release, for evaluation: test it on your own data and compare it with your current setup
 (see [Evaluating payee-match](docs/evaluating.md)). There is nothing to upgrade from.

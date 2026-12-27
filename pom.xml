@@ -64,7 +64,7 @@
 
   <properties>
     <!-- The one place the version is set. Release with -Drevision=<version> or edit this line. -->
-    <revision>0.1.0-SNAPSHOT</revision>
+    <revision>0.1.0</revision>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <!-- Whole build targets 17 for now (local JDK is 18). Non-core modules move to 21 later. -->
