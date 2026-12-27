@@ -33,3 +33,4 @@ dependency-reduced-pom.xml
 
 # Keys and certificates the sandbox writes when run locally (throwaway, but never commit keys)
 sandbox-out/
+.flattened-pom.xml

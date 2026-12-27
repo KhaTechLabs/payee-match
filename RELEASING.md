@@ -34,10 +34,11 @@ version tag. This page lists the one-off setup and the steps for each release.
 ## Each release
 
 1. On `develop`, move the entries under *Unreleased* in [CHANGELOG.md](CHANGELOG.md) to a heading with
-   the version and date, set the release version and commit it:
+   the version and date, set the release version and commit it. The version is the `<revision>`
+   property in the root `pom.xml`; every module takes it from there, so this is the only line to change:
 
    ```
-   mvn versions:set -DnewVersion=0.5.0 -DgenerateBackupPoms=false
+   sed -i 's#<revision>.*</revision>#<revision>0.5.0</revision>#' pom.xml
    git commit -am "chore(release): 0.5.0"
    ```
 
@@ -66,7 +67,7 @@ version tag. This page lists the one-off setup and the steps for each release.
    **Publish**. (Uploads are not published automatically; pass `-Dcentral.autoPublish=true` to
    change that.) Artifacts reach Maven Central within about 30 minutes.
 7. Update the accuracy and performance reports in `docs/` if matching changed, and set `develop` to
-   the next snapshot, for example `0.6.0-SNAPSHOT`. That commit stays on `develop`.
+   the next snapshot by changing `<revision>` to, for example, `0.6.0-SNAPSHOT`. That commit stays on `develop`.
 
 ## What is published
 
