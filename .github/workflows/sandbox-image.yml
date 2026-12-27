@@ -1,0 +1,63 @@
+name: Sandbox image
+
+# Started by hand: Actions > Sandbox image > Run workflow, choosing the version tag (for example v0.5.0) as the
+# branch or tag to run from. It is separate from the Release workflow, so a problem with the image
+# does not hold up Maven Central, and the image can be pushed again without a new release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # ghcr.io
+    steps:
+      - name: Check the workflow runs from a version tag
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "Run this workflow from a version tag such as v0.5.0, not from the branch $GITHUB_REF_NAME"; exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: Check the tag matches the project version
+        id: version
+        run: |
+          version=$(mvn -B -ntp -q -DforceStdout help:evaluate -Dexpression=project.version)
+          case "$version" in *-SNAPSHOT) echo "Snapshot $version is not released"; exit 1 ;; esac
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match project version $version"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # The Dockerfile copies the jar and its libraries from target, so build them first.
+      - name: Build the sandbox jar
+        run: mvn -B -ntp -pl payee-match-sandbox -am -DskipTests package
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the sandbox image
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/payee-match-sandbox
+          docker build \
+            --label org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY} \
+            --label org.opencontainers.image.version=${{ steps.version.outputs.version }} \
+            --label org.opencontainers.image.licenses=Apache-2.0 \
+            -t "$image:${{ steps.version.outputs.version }}" -t "$image:latest" payee-match-sandbox
+          docker push "$image:${{ steps.version.outputs.version }}"
+          docker push "$image:latest"
