@@ -34,11 +34,10 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 
 /**
- * Tests the EU responder endpoint in proxy mode over HTTP.
+ * Tests the EU responder endpoint in proxy mode over real HTTP, behind a gateway that forwards the client certificate.
  *
  * @author Navjyot Joshi
  */
-/** The EU endpoint over real HTTP, behind a gateway that forwards the client certificate. */
 @SpringBootTest(classes = {TestApplication.class, EuProxyModeHttpTest.Eu.class}, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"payeematch.responder.enabled=false",
     "payeematch.responder.mode=proxy", "payeematch.responder.eu.enabled=true", "payeematch.responder.eu.client-certificate-header=x-client-cert", "payeematch.responder.eu.bics=COBADEFFXXX",
     "payeematch.responder.eu.identification-schemes=LEI", "payeematch.responder.audit.identifier-key=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="})

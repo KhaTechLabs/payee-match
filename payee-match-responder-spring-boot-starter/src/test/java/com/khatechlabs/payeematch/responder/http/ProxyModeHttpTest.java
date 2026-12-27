@@ -31,11 +31,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Tests the UK responder endpoint in proxy mode over HTTP.
+ * Tests the UK responder endpoint in proxy mode over real HTTP, with signed requests and answers.
  *
  * @author Navjyot Joshi
  */
-/** Proxy mode over real HTTP, with signed requests and answers. */
 @SpringBootTest(classes = {TestApplication.class, ProxyModeHttpTest.Keys.class}, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"payeematch.responder.mode=proxy",
     "payeematch.responder.proxy.client-id-header=x-client-id", "payeematch.responder.signing.kid=responder-1", "payeematch.responder.signing.algorithm=ES256",
     "payeematch.responder.audit.identifier-key=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="})
