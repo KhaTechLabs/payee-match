@@ -19,11 +19,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /**
- * Tests the responder in direct mode, which terminates mutual TLS itself.
+ * Tests the responder in direct mode over a real mutual TLS connection, which the responder terminates itself.
  *
  * @author Navjyot Joshi
  */
-/** Direct mode over a real mutual TLS connection. */
 @SpringBootTest(classes = TestApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {"payeematch.responder.mode=direct",
     "payeematch.responder.signing.enabled=false", "server.ssl.client-auth=need"})
 class DirectModeMtlsTest {
