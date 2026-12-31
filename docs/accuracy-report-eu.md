@@ -1,9 +1,8 @@
 # Accuracy report v1: EU matching
 
-Rule pack `eu@0.1.0` (which extends `uk`), library `0.1.0-SNAPSHOT`. Date: 2026-12-17; findings 11
-and 12 and the golden figures updated on 2026-12-18. All figures re-measured on 2026-12-22 for the
-settings added since (finding 13). All figures re-measured on 2026-12-31 with `eu@0.2.0`
-(finding 16).
+Library 0.2.0, rule pack `eu@0.2.0` (which extends `uk`). All figures measured on 2026-12-31 (finding 16).
+First published on 2026-12-17 for `eu@0.1.0`; findings 11 and 12 were added on 2026-12-18, and all figures
+re-measured on 2026-12-22 for the settings added since (finding 13).
 Configuration: `MatchConfig.epcRecommendations()`, which keeps the default thresholds (match 0.92,
 close match 0.78) and adds eight policies:
 - a trade name can match;

@@ -1,7 +1,7 @@
 # Accuracy report v1: UK matching
 
-Engine and rule pack `uk@0.1.0`, library `0.1.0-SNAPSHOT`; all figures re-measured on 2026-12-31 with
-`uk@0.2.0` (finding 7). Date: 2026-12-16, re-measured on 2026-12-23 (finding 6). Default thresholds:
+Library 0.2.0, rule pack `uk@0.2.0`. All figures measured on 2026-12-31 (finding 7). First published on
+2026-12-16 for `uk@0.1.0` and re-measured on 2026-12-23 (finding 6). Default thresholds:
 match 0.92, close match 0.78.
 
 This report replaces the first pass on synthetic data

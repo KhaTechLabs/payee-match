@@ -1,17 +1,23 @@
 # Performance report v1
 
-Library `0.1.0-SNAPSHOT`, rule packs `uk@0.1.0` and `eu@0.1.0`. Date: 2026-12-16; the EU
-sections and the corrected worst case were added on 2026-12-18. Follows the first baseline
-([performance-0.1.md](performance-0.1.md)). Each release gets a new version of this report.
+Library 0.2.0, rule packs `uk@0.2.0` and `eu@0.2.0`. All tables measured on 2026-12-31, except where a section
+says otherwise. First published on 2026-12-16 for 0.1.0, with the EU sections added on 2026-12-18. Follows the
+first baseline ([performance-0.1.md](performance-0.1.md)). Each release gets a new version of this report.
 
 ## Read this first
 
-- **Where it ran.** A developer laptop: 4 cores, Windows 11, Oracle JDK 18.0.2.1, JMH 1.37, with
-  other applications open. That is good enough to compare benchmarks with each other and to find
-  where the time goes. It is **not** good enough for absolute capacity figures: a server is faster
-  and steadier.
+- **Measured on a personal laptop, not a server.** 4 cores, Windows 11, Oracle JDK 18.0.2.1, JMH 1.37. Other
+  applications were closed; Windows' own background work used about 15% of the processor. That is good
+  enough to compare benchmarks with each other and to find where the time goes, but **not** for capacity
+  planning.
+- **A production server could do better, but this has not been measured.** The figures depend on the processor,
+  the JDK and what else is running. A dedicated server with a recent processor and JDK 21 or later is likely to
+  be faster and steadier, above all for signed requests, and more cores handle more requests at once. A small or
+  shared virtual machine can be slower. Run the benchmarks on your own hardware (see [Reproduce](#reproduce)).
 - **Settings.** 3 forks, 5 warm-up and 10 measured iterations of 1 second each, with the GC
-  profiler. The error bars are 99.9% confidence intervals.
+  profiler, for every benchmark. The error bars are 99.9% confidence intervals.
+- **Earlier versions of this report cannot be compared with this one.** They were measured while the laptop
+  was busy. For the change since 0.1.0 see [Compared with 0.1.0](#compared-with-010).
 - **What is not measured.** Network, TLS handshakes, HTTP frameworks and account lookups against a
   real ledger. An end-to-end load test (500 requests a second over mutual TLS with signatures, for
   the Phase 1 target of p99 ≤ 40 ms) is deferred until after the EU work.
@@ -26,26 +32,40 @@ One thread, UK rule pack, default settings.
 
 | Benchmark | p50 (µs) | p95 (µs) | p99 (µs) | Throughput per core | Allocated per call |
 |---|---|---|---|---|---|
-| `exactPersonal` | 4.4 | 6.0 | 15.1 | about 530,000/s (± 4%) | 2.3 KB |
-| `nicknamePersonal` | 5.3 | 7.8 | 18.5 | about 160,000/s (± 48%) | 2.9 KB |
-| `businessSuffix` | 8.2 | 11.7 | 31.7 | about 270,000/s (± 7%) | 3.7 KB |
-| `unknownAccountType` | 10.7 | 17.1 | 37.9 | about 97,000/s (± 23%) | 6.7 KB |
-| `mixedWorkload` (4,000 varied pairs) | 13.9 | 25.3 | 58.0 | about 153,000/s (± 5%) | 4.3 KB |
-| `worstAllowedRequest` | 3,266 | 5,046 | 6,980 | about 300/s | 1.9 MB |
+| `exactPersonal` | 2.2 | 3.2 | 4.9 | about 408,000/s (± 7%) | 2.2 KB |
+| `nicknamePersonal` | 3.3 | 5.3 | 7.2 | about 272,000/s (± 7%) | 2.9 KB |
+| `businessSuffix` | 4.5 | 7.3 | 10.2 | about 184,000/s (± 8%) | 4.3 KB |
+| `unknownAccountType` | 7.1 | 11.0 | 16.0 | about 130,000/s (± 2%) | 6.8 KB |
+| `mixedWorkload` (4,000 varied pairs) | 7.9 | 16.0 | 23.3 | about 113,000/s (± 2%) | 4.5 KB |
+| `worstAllowedRequest` | 691 | 887 | 1,573 | about 1,400/s | 0.3 MB |
 
-The p50 column is the sampled mean, which is close to the median here. The benchmarks are described in
-[performance-0.1.md](performance-0.1.md#what-was-measured).
+The benchmarks are described in [performance-0.1.md](performance-0.1.md#what-was-measured).
 
 **Against the targets:**
-- **p99 under 1 ms for ordinary requests:** met, 15 to 58 µs.
-- **More than 50,000 per second per core:** met, about 153,000 on the mixed workload.
-- **Allocation:** about 60% lower than the first baseline, after the December allocation work.
-- **The worst case:** about 3 ms for `worstAllowedRequest`, but that benchmark uses one-letter
-  words. With longer words the worst case is about 15 to 22 ms: see
-  [The worst case, corrected](#the-worst-case-corrected).
+- **p99 under 1 ms for ordinary requests:** met, 5 to 23 µs.
+- **More than 50,000 per second per core:** met, about 113,000 on the mixed workload.
+- **The worst case:** about 0.7 ms for `worstAllowedRequest`, but that benchmark uses one-letter
+  words. With longer words it is about 7 to 15 ms: see [The worst case, corrected](#the-worst-case-corrected).
 
-**Compared with the first baseline:** the mixed workload has the same median (13.7 µs before) and a
-lower p99 (82.7 µs before). The shorter cases are about twice as fast.
+### Compared with 0.1.0
+
+0.2.0 also compares names whose words are split or joined differently (`Abdul Rahman` and `Abdulrahman`), which
+takes a little more work. Both versions were run on the same laptop on the same evening, alternating:
+
+| Benchmark | Change in time per call | How it was compared |
+|---|---|---|
+| `mixedWorkload` | about 4% slower (10.4 to 10.8 µs) | separate JVMs, three runs each |
+| `worstAllowedRequest` | about 22% slower (0.69 to 0.84 ms) | separate JVMs, three runs each |
+| `worstAllowedLongWords` | about 11% slower | one JVM, in short turns |
+| `euWorstAllowedRequest` | about 25% slower | one JVM, in short turns |
+| Other UK and EU cases | 4% faster to 8% slower | one JVM, in short turns |
+
+The first two were run in separate JVMs because their results in one JVM were erratic (`mixedWorkload` 1.3 to 1.5 times
+slower, `worstAllowedRequest` 1.3 or 4.6 times), while three separate runs of each version agreed closely.
+
+The first version of that check made the largest requests up to about twice as slow, and allocated up to five
+times as much. It now rules words out by first letter and length before joining any. `JoinWordsTest` checks that
+this shortcut never changes an answer.
 
 ### The worst case, corrected
 
@@ -57,14 +77,10 @@ check.
 
 | Benchmark | p50 | p99 | Allocated per call |
 |---|---|---|---|
-| `worstAllowedRequest` (one-letter words) | 0.8 ms | 3.0 ms | 0.9 MB |
-| `worstAllowedLongWords` (six-letter words) | 14.5 ms | 22.4 ms | 6.9 MB |
+| `worstAllowedRequest` (one-letter words) | 0.7 ms | 1.6 ms | 0.3 MB |
+| `worstAllowedLongWords` (six-letter words) | 6.8 ms | 14.9 ms | 3.3 MB |
 
-These come from a shorter run than the table above (1 fork, 3 warm-up and 5 measured iterations),
-on the same laptop. The cost was there before the EU work: the commit before it shows the same
-figures.
-
-What this means: one core handles about 60 such requests a second. That is a cost-amplification
+What this means: one core handles about 140 such requests a second. That is a cost-amplification
 risk for a responder open to many requesters, not a correctness problem.
 
 **Made cheaper on 2026-12-18, with the same answers.** The edit distance now leaves out the letters
@@ -87,9 +103,7 @@ it was busy with other work (so the absolute figures are higher than above):
 | 32 words of letters with two spellings (EU) | 48 to 56 ms | 33 to 34 ms |
 | `John Smith` against `John Smith` | 4 µs | 4 µs |
 
-On a quiet machine that should put the worst case at roughly 5 to 10 ms; it has not been
-re-measured there. Until the scoring gets a cheaper path for
-long names:
+That table is from 18 December and was not repeated. Until the scoring gets a cheaper path for long names:
 
 - keep a rate limit per requester in front of the responder;
 - lower `MatchLimits` if your scheme allows it. The cost grows with the square of the word count
@@ -98,23 +112,25 @@ long names:
 
 ## EU name matching
 
-One thread, EU rule pack, the EPC preset (`MatchConfig.epcRecommendations()`). Same laptop, shorter
-run: 1 fork, 3 warm-up and 5 measured iterations.
+One thread, EU rule pack, the EPC preset (`MatchConfig.epcRecommendations()`).
 
 | Benchmark | What it runs | p50 (µs) | p99 (µs) | Allocated per call |
 |---|---|---|---|---|
-| `euMixedWorkload` | 4,000 synthetic pairs from 12 countries | 18 | 92 | 12 KB |
-| `euUmlautSpelling` | `Mette Froevaenget` against `Mette Frøvænget` | 5.9 | 25 | 6.3 KB |
-| `euTransliterated` | `Georgios Papadopoulos` against the Greek spelling | 14.8 | 52 | 7.1 KB |
-| `euLegalFormInLetters` | `Exeter Hall 3` against `Exeter Hall 3 s.r.o.` | 16.5 | 47 | 4.7 KB |
-| `euWorstAllowedRequest` | Every limit filled with words like `åäöåäö` against `aaaeox` | 16,564 | 22,348 | 9.8 MB |
+| `euMixedWorkload` | 4,000 synthetic pairs from 12 countries | 24.4 | 98.9 | 14 KB |
+| `euUmlautSpelling` | `Mette Froevaenget` against `Mette Frøvænget` | 8.6 | 19.7 | 7.8 KB |
+| `euTransliterated` | `Georgios Papadopoulos` against the Greek spelling | 17.6 | 42.4 | 7.7 KB |
+| `euLegalFormInLetters` | `Exeter Hall 3` against `Exeter Hall 3 s.r.o.` | 20.7 | 45.4 | 5.1 KB |
+| `euWorstAllowedRequest` | Every limit filled with words like `åäöåäö` against `aaaeox` | 19,595 | 41,576 | 8.9 MB |
 
 **Against the targets:** ordinary EU checks are well under 1 ms, with p99 at most about 0.1 ms. The
 EU mix costs about three times the UK mix. Its names are harder: more accented letters, which
 take the slower Unicode path, more legal forms, Greek and Cyrillic spellings, and the EPC preset
-checks. The worst case is in line with the UK one above.
+checks. The worst case costs about three times the UK one: about 50 such requests
+a second on one core. Names built for the purpose can cost more: a request that fills every limit with
+words that nearly join took about 50 ms, on a busy laptop. The rate limit and `MatchLimits` advice above
+applies here even more.
 
-**The UK matcher after the EU changes** (same short run, before and after, on the same laptop):
+**The UK matcher after the EU changes** (measured on 18 December, same short run, before and after, on the same laptop):
 `exactPersonal` p50 1.8 → 1.9 µs, `mixedWorkload` p50 6.0 → 6.6 µs, `worstAllowedRequest` p50 857
 → 812 µs. Throughput is within the error bars; allocation per call rose by at most 4%.
 
@@ -129,8 +145,8 @@ Both now fill one table bounded by the product of the two word lengths, after a 
 the consonants are the same, which rejects almost every pair at once. Words with no letter that
 has two spellings skip the comparison entirely. The same 28-letter word now takes a few
 milliseconds at most.
-The EU worst-case request went from 74 ms p50, 415 ms p99 and 47 MB per call to the figures in the
-table. `RobustnessTest.longWordsOfUmlautsCostLittle` fails if a 120-letter version takes more than
+The EU worst-case request went from 74 ms p50, 415 ms p99 and 47 MB per call to 17 ms
+p50, 22 ms p99 and 9.8 MB when it was fixed. `RobustnessTest.longWordsOfUmlautsCostLittle` fails if a 120-letter version takes more than
 2 seconds.
 
 ## The responder: `ResponderEngine.handle`
@@ -141,31 +157,29 @@ HTTP framework.
 
 | Signing | p50 (µs) | p95 (µs) | p99 (µs) | Allocated per request |
 |---|---|---|---|---|
-| None | 10.5 | 17.8 | 37.0 | 5.4 KB |
-| ES256 | 5,018 | 7,929 | 11,501 | 89 KB |
-| PS256 | 6,715 | 11,380 | 43,098 | 73 KB |
+| None | 6.0 | 9.6 | 14.6 | 5.5 KB |
+| ES256 | 2,302 | 3,170 | 5,264 | 90 KB |
+| PS256 | 1,511 | 2,249 | 3,368 | 73 KB |
 
-### Finding: the signatures cost 500 times more than everything else
+### Finding: the signatures cost hundreds of times more than everything else
 
-Without signing, a request costs about 10 µs. With signing, it costs about 5 ms, and almost all of
-that is one signature check and one signature on the answer. Measured on their own on the same
-laptop, the JDK's ES256 takes about 4 ms to sign and 5 ms to verify. That holds on JDK 17.0.16 as
-well. The library adds nothing measurable on top. Matching is under 0.2% of a signed request.
+Without signing, a request costs about 6 µs. With signing, it costs about 1.5 to 2.3 ms, and almost all of
+that is one signature check and one signature on the answer. Everything else, matching included, is under 0.5%
+of a signed request.
 
 What that means:
 
-- **Capacity is set by cryptography, not by matching.** On this laptop one core handles about 200
-  signed requests a second. 500 requests a second would need about three cores' worth of
-  signature work, before TLS. Plan responder capacity from signature cost, measured on your own
+- **Capacity is set by cryptography, not by matching.** On this laptop one core handles about 400
+  requests a second signed with ES256, or 600 with PS256. 500 requests a second would need one to two
+  cores for signatures, before TLS. Plan responder capacity from signature cost, measured on your own
   hardware and JDK.
 - **The JDK version matters a lot.** JDK 17 and 18 use a slow, pure-Java P-256 implementation, and
-  later JDKs made it much faster. On the same laptop BouncyCastle was 2 to 3 times faster than
-  JDK 18 (about 1.5 ms to sign and 1 ms to verify). Re-measure on JDK 21 or later before choosing
-  the production JDK.
+  later JDKs made it much faster. On this laptop on 16 December, BouncyCastle was 2 to 3 times faster than
+  JDK 18; that was not repeated. Re-measure on JDK 21 or later before choosing the production JDK.
 - **A hardware security module changes the picture again.** Signing happens in the HSM, so its
   throughput limit applies instead.
-- **ES256 against PS256.** On this laptop ES256 is faster overall and allocates more. RSA signing
-  (PS256) is the expensive half; checking an RSA signature is cheap.
+- **ES256 against PS256.** PS256 was faster here. In the 16 December run, on a busy laptop, it was slower.
+  Measure both on your own JDK before you choose for speed.
 
 **Recommendations:**
 1. Run the responder on JDK 21 or later, and repeat this benchmark there.
