@@ -2,8 +2,8 @@
 
 Rule pack `eu@0.1.0` (which extends `uk`), library `0.1.0-SNAPSHOT`. Date: 2026-12-17; findings 11
 and 12 and the golden figures updated on 2026-12-18. All figures re-measured on 2026-12-22 for the
-settings added since (finding 13). Synthetic and golden figures re-measured on 2026-12-31 with `eu@0.2.0`;
-the GLEIF figures not yet.
+settings added since (finding 13). All figures re-measured on 2026-12-31 with `eu@0.2.0`
+(finding 16).
 Configuration: `MatchConfig.epcRecommendations()`, which keeps the default thresholds (match 0.92,
 close match 0.78) and adds eight policies:
 - a trade name can match;
@@ -51,7 +51,7 @@ one group, so the right answer is unclear.
 | Metric | Synthetic EU | EU golden (all 121) | GLEIF | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
-| False rejection: same entity returned `NO_MATCH` | 0.35% | 0.00% | 0.16% | < 1.5% |
+| False rejection: same entity returned `NO_MATCH` | 0.35% | 0.00% | 0.18% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.08% | < 1% |
 | False close: different entity returned `CLOSE_MATCH` | 11.60% | 35.29% | 0.44% | reported |
@@ -334,6 +334,22 @@ wrong. The same answer comes with the new settings off. The generator now leaves
 (`I` for `l`, `0` for `o`) out of the legal form and drops that pair. A Greek or Cyrillic letter is
 still placed anywhere, because mixing scripts is a spoof in any word (finding 1 was one in a Hungarian
 legal form). `S.à r.l.` was added to the legal forms the generator recognises.
+
+### 16. Compared with 0.1.0 on the same names (fewer false matches when the type is unknown)
+
+The 109,914 Latin-script pairs of the 22 December sample were run with the 0.1.0 code and with the code of
+31 December, both with the EPC preset:
+
+- **Accounts known to be businesses:** no outcome changed.
+- **Account type `UNKNOWN`:** 0.1.0 returned `MATCH` for 34 pairs of different entities (0.08%), such as
+  two companies whose names differ by one word before a long legal form. The extra word was read as a
+  middle name. All 34 are now `CLOSE_MATCH`, so false acceptance is 0.00%. One more pair went from
+  `CLOSE_MATCH` to `NO_MATCH`, because the last word of a company name no longer counts as a surname.
+- **Legal forms written before the name** are hardly tested here: the variations only leave out a legal
+  form at the end. That rule is checked on made-up names, and here only for doing no harm.
+
+The false rejection figure in the results table was corrected from 0.16% to 0.18% at the same time. It had
+been left at the 17 December value (finding 13); 0.1.0 also gives 0.18% on this sample.
 
 ## Known gaps in the golden set
 

@@ -1,7 +1,7 @@
 # Accuracy report v1: UK matching
 
-Engine and rule pack `uk@0.1.0`, library `0.1.0-SNAPSHOT`; synthetic and golden figures re-measured on 2026-12-31 with
-`uk@0.2.0`, the Companies House figures not yet. Date: 2026-12-16, re-measured on 2026-12-23 (finding 6). Default thresholds:
+Engine and rule pack `uk@0.1.0`, library `0.1.0-SNAPSHOT`; all figures re-measured on 2026-12-31 with
+`uk@0.2.0` (finding 7). Date: 2026-12-16, re-measured on 2026-12-23 (finding 6). Default thresholds:
 match 0.92, close match 0.78.
 
 This report replaces the first pass on synthetic data
@@ -33,14 +33,13 @@ in one group, so the right answer is unclear.
 ## Results
 
 Account types as labelled. Forcing `UNKNOWN` on the synthetic data raises friction to 24.64%, because a
-left-out middle name is then a close match; its other figures are the same. On Companies House names,
-`UNKNOWN` gave the same figures to within 0.01 points before that rule was added, and has not been
-measured since.
+left-out middle name is then a close match; its other figures are the same. On Companies House names
+`UNKNOWN` gives the same figures to within 0.01 points.
 
 | Metric | Synthetic | Golden (all 98) | Companies House | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
-| False rejection: same entity returned `NO_MATCH` | 0.03% | 0.00% | 0.11% | < 1.5% |
+| False rejection: same entity returned `NO_MATCH` | 0.03% | 0.00% | 0.02% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.02% | < 1% |
 | False close: different entity returned `CLOSE_MATCH` | 10.64% | 21.05% | 0.06% | reported |
@@ -68,7 +67,7 @@ others.
 | Leading "The" left out | 232 | 100.00% | 0.00% | 0.00% | 0.00% |
 | `&` and "and" | 569 | 100.00% | 0.00% | 0.00% | 0.00% |
 | One typo | 8,881 | 11.47% | 88.53% | 0.00% | 0.00% |
-| Punctuation left out | 907 | 92.72% | 0.99% | 6.28% | 6.28% |
+| Punctuation left out | 907 | 92.72% | 6.28% | 0.99% | 0.99% |
 | Abbreviation | 892 | 100.00% | 0.00% | 0.00% | 0.00% |
 
 On the first run, before the fixes in findings 4 and 5, false rejection was 1.28% and friction
@@ -190,12 +189,20 @@ the rule pack as it was before this change and as it is now, not one pair change
 code, so the small shifts in the Companies House figures (trivial miss 0.01% to 0.02%, friction 14.73%
 to 14.71%) come from the newer snapshot, not from the new entries. All gates pass.
 
+### 7. Compared with 0.1.0 on the same names (fewer false rejections)
+
+The 97,793 Companies House pairs of the 23 December sample were run with the 0.1.0 code and with the code
+of 31 December. 48 outcomes changed, all the same way whether the type was `BUSINESS` or `UNKNOWN`: names
+with punctuation left out, such as a web address written as one word, went from `NO_MATCH` to
+`CLOSE_MATCH`, because split and joined words are now recognised. False rejection fell from 0.11% to
+0.02%. No pair of different companies came closer.
+
 ## Known gaps in the golden set
 
 None. Names written split on one side and joined on the other (`Abdul Rahman` / `Abdulrahman`) were
 `NO_MATCH` until December 2026. No dataset tested them, so earlier figures did not show it. They are now a
 close match, with golden cases and a test by naming tradition (`SplitNamesAccuracyTest`). A split name that also
-has a typo is still `NO_MATCH`. The Companies House figures were measured before this change.
+has a typo is still `NO_MATCH`. On Companies House names see finding 7.
 
 The three that were left (`Siobhan`/`Shivaun`, `St`/`Saint`, `1st`/`First`) are closed (finding 6).
 
