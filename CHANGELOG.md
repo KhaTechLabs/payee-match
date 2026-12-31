@@ -25,6 +25,10 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
   because the name may be a business (`Hotel` for `Spa Hotel`), and a close match returns the registered name.
   It still is with a typed title (`Mme Dupont` for `Marie Dupont`), and for `PERSONAL` accounts. If you do not
   record account types, more payers who type only a surname now get `NO_MATCH`.
+- **A middle word that only one name has** is at most a `CLOSE_MATCH` when the account type is `UNKNOWN` and
+  the typed name has no title. `Grand Hotel` for `Grand Spa Hotel` was a `MATCH`, because `Spa` was read as a
+  middle name. `John Smith` for `John Paul Smith` is now a close match there too, and returns the registered
+  name with the default disclosure policy. `PERSONAL` and `BUSINESS` accounts are unchanged.
 
 ## 0.1.0 (2026-12-28)
 

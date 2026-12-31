@@ -76,7 +76,13 @@ before enabling it. If you disclose nothing, `MatchResult.matchedName()` is empt
 `MatchRequest.of(submitted, registered, accountType, country)` takes `PERSONAL`, `BUSINESS` or
 `UNKNOWN`. `UNKNOWN` (also used when the type is `null`) treats the account as a business if either
 name has a legal form and otherwise keeps the better of the personal and business results.
-Pass the real type when you have it: with `UNKNOWN`, a surname given alone counts only with a title.
+
+Pass the real type when you have it. With `UNKNOWN`, the allowances for people apply only when the typed
+name has a title (`Mr`, `Mme`), because the name may be a business:
+
+- a surname given alone is not a close match by that rule (`Hotel` for `Spa Hotel`);
+- a middle word that only one name has gives at most `CLOSE_MATCH` (`Grand Hotel` for `Grand Spa Hotel`, but
+  also `John Smith` for `John Paul Smith`).
 
 ## Rule packs
 

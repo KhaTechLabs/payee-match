@@ -32,8 +32,10 @@ in one group, so the right answer is unclear.
 
 ## Results
 
-Account types as labelled. Forcing `UNKNOWN` gives the same figures to within 0.01 points on both
-generated datasets.
+Account types as labelled. Forcing `UNKNOWN` on the synthetic data raises friction to 24.64%, because a
+left-out middle name is then a close match; its other figures are the same. On Companies House names,
+`UNKNOWN` gave the same figures to within 0.01 points before that rule was added, and has not been
+measured since.
 
 | Metric | Synthetic | Golden (all 98) | Companies House | Gate |
 |---|---|---|---|---|

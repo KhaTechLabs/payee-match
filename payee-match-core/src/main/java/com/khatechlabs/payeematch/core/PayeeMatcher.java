@@ -202,9 +202,10 @@ public final class PayeeMatcher {
 
   private Scored bestAgainst(String submitted, List<Candidate> candidates, RulePack pack, Parses parses, boolean personal, boolean knownPerson) {
     ParsedName s = parses.get(submitted, personal);
-    // With an unknown type the last word may not be a surname (Hotel for Spa Hotel), so a typed title
-    // (Mme Dupont) has to show that a person is meant.
-    boolean surnameAloneCounts = config.surnameAloneIsCloseMatch() && (knownPerson || s.honorificStripped());
+    // The allowances for a surname alone and for a middle name are for people. With an unknown type
+    // the name may be a business (Hotel, Grand Hotel for Spa Hotel, Grand Spa Hotel), so they need a
+    // typed title (Mme Dupont) that shows a person is meant.
+    boolean isPerson = knownPerson || s.honorificStripped();
     Scored best = null;
     for (Candidate cand : candidates) {
       ParsedName c = cand.parsed();
@@ -217,6 +218,9 @@ public final class PayeeMatcher {
       if (!personal && reasons.contains(ReasonCode.TOKENS_UNMATCHED)) {
         ceiling = MatchOutcome.weaker(ceiling, config.unmatchedBusinessWords());
       }
+      if (personal && !isPerson && (reasons.contains(ReasonCode.TOKENS_UNMATCHED) || reasons.contains(ReasonCode.MIDDLE_NAME_OMITTED))) {
+        ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
+      }
       if (!personal && config.abbreviationIsCloseMatch() && reasons.contains(ReasonCode.ABBREVIATION_EXPANDED)) {
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       }
@@ -227,7 +231,7 @@ public final class PayeeMatcher {
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       }
       Scored scored = finish(r.score(), ceiling, reasons, cand.display());
-      if (personal && surnameAloneCounts && scored.outcome() == MatchOutcome.NO_MATCH && ceiling != MatchOutcome.NO_MATCH && NameComparator.isSurnameAlone(s, c)) {
+      if (personal && isPerson && config.surnameAloneIsCloseMatch() && scored.outcome() == MatchOutcome.NO_MATCH && ceiling != MatchOutcome.NO_MATCH && NameComparator.isSurnameAlone(s, c)) {
         reasons.add(ReasonCode.SURNAME_ONLY);
         scored = new Scored(Math.max(r.score(), config.closeMatchThreshold()), ceiling, reasons, cand.display(), MatchOutcome.CLOSE_MATCH);
       }
