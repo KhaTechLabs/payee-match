@@ -32,7 +32,7 @@ MatchResult result =
 | Single joint holder | `withSingleJointHolderCanMatch(bool)` | `true` | When `false`, matching only one holder of a joint account gives at most `CLOSE_MATCH`. |
 | Trading name | `withTradingNameCanMatch(bool)` | `false` | When `true`, matching a trading name can give `MATCH`; otherwise at most `CLOSE_MATCH`. |
 | Second surname left out | `withSecondSurnameOmittedIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the registered name without its last word, with at least two words left and each the same (`José García` for `José García López`, as is common in Spain), is a `CLOSE_MATCH` with `SECOND_SURNAME_OMITTED`. Otherwise the score decides, which usually gives `NO_MATCH`. |
-| Surname alone | `withSurnameAloneIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the surname alone (`Dupont` for `Jean Dupont`, or one part of a double-barrelled surname) is a `CLOSE_MATCH` with `SURNAME_ONLY`, and the registered name can be disclosed. Otherwise the score decides, which usually gives `NO_MATCH`. |
+| Surname alone | `withSurnameAloneIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the surname alone (`Dupont` for `Jean Dupont`, or one part of a double-barrelled surname) is a `CLOSE_MATCH` with `SURNAME_ONLY`, and the registered name can be disclosed. When the account type is `UNKNOWN`, only with a typed title (`Mme Dupont`), because the name may be a business (`Hotel` for `Spa Hotel`). Otherwise the score decides, which usually gives `NO_MATCH`. |
 | Request limits | `withLimits(new MatchLimits(chars, words, listSize))` | 256 / 32 / 8 | Requests above a limit throw `RequestLimitExceededException` before any matching. |
 
 ## EU Verification of Payee
@@ -76,6 +76,13 @@ before enabling it. If you disclose nothing, `MatchResult.matchedName()` is empt
 `MatchRequest.of(submitted, registered, accountType, country)` takes `PERSONAL`, `BUSINESS` or
 `UNKNOWN`. `UNKNOWN` (also used when the type is `null`) treats the account as a business if either
 name has a legal form and otherwise keeps the better of the personal and business results.
+
+Pass the real type when you have it. With `UNKNOWN`, the allowances for people apply only when the typed
+name has a title (`Mr`, `Mme`), because the name may be a business:
+
+- a surname given alone is not a close match by that rule (`Hotel` for `Spa Hotel`);
+- a middle word that only one name has gives at most `CLOSE_MATCH` (`Grand Hotel` for `Grand Spa Hotel`, but
+  also `John Smith` for `John Paul Smith`).
 
 ## Rule packs
 
@@ -162,6 +169,15 @@ A pack named twice, such as `uk` here (the `eu` pack extends it), is read once. 
 result are those of all the packs, unless your pack declares its own `countries`. The `eu` pack
 lists its own countries, which replace those of `uk`: `extends=eu` brings the UK data but does not
 serve `GB`. Use `extends=uk,eu` to serve both.
+
+### Legal forms before the name
+
+`leading-legal-forms.txt` lists, one per line, the legal forms that may also stand before a business name
+(`SARL Boulangerie Martin`, `UAB Baltic Foods`). A form must also be in `legal-forms.csv`; otherwise the line
+has no effect. The EU pack lists French, Italian, Romanian and Baltic forms; the UK pack has none. Forms that often start an
+ordinary name are left out on purpose (`EV Charging`, `PC Repairs`, `AS Roma`). A form of up to three
+letters gives a full match only when both names carry it; on one side only it is at most a `CLOSE_MATCH`.
+Remove entries with `leading-legal-forms.remove.txt`.
 
 ### Copying the files
 

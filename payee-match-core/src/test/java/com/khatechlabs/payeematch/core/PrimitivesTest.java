@@ -144,7 +144,7 @@ class PrimitivesTest {
   void rulePackLoadsAndAllowsOverlappingNicknames() {
     assertThrows(IllegalArgumentException.class, () -> RulePack.classpath("does-not-exist"));
     RulePack uk = RulePack.classpath("uk");
-    assertEquals("uk@0.1.0", uk.ruleSetVersion());
+    assertEquals("uk@0.2.0", uk.ruleSetVersion());
     assertTrue(uk.countries().contains("GB"));
     assertTrue(uk.sharesNicknameGroup("bob", "robert"));
     assertTrue(uk.sharesNicknameGroup("harry", "henry"));

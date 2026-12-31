@@ -16,7 +16,7 @@
 
   <properties>
     <!-- Built and tested against this line; an application's own Spring Boot version wins. -->
-    <spring-boot.version>4.2.0</spring-boot.version>
+    <spring-boot.version>4.2.1</spring-boot.version>
   </properties>
 
   <dependencyManagement>

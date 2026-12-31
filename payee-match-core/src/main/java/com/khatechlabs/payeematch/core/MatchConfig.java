@@ -17,7 +17,8 @@ package com.khatechlabs.payeematch.core;
  *     lacks (an extra or missing word); default MATCH, meaning only the score decides
  * @param surnameAloneIsCloseMatch whether a personal name given as the surname alone ("Dupont" for
  *     Jean Dupont) is a close match rather than whatever the score says, which is usually no match;
- *     default false, true in {@link #epcRecommendations()}
+ *     default false, true in {@link #epcRecommendations()}. When the account type is
+ *     unknown, only with a typed title ("Mme Dupont"), because the name may be a business
  * @param secondSurnameOmittedIsCloseMatch whether a personal name of two or more words given as the
  *     registered name without its last word ("José García" for José García López, whose second
  *     surname is left out, as is common in Spain) is a close match rather than whatever the score

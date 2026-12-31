@@ -16,7 +16,7 @@
   <description>Reference Spring Boot application for a made-up bank that answers and sends UK Confirmation of Payee checks (not published)</description>
 
   <properties>
-    <spring-boot.version>4.2.0</spring-boot.version>
+    <spring-boot.version>4.2.1</spring-boot.version>
     <!-- Never published: skip the release extras, the API check and the local install. -->
     <maven.source.skip>true</maven.source.skip>
     <maven.javadoc.skip>true</maven.javadoc.skip>

@@ -47,6 +47,10 @@ final class NameComparator {
   // Jaro-Winkler >= 0.94 needs Jaro >= 0.9, which needs shorter/longer length >= 0.7.
   private static final int SIMILAR_LENGTH_RATIO_PERCENT = 70;
   private static final int EXACT_SEARCH_LIMIT = 10;
+  // Most words that may be one word on the other side (Van Der Berg and Vanderberg).
+  private static final int MAX_SPLIT_WORDS = 3;
+  // Longest leading legal form that may just as well be part of the name (SAS Institute).
+  private static final int SHORT_LEGAL_FORM_LENGTH = 3;
 
   private static final double SURNAME_WEIGHT = 2.0;
   private static final double FIRST_WEIGHT = 1.5;
@@ -56,11 +60,76 @@ final class NameComparator {
   private NameComparator() {}
 
   /**
+   * Compares two names. When the comparison is not already a match, a business name is compared
+   * again without a legal form written before it (SARL Boulangerie Martin), and the better score is
+   * used. A lookalike is never overridden.
+   */
+  static Result compare(ParsedName submitted, ParsedName registered, boolean personal, RulePack p, double matchThreshold) {
+    Result best = compareSpacing(submitted, registered, personal, p, matchThreshold);
+    if (personal || isSettled(best, matchThreshold)) {
+      return best;
+    }
+    ParsedName strippedSubmitted = NameParser.withoutLeadingLegalForm(submitted, p);
+    ParsedName strippedRegistered = NameParser.withoutLeadingLegalForm(registered, p);
+    if (strippedSubmitted == null && strippedRegistered == null) {
+      return best;
+    }
+    ParsedName s = strippedSubmitted == null ? submitted : strippedSubmitted;
+    ParsedName c = strippedRegistered == null ? registered : strippedRegistered;
+    Result stripped = compareSpacing(s, c, false, p, matchThreshold);
+    if (stripped.ceiling() == MatchOutcome.NO_MATCH || stripped.score() <= best.score()) {
+      return best;
+    }
+    EnumSet<ReasonCode> reasons = stripped.reasons().clone();
+    if (!reasons.contains(ReasonCode.LEGAL_FORM_MISMATCH)) {
+      reasons.add(ReasonCode.SUFFIX_NORMALIZED);
+    }
+    boolean mayBePartOfName = (strippedSubmitted != null && isShort(s.legalFormText())) || (strippedRegistered != null && isShort(c.legalFormText()));
+    boolean sameForm = s.legalFormText() != null && s.legalFormText().equals(c.legalFormText());
+    MatchOutcome ceiling = mayBePartOfName && !sameForm ? MatchOutcome.weaker(stripped.ceiling(), MatchOutcome.CLOSE_MATCH) : stripped.ceiling();
+    return new Result(stripped.score(), ceiling, reasons);
+  }
+
+  /** Whether no further reading of the names can improve the result: a lookalike, or a match. */
+  private static boolean isSettled(Result r, double matchThreshold) {
+    return r.ceiling() == MatchOutcome.NO_MATCH || (r.ceiling() == MatchOutcome.MATCH && r.score() >= matchThreshold);
+  }
+
+  private static boolean isShort(String legalFormText) {
+    return legalFormText.length() <= SHORT_LEGAL_FORM_LENGTH;
+  }
+
+  /**
+   * Compares two names. When the plain comparison is not already a match, words that one side wrote
+   * apart and the other as one word (Abdul Rahman and Abdulrahman) are joined and the names compared
+   * again; if that scores better it is used, at most as a close match. A lookalike found by the
+   * plain comparison is never overridden.
+   */
+  private static Result compareSpacing(ParsedName submitted, ParsedName registered, boolean personal, RulePack p, double matchThreshold) {
+    Result best = compareHyphenated(submitted, registered, personal, p);
+    if (isSettled(best, matchThreshold)) {
+      return best;
+    }
+    ParsedName joinedSubmitted = joinSplitWords(submitted, registered);
+    ParsedName joinedRegistered = joinSplitWords(registered, submitted);
+    if (joinedSubmitted == null && joinedRegistered == null) {
+      return best;
+    }
+    Result joined = compareTokens(joinedSubmitted == null ? submitted : joinedSubmitted, joinedRegistered == null ? registered : joinedRegistered, personal, p);
+    if (joined.score() <= best.score()) {
+      return best;
+    }
+    EnumSet<ReasonCode> reasons = joined.reasons().clone();
+    reasons.add(ReasonCode.WORD_SPACING_DIFFERENT);
+    return new Result(joined.score(), MatchOutcome.weaker(joined.ceiling(), MatchOutcome.CLOSE_MATCH), reasons);
+  }
+
+  /**
    * Compares two names. A hyphenated word that one side wrote run together (SmithJones for
    * Smith-Jones) is retried with hyphenated words merged; if that scores better it counts as one
    * edit, so at most a close match.
    */
-  static Result compare(ParsedName submitted, ParsedName registered, boolean personal, RulePack p) {
+  private static Result compareHyphenated(ParsedName submitted, ParsedName registered, boolean personal, RulePack p) {
     Result base = compareTokens(submitted, registered, personal, p);
     ParsedName mergedSubmitted = mergeHyphenated(submitted);
     ParsedName mergedRegistered = mergeHyphenated(registered);
@@ -149,9 +218,7 @@ final class NameComparator {
     for (Token t : name.tokens()) {
       if (t.joinedToPrevious() && !out.isEmpty()) {
         Token prev = out.remove(out.size() - 1);
-        out.add(new Token(prev.lower() + t.lower(), prev.norm() + t.norm(), prev.canon() + t.canon(), prev.alt() + t.alt(), prev.transliterated() || t.transliterated(), prev.skel() + t.skel(),
-            prev.pattern() + t.pattern(), prev.joinedToPrevious(), prev.table() + t.table(), prev.phonetic().isEmpty() || t.phonetic().isEmpty() ? "" : prev.phonetic() + t.phonetic(),
-            prev.twoSpellings() || t.twoSpellings()));
+        out.add(join(prev, t));
       } else {
         out.add(t);
       }
@@ -159,7 +226,128 @@ final class NameComparator {
     if (out.size() == name.tokens().size()) {
       return null;
     }
-    return new ParsedName(List.copyOf(out), name.honorificStripped(), name.legalForm(), name.legalFormText(), name.lookalikeWords());
+    return withTokens(name, out);
+  }
+
+  private static ParsedName joinSplitWords(ParsedName name, ParsedName other) {
+    List<Token> joined = joinSplitWords(name.tokens(), other.tokens());
+    return joined == null ? null : withTokens(name, joined);
+  }
+
+  /**
+   * Joins each run of two or three neighbouring words that together spell one word of the other
+   * name; returns null if there is none. Only an exact spelling counts, so joining cannot bring
+   * different names closer (Abdul Rahman and Abdulrahim).
+   *
+   * <p>Most names have nothing to join, and a long name has many runs, so a run is first ruled out
+   * by its first letter and its length, without building anything.
+   */
+  static List<Token> joinSplitWords(List<Token> tokens, List<Token> other) {
+    long firstLetters = 0;
+    int longest = 0;
+    for (int j = 0; j < other.size(); j++) {
+      Token word = other.get(j);
+      firstLetters |= firstLetterBit(word);
+      longest = Math.max(longest, longestSpelling(word));
+    }
+    List<Token> out = null;
+    int i = 0;
+    while (i < tokens.size()) {
+      Token joined = null;
+      int length = (firstLetters & firstLetterBit(tokens.get(i))) == 0 ? 1 : Math.min(MAX_SPLIT_WORDS, tokens.size() - i);
+      while (length >= 2 && joined == null) {
+        joined = joinIfOneWord(tokens, i, length, other, longest);
+        if (joined == null) {
+          length--;
+        }
+      }
+      if (joined != null) {
+        if (out == null) {
+          out = new ArrayList<>(tokens.subList(0, i));
+        }
+        out.add(joined);
+        i += length;
+      } else {
+        if (out != null) {
+          out.add(tokens.get(i));
+        }
+        i++;
+      }
+    }
+    return out;
+  }
+
+  /** One bit for the word's first letter; letters may share a bit, so only a missing bit tells. */
+  private static long firstLetterBit(Token word) {
+    return word.norm().isEmpty() ? 0 : 1L << (word.norm().charAt(0) & 63);
+  }
+
+  /** Length of the longest spelling of the word that {@link Token#sameFolded} accepts. */
+  private static int longestSpelling(Token word) {
+    int folded = Math.max(Math.max(word.norm().length(), word.alt().length()), word.table().length());
+    return Math.max(folded, longestWrittenOut(word.lower().length(), word.twoSpellings()));
+  }
+
+  // A letter with two spellings is written out as at most two letters.
+  private static int longestWrittenOut(int length, boolean twoSpellings) {
+    return twoSpellings ? 2 * length : length;
+  }
+
+  private static Token joinIfOneWord(List<Token> tokens, int from, int length, List<Token> other, int longest) {
+    int norm = 0;
+    int alt = 0;
+    int table = 0;
+    int lower = 0;
+    boolean twoSpellings = false;
+    for (int k = from; k < from + length; k++) {
+      Token t = tokens.get(k);
+      norm += t.norm().length();
+      alt += t.alt().length();
+      table += t.table().length();
+      lower += t.lower().length();
+      twoSpellings |= t.twoSpellings();
+    }
+    if (Math.min(Math.min(norm, alt), Math.min(table, lower)) > longest) {
+      return null;
+    }
+    Token joined = null;
+    for (int j = 0; j < other.size(); j++) {
+      Token word = other.get(j);
+      if (!sameFirstLetter(tokens.get(from), word)) {
+        continue;
+      }
+      // The lengths must fit one of the comparisons in Token.sameFolded.
+      int wordNorm = word.norm().length();
+      int wordLower = word.lower().length();
+      boolean mayFit = norm == wordNorm || alt == wordNorm || norm == word.alt().length() || table == word.table().length()
+          || ((twoSpellings || word.twoSpellings()) && lower <= longestWrittenOut(wordLower, word.twoSpellings()) && wordLower <= longestWrittenOut(lower, twoSpellings));
+      if (!mayFit) {
+        continue;
+      }
+      if (joined == null) {
+        joined = tokens.get(from);
+        for (int k = from + 1; k < from + length; k++) {
+          joined = join(joined, tokens.get(k));
+        }
+      }
+      if (joined.sameFolded(word)) {
+        return joined;
+      }
+    }
+    return null;
+  }
+
+  private static boolean sameFirstLetter(Token a, Token b) {
+    return !a.norm().isEmpty() && !b.norm().isEmpty() && a.norm().charAt(0) == b.norm().charAt(0);
+  }
+
+  static Token join(Token a, Token b) {
+    return new Token(a.lower() + b.lower(), a.norm() + b.norm(), a.canon() + b.canon(), a.alt() + b.alt(), a.transliterated() || b.transliterated(), a.skel() + b.skel(), a.pattern() + b.pattern(),
+        a.joinedToPrevious(), a.table() + b.table(), a.phonetic().isEmpty() || b.phonetic().isEmpty() ? "" : a.phonetic() + b.phonetic(), a.twoSpellings() || b.twoSpellings());
+  }
+
+  private static ParsedName withTokens(ParsedName name, List<Token> tokens) {
+    return new ParsedName(List.copyOf(tokens), name.honorificStripped(), name.legalForm(), name.legalFormText(), name.lookalikeWords());
   }
 
   private static Result compareTokens(ParsedName submitted, ParsedName registered, boolean personal, RulePack p) {

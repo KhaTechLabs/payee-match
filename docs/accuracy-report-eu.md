@@ -1,8 +1,8 @@
 # Accuracy report v1: EU matching
 
-Rule pack `eu@0.1.0` (which extends `uk`), library `0.1.0-SNAPSHOT`. Date: 2026-12-17; findings 11
-and 12 and the golden figures updated on 2026-12-18. All figures re-measured on 2026-12-22 for the
-settings added since (finding 13).
+Library 0.2.0, rule pack `eu@0.2.0` (which extends `uk`). All figures measured on 2026-12-31 (finding 16).
+First published on 2026-12-17 for `eu@0.1.0`; findings 11 and 12 were added on 2026-12-18, and all figures
+re-measured on 2026-12-22 for the settings added since (finding 13).
 Configuration: `MatchConfig.epcRecommendations()`, which keeps the default thresholds (match 0.92,
 close match 0.78) and adds eight policies:
 - a trade name can match;
@@ -35,7 +35,7 @@ same after every fix below.
 | Dataset | Pairs | Names | Labels |
 |---|---|---|---|
 | Synthetic EU, seed 42 | 20,000 | Written by the project for 12 countries; 70% personal, 30% business | From the variation applied, following the EPC recommendations |
-| EU golden | 112 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; no known gaps left |
+| EU golden | 121 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; no known gaps left |
 | GLEIF, Latin script | 109,914 | 57,064 active entity names, 2,000 per country (fewer where the register has fewer), from the golden copy of 22 December 2026 | Different entities: true by construction. Same entity: from the variation applied |
 | GLEIF, other scripts | 2,230 | Greek, Bulgarian and Cypriot entity names held in Greek or Cyrillic, with the ASCII name from the same record | Real: the same LEI record. Reported, not gated (see finding 6) |
 
@@ -47,14 +47,14 @@ one group, so the right answer is unclear.
 
 ## Results
 
-| Metric | Synthetic EU | EU golden (all 112) | GLEIF | Gate |
+| Metric | Synthetic EU | EU golden (all 121) | GLEIF | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
-| False rejection: same entity returned `NO_MATCH` | 0.35% | 0.00% | 0.16% | < 1.5% |
+| False rejection: same entity returned `NO_MATCH` | 0.35% | 0.00% | 0.18% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.08% | < 1% |
-| False close: different entity returned `CLOSE_MATCH` | 11.60% | 33.33% | 0.44% | reported |
-| Friction: same entity, not a clean `MATCH` | 37.76% | 27.37% | 41.40% | reported |
+| False close: different entity returned `CLOSE_MATCH` | 11.60% | 35.29% | 0.44% | reported |
+| Friction: same entity, not a clean `MATCH` | 37.76% | 29.41% | 41.40% | reported |
 
 Every gate passes:
 - **Synthetic EU:** gated in every build.
@@ -333,6 +333,22 @@ wrong. The same answer comes with the new settings off. The generator now leaves
 (`I` for `l`, `0` for `o`) out of the legal form and drops that pair. A Greek or Cyrillic letter is
 still placed anywhere, because mixing scripts is a spoof in any word (finding 1 was one in a Hungarian
 legal form). `S.à r.l.` was added to the legal forms the generator recognises.
+
+### 16. Compared with 0.1.0 on the same names (fewer false matches when the type is unknown)
+
+The 109,914 Latin-script pairs of the 22 December sample were run with the 0.1.0 code and with the code of
+31 December, both with the EPC preset:
+
+- **Accounts known to be businesses:** no outcome changed.
+- **Account type `UNKNOWN`:** 0.1.0 returned `MATCH` for 34 pairs of different entities (0.08%), such as
+  two companies whose names differ by one word before a long legal form. The extra word was read as a
+  middle name. All 34 are now `CLOSE_MATCH`, so false acceptance is 0.00%. One more pair went from
+  `CLOSE_MATCH` to `NO_MATCH`, because the last word of a company name no longer counts as a surname.
+- **Legal forms written before the name** are hardly tested here: the variations only leave out a legal
+  form at the end. That rule is checked on made-up names, and here only for doing no harm.
+
+The false rejection figure in the results table was corrected from 0.16% to 0.18% at the same time. It had
+been left at the 17 December value (finding 13); 0.1.0 also gives 0.18% on this sample.
 
 ## Known gaps in the golden set
 

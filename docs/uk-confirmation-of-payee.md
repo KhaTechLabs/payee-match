@@ -66,7 +66,8 @@ return codec.encodeResponse(response);
 | Name does not match | `NO_MATCH` | `ANNM` | no |
 
 - **Account type** counts as different only when both the payer's choice and your record are
-  known. If you do not record the type, use `AccountType.UNKNOWN`.
+  known. If you do not record the type, use `AccountType.UNKNOWN`, which matches more
+  cautiously (see [Account types](configuration.md#account-types)).
 - **Name disclosure** follows the matcher's `DisclosurePolicy` (see the
   [configuration guide](configuration.md)). Public CoP material says the payer is shown the actual
   account name on a close match, so for UK CoP keep the default, which returns it with `MBAM`,

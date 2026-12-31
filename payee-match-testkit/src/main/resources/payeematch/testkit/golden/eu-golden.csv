@@ -111,3 +111,12 @@ B031,Acme Ltd,Acme Teoranta,BUSINESS,IE,MATCH_REQUIRED,legal-form-other-language
 B032,Acme Holdings Ltd,Acme Holdings Limited,BUSINESS,MT,MATCH_REQUIRED,legal-form-variant,BUSINESS,golden
 B033,Nokia Oyj,Nokia Oyj,BUSINESS,FI,MATCH_REQUIRED,exact,BUSINESS,golden
 B034,Sparkasse Nord,Sparkasse Süd,BUSINESS,DE,NEVER_MATCH,different-company,BUSINESS,golden
+E079,Jean Pierre Martin,Jeanpierre Martin,PERSONAL,FR,MATCH_OR_CLOSE,split-word,FR,golden
+E080,Jan Vanderberg,Jan Van Der Berg,PERSONAL,NL,MATCH_OR_CLOSE,split-word,NL,golden
+E081,Maria De Souza,Maria Desouza,PERSONAL,PT,MATCH_OR_CLOSE,split-word,PT,golden
+B035,Boulangerie Martin,SARL Boulangerie Martin,BUSINESS,FR,MATCH_REQUIRED,legal-form-first,BUSINESS,golden
+B036,Boulangerie Martin SARL,SARL Boulangerie Martin,BUSINESS,FR,MATCH_REQUIRED,legal-form-first,BUSINESS,golden
+B037,Dupont,SA Dupont,BUSINESS,FR,MATCH_OR_CLOSE,legal-form-first,BUSINESS,golden
+B038,Baltic Foods UAB,"UAB ""Baltic Foods""",BUSINESS,LT,MATCH_REQUIRED,legal-form-first,BUSINESS,golden
+B039,SAS Boulangerie Martin,SARL Boulangerie Martin,BUSINESS,FR,NEVER_MATCH,legal-form-mismatch,BUSINESS,golden
+B040,Roma,AS Roma,BUSINESS,IT,NEVER_MATCH,different-company,BUSINESS,golden

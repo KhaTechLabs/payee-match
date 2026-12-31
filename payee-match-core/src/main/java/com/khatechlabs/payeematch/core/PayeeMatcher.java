@@ -181,16 +181,17 @@ public final class PayeeMatcher {
   }
 
   private Scored scoreVariant(String variant, List<Candidate> candidates, MatchRequest request, RulePack pack, Parses parses, boolean personal) {
+    boolean knownPerson = request.accountType() == AccountType.PERSONAL;
     List<String> parts = personal ? jointParts(variant, pack) : List.of(variant);
     checkHolders("submittedName", parts);
     if (parts.size() < 2) {
-      return bestAgainst(parts.get(0), candidates, pack, parses, personal);
+      return bestAgainst(parts.get(0), candidates, pack, parses, personal, knownPerson);
     }
     double min = 1.0;
     MatchOutcome ceiling = MatchOutcome.MATCH;
     EnumSet<ReasonCode> reasons = EnumSet.noneOf(ReasonCode.class);
     for (String part : parts) {
-      Scored s = bestAgainst(part, candidates, pack, parses, true);
+      Scored s = bestAgainst(part, candidates, pack, parses, true, knownPerson);
       min = Math.min(min, s.score());
       ceiling = MatchOutcome.weaker(ceiling, s.ceiling());
       reasons.addAll(s.reasons());
@@ -199,12 +200,16 @@ public final class PayeeMatcher {
     return finish(min, ceiling, reasons, request.registeredName());
   }
 
-  private Scored bestAgainst(String submitted, List<Candidate> candidates, RulePack pack, Parses parses, boolean personal) {
+  private Scored bestAgainst(String submitted, List<Candidate> candidates, RulePack pack, Parses parses, boolean personal, boolean knownPerson) {
     ParsedName s = parses.get(submitted, personal);
+    // The allowances for a surname alone and for a middle name are for people. With an unknown type
+    // the name may be a business (Hotel, Grand Hotel for Spa Hotel, Grand Spa Hotel), so they need a
+    // typed title (Mme Dupont) that shows a person is meant.
+    boolean isPerson = knownPerson || s.honorificStripped();
     Scored best = null;
     for (Candidate cand : candidates) {
       ParsedName c = cand.parsed();
-      NameComparator.Result r = NameComparator.compare(s, c, personal, pack);
+      NameComparator.Result r = NameComparator.compare(s, c, personal, pack, config.matchThreshold());
       MatchOutcome ceiling = r.ceiling();
       EnumSet<ReasonCode> reasons = r.reasons();
       if (reasons.contains(ReasonCode.LEGAL_FORM_MISMATCH)) {
@@ -212,6 +217,9 @@ public final class PayeeMatcher {
       }
       if (!personal && reasons.contains(ReasonCode.TOKENS_UNMATCHED)) {
         ceiling = MatchOutcome.weaker(ceiling, config.unmatchedBusinessWords());
+      }
+      if (personal && !isPerson && (reasons.contains(ReasonCode.TOKENS_UNMATCHED) || reasons.contains(ReasonCode.MIDDLE_NAME_OMITTED))) {
+        ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       }
       if (!personal && config.abbreviationIsCloseMatch() && reasons.contains(ReasonCode.ABBREVIATION_EXPANDED)) {
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
@@ -223,7 +231,7 @@ public final class PayeeMatcher {
         ceiling = MatchOutcome.weaker(ceiling, MatchOutcome.CLOSE_MATCH);
       }
       Scored scored = finish(r.score(), ceiling, reasons, cand.display());
-      if (personal && config.surnameAloneIsCloseMatch() && scored.outcome() == MatchOutcome.NO_MATCH && ceiling != MatchOutcome.NO_MATCH && NameComparator.isSurnameAlone(s, c)) {
+      if (personal && isPerson && config.surnameAloneIsCloseMatch() && scored.outcome() == MatchOutcome.NO_MATCH && ceiling != MatchOutcome.NO_MATCH && NameComparator.isSurnameAlone(s, c)) {
         reasons.add(ReasonCode.SURNAME_ONLY);
         scored = new Scored(Math.max(r.score(), config.closeMatchThreshold()), ceiling, reasons, cand.display(), MatchOutcome.CLOSE_MATCH);
       }

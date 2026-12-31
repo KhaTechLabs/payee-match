@@ -52,7 +52,7 @@ class RulePackTest {
 
     RulePack pack = load("acme");
 
-    assertEquals("acme@1+uk@0.1.0", pack.ruleSetVersion());
+    assertEquals("acme@1+uk@0.2.0", pack.ruleSetVersion());
     assertEquals(Set.of("GB"), pack.countries());
     assertTrue(has(pack, "Madge Hill", "Margaret Hill", ReasonCode.NICKNAME_MATCH));
     assertTrue(has(pack, "Peggy Hill", "Margaret Hill", ReasonCode.NICKNAME_MATCH));
@@ -111,7 +111,7 @@ class RulePackTest {
 
     RulePack pack = load("unit");
 
-    assertEquals("unit@3+group@2+uk@0.1.0", pack.ruleSetVersion());
+    assertEquals("unit@3+group@2+uk@0.2.0", pack.ruleSetVersion());
     assertEquals(Set.of("IM"), pack.countries());
   }
 
@@ -168,7 +168,7 @@ class RulePackTest {
     RulePack pack = load("mix");
 
     // eu extends uk; uk is read once, before eu.
-    assertEquals("mix@1+eu@0.1.0+uk@0.1.0", pack.ruleSetVersion());
+    assertEquals("mix@1+eu@0.2.0+uk@0.2.0", pack.ruleSetVersion());
     assertTrue(pack.countries().containsAll(Set.of("GB", "DE", "FR")));
   }
 
@@ -177,7 +177,7 @@ class RulePackTest {
     RulePack pack = RulePack.classpath("uk", "eu");
 
     assertEquals("uk+eu", pack.id());
-    assertEquals("uk+eu@eu@0.1.0+uk@0.1.0", pack.ruleSetVersion());
+    assertEquals("uk+eu@eu@0.2.0+uk@0.2.0", pack.ruleSetVersion());
     assertTrue(pack.countries().containsAll(Set.of("GB", "DE")));
   }
 

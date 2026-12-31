@@ -64,7 +64,7 @@
 
   <properties>
     <!-- The one place the version is set. Release with -Drevision=<version> or edit this line. -->
-    <revision>0.1.0</revision>
+    <revision>0.2.0</revision>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <!-- Whole build targets 17 for now (local JDK is 18). Non-core modules move to 21 later. -->
@@ -78,10 +78,10 @@
     <nimbus-jose-jwt.version>10.11.1</nimbus-jose-jwt.version>
     <bouncycastle.version>1.87</bouncycastle.version>
     <!-- Same lines as the Spring Boot version the starter is built against. -->
-    <jackson.version>3.1.8</jackson.version>
+    <jackson.version>3.1.9</jackson.version>
     <slf4j.version>2.0.20</slf4j.version>
-    <micrometer.version>1.18.0</micrometer.version>
-    <logback.version>1.6.6</logback.version>
+    <micrometer.version>1.18.1</micrometer.version>
+    <logback.version>1.6.8</logback.version>
     <assertj.version>3.27.7</assertj.version>
     <mockito.version>5.24.0</mockito.version>
     <errorprone.version>2.36.0</errorprone.version>

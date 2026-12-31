@@ -45,7 +45,7 @@ class EuRulePackTest {
   void servesEuropeanCountriesAndLeavesGreatBritainToTheUkPack() {
     assertTrue(EU.countries().containsAll(List.of("DE", "FR", "IE", "BG", "GR", "PL", "SE", "NO")));
     assertFalse(EU.countries().contains("GB"));
-    assertEquals("0.1.0+uk@0.1.0", EU.version());
+    assertEquals("0.2.0+uk@0.2.0", EU.version());
   }
 
   @ParameterizedTest

@@ -84,3 +84,16 @@ G084,ImperiaI Financials Ltd,IMPERIAL FINANCIALS LTD,BUSINESS,GB,NO_MATCH_REQUIR
 G085,Dаvies & Davies Medical Ltd,DAVIES & DAVIES MEDICAL LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-repeated-word,BUSINESS,golden
 G086,Aquamаcs T/A Aquamacs Ltd,AQUAMACS T/A AQUAMACS LTD,BUSINESS,GB,NO_MATCH_REQUIRED,spoof-in-trading-name,BUSINESS,golden
 G087,Davies & Davies Medical Ltd,DAVIES & DAVIES MEDICAL LTD,BUSINESS,GB,MATCH_REQUIRED,case,BUSINESS,golden
+G088,Abdul Rahman Khan,Abdulrahman Khan,PERSONAL,GB,MATCH_OR_CLOSE,split-word,ARABIC,golden
+G089,Xiaoming Zhang,Xiao Ming Zhang,PERSONAL,GB,MATCH_OR_CLOSE,split-word,EAST_ASIAN,golden
+G090,Oluwa Seun Adeyemi,Oluwaseun Adeyemi,PERSONAL,GB,MATCH_OR_CLOSE,split-word,AFRICAN,golden
+G091,Mary Ann Smith,Maryann Smith,PERSONAL,GB,MATCH_OR_CLOSE,split-word,BRITISH_IRISH,golden
+G092,Green Wood Ltd,Greenwood Limited,BUSINESS,GB,MATCH_OR_CLOSE,split-word,,golden
+G093,Abdul Rahman Khan,Abdulrahim Khan,PERSONAL,GB,NEVER_MATCH,different-second-part,ARABIC,golden
+G094,Abdul Rаhman Khan,Abdulrahman Khan,PERSONAL,GB,NO_MATCH_REQUIRED,spoof,ARABIC,golden
+G095,Md Rahman,Mohammed Rahman,PERSONAL,GB,MATCH_OR_CLOSE,nickname,SOUTH_ASIAN,golden
+G096,Sam Jones,Samantha Jones,PERSONAL,GB,MATCH_OR_CLOSE,nickname,BRITISH_IRISH,golden
+G097,Alex Smith,Alexandra Smith,PERSONAL,GB,MATCH_OR_CLOSE,nickname,BRITISH_IRISH,golden
+G098,Emeka Okafor,Chukwuemeka Okafor,PERSONAL,GB,MATCH_OR_CLOSE,nickname,AFRICAN,golden
+G099,Univ of Leeds,University of Leeds,BUSINESS,GB,MATCH_OR_CLOSE,abbreviation,,golden
+G100,Samuel Jones,Samantha Jones,PERSONAL,GB,NEVER_MATCH,different-first-name,BRITISH_IRISH,golden

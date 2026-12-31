@@ -23,6 +23,11 @@ your payees: real customers' names, typos and account types differ from these se
 
 - **No real personal-name data.** Personal names are measured on synthetic and hand-written pairs
   only. Nicknames, transliteration and phonetic matching need your data to judge.
+- **A split name with a typo.** `Abdul Rahman` and `Abdulrahman` are a close match, but only when the
+  spelling is otherwise the same: `Abdul Rahmen` against `Abdulrahman` is `NO_MATCH`.
+- **Ambiguous business abbreviations are left out.** `Med` for `Medical` and `Consulting` for
+  `Consultancy` are not treated as equal, so such names are usually `NO_MATCH`. Add them to [your own rule
+  pack](configuration.md#adding-and-removing-rules) if they are safe for your customers.
 - **Scheme documents that need membership are not included.** The UK Confirmation of Payee rules
   and API specification, and the EPC's participant-only material, are for you to check against. The
   rows marked "Check" in [UK conformance](uk-requirements-conformance.md) cannot be settled
