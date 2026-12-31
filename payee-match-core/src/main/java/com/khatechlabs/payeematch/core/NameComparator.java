@@ -110,8 +110,8 @@ final class NameComparator {
     if (isSettled(best, matchThreshold)) {
       return best;
     }
-    ParsedName joinedSubmitted = joinSplitWords(submitted, registered.tokens());
-    ParsedName joinedRegistered = joinSplitWords(registered, submitted.tokens());
+    ParsedName joinedSubmitted = joinSplitWords(submitted, registered);
+    ParsedName joinedRegistered = joinSplitWords(registered, submitted);
     if (joinedSubmitted == null && joinedRegistered == null) {
       return best;
     }
@@ -229,20 +229,34 @@ final class NameComparator {
     return withTokens(name, out);
   }
 
+  private static ParsedName joinSplitWords(ParsedName name, ParsedName other) {
+    List<Token> joined = joinSplitWords(name.tokens(), other.tokens());
+    return joined == null ? null : withTokens(name, joined);
+  }
+
   /**
    * Joins each run of two or three neighbouring words that together spell one word of the other
    * name; returns null if there is none. Only an exact spelling counts, so joining cannot bring
    * different names closer (Abdul Rahman and Abdulrahim).
+   *
+   * <p>Most names have nothing to join, and a long name has many runs, so a run is first ruled out
+   * by its first letter and its length, without building anything.
    */
-  private static ParsedName joinSplitWords(ParsedName name, List<Token> other) {
-    List<Token> tokens = name.tokens();
+  static List<Token> joinSplitWords(List<Token> tokens, List<Token> other) {
+    long firstLetters = 0;
+    int longest = 0;
+    for (int j = 0; j < other.size(); j++) {
+      Token word = other.get(j);
+      firstLetters |= firstLetterBit(word);
+      longest = Math.max(longest, longestSpelling(word));
+    }
     List<Token> out = null;
     int i = 0;
     while (i < tokens.size()) {
       Token joined = null;
-      int length = Math.min(MAX_SPLIT_WORDS, tokens.size() - i);
+      int length = (firstLetters & firstLetterBit(tokens.get(i))) == 0 ? 1 : Math.min(MAX_SPLIT_WORDS, tokens.size() - i);
       while (length >= 2 && joined == null) {
-        joined = joinIfOneWord(tokens, i, length, other);
+        joined = joinIfOneWord(tokens, i, length, other, longest);
         if (joined == null) {
           length--;
         }
@@ -260,14 +274,54 @@ final class NameComparator {
         i++;
       }
     }
-    return out == null ? null : withTokens(name, out);
+    return out;
   }
 
-  private static Token joinIfOneWord(List<Token> tokens, int from, int length, List<Token> other) {
+  /** One bit for the word's first letter; letters may share a bit, so only a missing bit tells. */
+  private static long firstLetterBit(Token word) {
+    return word.norm().isEmpty() ? 0 : 1L << (word.norm().charAt(0) & 63);
+  }
+
+  /** Length of the longest spelling of the word that {@link Token#sameFolded} accepts. */
+  private static int longestSpelling(Token word) {
+    int folded = Math.max(Math.max(word.norm().length(), word.alt().length()), word.table().length());
+    return Math.max(folded, longestWrittenOut(word.lower().length(), word.twoSpellings()));
+  }
+
+  // A letter with two spellings is written out as at most two letters.
+  private static int longestWrittenOut(int length, boolean twoSpellings) {
+    return twoSpellings ? 2 * length : length;
+  }
+
+  private static Token joinIfOneWord(List<Token> tokens, int from, int length, List<Token> other, int longest) {
+    int norm = 0;
+    int alt = 0;
+    int table = 0;
+    int lower = 0;
+    boolean twoSpellings = false;
+    for (int k = from; k < from + length; k++) {
+      Token t = tokens.get(k);
+      norm += t.norm().length();
+      alt += t.alt().length();
+      table += t.table().length();
+      lower += t.lower().length();
+      twoSpellings |= t.twoSpellings();
+    }
+    if (Math.min(Math.min(norm, alt), Math.min(table, lower)) > longest) {
+      return null;
+    }
     Token joined = null;
-    for (Token word : other) {
-      // Cheap test first: most pairs of names have nothing to join.
+    for (int j = 0; j < other.size(); j++) {
+      Token word = other.get(j);
       if (!sameFirstLetter(tokens.get(from), word)) {
+        continue;
+      }
+      // The lengths must fit one of the comparisons in Token.sameFolded.
+      int wordNorm = word.norm().length();
+      int wordLower = word.lower().length();
+      boolean mayFit = norm == wordNorm || alt == wordNorm || norm == word.alt().length() || table == word.table().length()
+          || ((twoSpellings || word.twoSpellings()) && lower <= longestWrittenOut(wordLower, word.twoSpellings()) && wordLower <= longestWrittenOut(lower, twoSpellings));
+      if (!mayFit) {
         continue;
       }
       if (joined == null) {
@@ -287,7 +341,7 @@ final class NameComparator {
     return !a.norm().isEmpty() && !b.norm().isEmpty() && a.norm().charAt(0) == b.norm().charAt(0);
   }
 
-  private static Token join(Token a, Token b) {
+  static Token join(Token a, Token b) {
     return new Token(a.lower() + b.lower(), a.norm() + b.norm(), a.canon() + b.canon(), a.alt() + b.alt(), a.transliterated() || b.transliterated(), a.skel() + b.skel(), a.pattern() + b.pattern(),
         a.joinedToPrevious(), a.table() + b.table(), a.phonetic().isEmpty() || b.phonetic().isEmpty() ? "" : a.phonetic() + b.phonetic(), a.twoSpellings() || b.twoSpellings());
   }
