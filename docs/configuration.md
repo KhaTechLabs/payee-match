@@ -32,7 +32,7 @@ MatchResult result =
 | Single joint holder | `withSingleJointHolderCanMatch(bool)` | `true` | When `false`, matching only one holder of a joint account gives at most `CLOSE_MATCH`. |
 | Trading name | `withTradingNameCanMatch(bool)` | `false` | When `true`, matching a trading name can give `MATCH`; otherwise at most `CLOSE_MATCH`. |
 | Second surname left out | `withSecondSurnameOmittedIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the registered name without its last word, with at least two words left and each the same (`José García` for `José García López`, as is common in Spain), is a `CLOSE_MATCH` with `SECOND_SURNAME_OMITTED`. Otherwise the score decides, which usually gives `NO_MATCH`. |
-| Surname alone | `withSurnameAloneIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the surname alone (`Dupont` for `Jean Dupont`, or one part of a double-barrelled surname) is a `CLOSE_MATCH` with `SURNAME_ONLY`, and the registered name can be disclosed. Otherwise the score decides, which usually gives `NO_MATCH`. |
+| Surname alone | `withSurnameAloneIsCloseMatch(bool)` | `false` | When `true`, a personal name given as the surname alone (`Dupont` for `Jean Dupont`, or one part of a double-barrelled surname) is a `CLOSE_MATCH` with `SURNAME_ONLY`, and the registered name can be disclosed. When the account type is `UNKNOWN`, only with a typed title (`Mme Dupont`), because the name may be a business (`Hotel` for `Spa Hotel`). Otherwise the score decides, which usually gives `NO_MATCH`. |
 | Request limits | `withLimits(new MatchLimits(chars, words, listSize))` | 256 / 32 / 8 | Requests above a limit throw `RequestLimitExceededException` before any matching. |
 
 ## EU Verification of Payee
@@ -76,6 +76,7 @@ before enabling it. If you disclose nothing, `MatchResult.matchedName()` is empt
 `MatchRequest.of(submitted, registered, accountType, country)` takes `PERSONAL`, `BUSINESS` or
 `UNKNOWN`. `UNKNOWN` (also used when the type is `null`) treats the account as a business if either
 name has a legal form and otherwise keeps the better of the personal and business results.
+Pass the real type when you have it: with `UNKNOWN`, a surname given alone counts only with a title.
 
 ## Rule packs
 

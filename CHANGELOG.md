@@ -20,6 +20,11 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
   Foods` are now read like `Boulangerie Martin SARL`. A form of up to three letters may be part of the name
   (`SAS Institute`), so it gives a full match only when both names carry it, otherwise a close match. The
   forms are listed in the new pack file `leading-legal-forms.txt`. The pack version is now `eu@0.2.0`.
+- **A surname alone needs a person** (`surnameAloneIsCloseMatch`, on in the EPC preset): when the account
+  type is `UNKNOWN`, one typed word that is the last word of the registered name is no longer a close match,
+  because the name may be a business (`Hotel` for `Spa Hotel`), and a close match returns the registered name.
+  It still is with a typed title (`Mme Dupont` for `Marie Dupont`), and for `PERSONAL` accounts. If you do not
+  record account types, more payers who type only a surname now get `NO_MATCH`.
 
 ## 0.1.0 (2026-12-28)
 

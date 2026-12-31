@@ -66,11 +66,7 @@ class LeadingLegalFormTest {
   @CsvSource({"EV Charging,Charging", "PC Repairs,Repairs", "Spa Hotel,Hotel", "AS Roma,Roma", "CV Writing,Writing", "Limited Editions,Editions", "SARL Dupont,SARL Martin", "SARL Dupont,Martin",
       "SA Dupont,SA Martin"})
   void otherNamesStayNoMatch(String a, String b) {
-    // Business accounts only: with an unknown type the EPC preset also reads "Hotel" as a surname alone.
-    for (MatchConfig config : CONFIGS) {
-      assertEquals(MatchOutcome.NO_MATCH, evaluate(config, a, b, AccountType.BUSINESS).outcome(), a + " | " + b);
-      assertEquals(MatchOutcome.NO_MATCH, evaluate(config, b, a, AccountType.BUSINESS).outcome(), b + " | " + a);
-    }
+    both(a, b, MatchOutcome.NO_MATCH);
   }
 
   @Test
