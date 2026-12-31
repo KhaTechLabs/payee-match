@@ -7,6 +7,13 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
 
 ## Unreleased
 
+## 0.2.0 (2026-12-31)
+
+Still a release for evaluation (see [Evaluating payee-match](docs/evaluating.md)). It brings a security fix for the
+Spring Boot starter, and better matching of split names, short forms and legal forms.
+Some names now get a different answer than in 0.1.0, for every account type and most of all for `UNKNOWN`: test it
+on your own data before you upgrade. No public class, method or setting was removed or changed.
+
 - **Security: Spring Boot 4.2.1 with Tomcat 11.0.30** (`payee-match-responder-spring-boot-starter`): 0.1.0
   brings Tomcat 11.0.27, which has known vulnerabilities (among them GHSA-hjgg-fgrg-v37h), unless your
   application manages a newer version. Tomcat 11.0.29 fixes only part of them. If you stay on 0.1.0, move
@@ -34,6 +41,8 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
   the typed name has no title. `Grand Hotel` for `Grand Spa Hotel` was a `MATCH`, because `Spa` was read as a
   middle name. `John Smith` for `John Paul Smith` is now a close match there too, and returns the registered
   name with the default disclosure policy. `PERSONAL` and `BUSINESS` accounts are unchanged.
+- **Speed**: ordinary checks take about as long as in 0.1.0. The largest requests the limits allow are about 10%
+  to 25% slower, because of the check for split names. See the [performance report](docs/performance-report.md).
 
 ## 0.1.0 (2026-12-28)
 
