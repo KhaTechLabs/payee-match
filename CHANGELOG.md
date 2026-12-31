@@ -12,6 +12,10 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
   `Green Wood Ltd` and `Greenwood Ltd`) is now a `CLOSE_MATCH` with the new reason code
   `WORD_SPACING_DIFFERENT`. It was `NO_MATCH`. With the default disclosure policy, such a close match
   returns the registered name.
+- **More short forms in the UK rule pack**, which the EU pack builds on: women's names that share a short
+  form with a man's (`Sam` for `Samantha`, `Alex` for `Alexandra`), spellings and abbreviations of
+  `Mohammed` (`Md`, `Mohd`), common West African short forms (`Emeka` for `Chukwuemeka`) and `Univ` for
+  `University`. The pack version is now `uk@0.2.0`.
 
 ## 0.1.0 (2026-12-28)
 

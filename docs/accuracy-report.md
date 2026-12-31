@@ -1,6 +1,7 @@
 # Accuracy report v1: UK matching
 
-Engine and rule pack `uk@0.1.0`, library `0.1.0-SNAPSHOT`. Date: 2026-12-16, re-measured on 2026-12-23 (finding 6). Default thresholds:
+Engine and rule pack `uk@0.1.0`, library `0.1.0-SNAPSHOT`; synthetic and golden figures re-measured on 2026-12-31 with
+`uk@0.2.0`, the Companies House figures not yet. Date: 2026-12-16, re-measured on 2026-12-23 (finding 6). Default thresholds:
 match 0.92, close match 0.78.
 
 This report replaces the first pass on synthetic data
@@ -22,7 +23,7 @@ updates. Each release gets a new version of this report.
 | Dataset | Pairs | Names | Labels |
 |---|---|---|---|
 | Synthetic, seed 42 | 20,000 | Written by the project; 70% personal, 30% business | From the variation applied |
-| Golden | 92 | Made up; personal and business | Chosen pair by pair; no known gaps left |
+| Golden | 98 | Made up; personal and business | Chosen pair by pair; no known gaps left |
 | Companies House | 97,793 | 50,000 live company names, snapshot of 23 December 2026 | Different companies: true by construction. Same company: from the variation applied |
 
 On Companies House names, 14 different-company pairs were left out because their names are the same
@@ -34,14 +35,14 @@ in one group, so the right answer is unclear.
 Account types as labelled. Forcing `UNKNOWN` gives the same figures to within 0.01 points on both
 generated datasets.
 
-| Metric | Synthetic | Golden (all 92) | Companies House | Gate |
+| Metric | Synthetic | Golden (all 98) | Companies House | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
 | False rejection: same entity returned `NO_MATCH` | 0.03% | 0.00% | 0.11% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.02% | < 1% |
-| False close: different entity returned `CLOSE_MATCH` | 10.64% | 22.22% | 0.06% | reported |
-| Friction: same entity, not a clean `MATCH` | 23.18% | 39.66% | 14.71% | reported |
+| False close: different entity returned `CLOSE_MATCH` | 10.64% | 21.05% | 0.06% | reported |
+| Friction: same entity, not a clean `MATCH` | 23.18% | 42.86% | 14.71% | reported |
 
 Every gate passes:
 - **Synthetic:** gated in every build.

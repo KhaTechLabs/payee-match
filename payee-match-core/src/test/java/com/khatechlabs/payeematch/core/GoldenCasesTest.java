@@ -33,6 +33,6 @@ class GoldenCasesTest {
       required.add(ReasonCode.valueOf(code));
     }
     assertTrue(result.reasonCodes().containsAll(required), () -> category + ": expected " + required + " in " + result.reasonCodes());
-    assertEquals("uk@0.1.0", result.ruleSetVersion());
+    assertEquals("uk@0.2.0", result.ruleSetVersion());
   }
 }

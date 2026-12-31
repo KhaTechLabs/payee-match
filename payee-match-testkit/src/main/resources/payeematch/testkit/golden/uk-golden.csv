@@ -91,3 +91,9 @@ G091,Mary Ann Smith,Maryann Smith,PERSONAL,GB,MATCH_OR_CLOSE,split-word,BRITISH_
 G092,Green Wood Ltd,Greenwood Limited,BUSINESS,GB,MATCH_OR_CLOSE,split-word,,golden
 G093,Abdul Rahman Khan,Abdulrahim Khan,PERSONAL,GB,NEVER_MATCH,different-second-part,ARABIC,golden
 G094,Abdul Rаhman Khan,Abdulrahman Khan,PERSONAL,GB,NO_MATCH_REQUIRED,spoof,ARABIC,golden
+G095,Md Rahman,Mohammed Rahman,PERSONAL,GB,MATCH_OR_CLOSE,nickname,SOUTH_ASIAN,golden
+G096,Sam Jones,Samantha Jones,PERSONAL,GB,MATCH_OR_CLOSE,nickname,BRITISH_IRISH,golden
+G097,Alex Smith,Alexandra Smith,PERSONAL,GB,MATCH_OR_CLOSE,nickname,BRITISH_IRISH,golden
+G098,Emeka Okafor,Chukwuemeka Okafor,PERSONAL,GB,MATCH_OR_CLOSE,nickname,AFRICAN,golden
+G099,Univ of Leeds,University of Leeds,BUSINESS,GB,MATCH_OR_CLOSE,abbreviation,,golden
+G100,Samuel Jones,Samantha Jones,PERSONAL,GB,NEVER_MATCH,different-first-name,BRITISH_IRISH,golden

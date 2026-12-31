@@ -2,7 +2,7 @@
 # Pairs: the golden cases, then SyntheticDataset seed 42, 20000 pairs. Made-up names.
 # Regenerate only for an intended change, and review the diff:
 # mvn -pl payee-match-testkit test -Dtest=UkOutcomeSnapshotTest -Dsnapshot.update=true
-# ruleSet: uk@0.1.0
+# ruleSet: uk@0.2.0
 # id	type	country	submitted	registered	answer	answer if type unknown
 G001	PERSONAL	GB	john smith	John Smith	MATCH 1.0000 EXACT_NORMALIZED	=
 G002	PERSONAL	GB	JOHN SMITH	John Smith	MATCH 1.0000 EXACT_NORMALIZED	=
@@ -30,7 +30,7 @@ G023	PERSONAL	GB	Amelia Smith Jones	Amelia Smith-Jones	MATCH 1.0000 EXACT_NORMAL
 G024	PERSONAL	GB	Sarah Jones	Sarah Jones & David Jones	MATCH 1.0000 JOINT_HOLDER_MATCH	=
 G025	PERSONAL	GB	Sarah and David Jones	Sarah Jones & David Jones	MATCH 1.0000 JOINT_HOLDER_MATCH	=
 G026	PERSONAL	GB	Steven Clarke	Stephen Clarke	CLOSE_MATCH 0.9199 NICKNAME_MATCH -> Stephen Clarke	=
-G027	PERSONAL	GB	Mohammed Khan	Muhammad Khan	CLOSE_MATCH 0.8929 EDIT_DIST_2 -> Muhammad Khan	=
+G027	PERSONAL	GB	Mohammed Khan	Muhammad Khan	CLOSE_MATCH 0.9199 NICKNAME_MATCH -> Muhammad Khan	=
 G028	PERSONAL	GB	Siobhan Murphy	Shivaun Murphy	CLOSE_MATCH 0.9199 NICKNAME_MATCH -> Shivaun Murphy	=
 G029	PERSONAL	GB	Wei Li	Li Wei	CLOSE_MATCH 0.9199 WORD_ORDER_DIFFERENT -> Li Wei	=
 G030	PERSONAL	GB	Olusegun Adeyemi	Olusegun Adeyemi	MATCH 1.0000 EXACT_NORMALIZED	=
@@ -96,6 +96,12 @@ G091	PERSONAL	GB	Mary Ann Smith	Maryann Smith	CLOSE_MATCH 0.9199 WORD_SPACING_DI
 G092	BUSINESS	GB	Green Wood Ltd	Greenwood Limited	CLOSE_MATCH 0.9199 SUFFIX_NORMALIZED,WORD_SPACING_DIFFERENT -> Greenwood Limited	=
 G093	PERSONAL	GB	Abdul Rahman Khan	Abdulrahim Khan	NO_MATCH 0.5333 TOKENS_UNMATCHED,BELOW_THRESHOLD	=
 G094	PERSONAL	GB	Abdul Rаhman Khan	Abdulrahman Khan	NO_MATCH 0.5333 TOKENS_UNMATCHED,HOMOGLYPH_PENALTY	=
+G095	PERSONAL	GB	Md Rahman	Mohammed Rahman	CLOSE_MATCH 0.9199 NICKNAME_MATCH -> Mohammed Rahman	=
+G096	PERSONAL	GB	Sam Jones	Samantha Jones	CLOSE_MATCH 0.9199 NICKNAME_MATCH -> Samantha Jones	=
+G097	PERSONAL	GB	Alex Smith	Alexandra Smith	CLOSE_MATCH 0.9199 NICKNAME_MATCH -> Alexandra Smith	=
+G098	PERSONAL	GB	Emeka Okafor	Chukwuemeka Okafor	CLOSE_MATCH 0.9199 NICKNAME_MATCH -> Chukwuemeka Okafor	=
+G099	BUSINESS	GB	Univ of Leeds	University of Leeds	MATCH 1.0000 ABBREVIATION_EXPANDED	=
+G100	PERSONAL	GB	Samuel Jones	Samantha Jones	NO_MATCH 0.5714 TOKENS_UNMATCHED,BELOW_THRESHOLD	=
 S1	PERSONAL	GB	LARS ANDRÉ SILVA	Lars André Silva	MATCH 1.0000 EXACT_NORMALIZED	=
 S2	PERSONAL	GB	Anna Wojciech Szymanski	Anna Wojciech Szymański	MATCH 1.0000 DIACRITIC_FOLDED	=
 S3	BUSINESS	GB	Sterling Services PLC	Sterling Services Ltd	CLOSE_MATCH 0.9199 LEGAL_FORM_MISMATCH -> Sterling Services Ltd	=
@@ -19942,7 +19948,7 @@ S19843	PERSONAL	GB	Ms Dimitri Jürgen Jansen	Dimitri Jürgen Jansen	MATCH 1.0000
 S19844	BUSINESS	GB	The Thames Systems PLC	Thames Systems PLC	MATCH 1.0000 EXACT_NORMALIZED	=
 S19845	PERSONAL	GB	  Min   Nguyen 	Min Nguyen	MATCH 1.0000 EXACT_NORMALIZED	=
 S19846	PERSONAL	GB	Ms Siobhan Johnson	Siobhan Johnson	MATCH 1.0000 TITLE_STRIPPED	=
-S19847	PERSONAL	GB	Mohamed Kumar	Mohammed Kumar	CLOSE_MATCH 0.9199 EDIT_DIST_1 -> Mohammed Kumar	=
+S19847	PERSONAL	GB	Mohamed Kumar	Mohammed Kumar	CLOSE_MATCH 0.9199 NICKNAME_MATCH -> Mohammed Kumar	=
 S19848	PERSONAL	GB	Hyun Lee	Hyun Lee & Xiaoming Lee	MATCH 1.0000 JOINT_HOLDER_MATCH	=
 S19849	BUSINESS	GB	Quantum Management Limited	Quantum Construction Limited	NO_MATCH 0.5000 TOKENS_UNMATCHED,BELOW_THRESHOLD	=
 S19850	BUSINESS	GB	Acme Media	Acme Properties	NO_MATCH 0.5000 TOKENS_UNMATCHED,BELOW_THRESHOLD	=

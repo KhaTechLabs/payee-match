@@ -52,3 +52,27 @@ gabrielle,gabby,gabi
 nathaniel,nat,nathan
 # Spellings of Irish names that look nothing like how they sound
 siobhan,shivaun,shevaun,sioban
+# Women's names whose short form is also listed above for a man's name. Each has its own line, so
+# that Samuel and Samantha both answer to Sam but not to each other.
+alexandra,alex,sandy,lexi
+samantha,sam,sammy
+christine,chris,chrissie
+christina,chris,chrissie,tina
+patricia,pat,patsy,trish,tricia
+frances,fran
+nicola,nicky,nikki
+charlotte,charlie,lottie
+philippa,pip,pippa
+natalie,nat
+# Spellings and written abbreviations of Mohammed
+mohammed,md,mohd,muhammad,mohamed,mohammad,mohamad,muhammed,muhamed,muhamad
+# West African names, usually shortened to their last part
+chukwuemeka,emeka
+oluwaseun,seun
+oluwatobi,tobi
+oluwafemi,femi
+olufemi,femi
+babatunde,tunde
+adebayo,bayo
+adekunle,kunle
+olakunle,kunle

@@ -32,3 +32,5 @@ saint,st,saint
 first,1st,first
 second,2nd,second
 third,3rd,third
+# Med is left out on purpose: it can also be Mediterranean, Media or Medicine.
+university,univ,university
