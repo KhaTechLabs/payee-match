@@ -163,6 +163,15 @@ result are those of all the packs, unless your pack declares its own `countries`
 lists its own countries, which replace those of `uk`: `extends=eu` brings the UK data but does not
 serve `GB`. Use `extends=uk,eu` to serve both.
 
+### Legal forms before the name
+
+`leading-legal-forms.txt` lists, one per line, the legal forms that may also stand before a business name
+(`SARL Boulangerie Martin`, `UAB Baltic Foods`). A form must also be in `legal-forms.csv`; otherwise the line
+has no effect. The EU pack lists French, Italian, Romanian and Baltic forms; the UK pack has none. Forms that often start an
+ordinary name are left out on purpose (`EV Charging`, `PC Repairs`, `AS Roma`). A form of up to three
+letters gives a full match only when both names carry it; on one side only it is at most a `CLOSE_MATCH`.
+Remove entries with `leading-legal-forms.remove.txt`.
+
 ### Copying the files
 
 The `uk` and `eu` packs are ordinary files in `payee-match-core`, in

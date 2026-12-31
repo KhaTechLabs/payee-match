@@ -49,6 +49,8 @@ final class NameComparator {
   private static final int EXACT_SEARCH_LIMIT = 10;
   // Most words that may be one word on the other side (Van Der Berg and Vanderberg).
   private static final int MAX_SPLIT_WORDS = 3;
+  // Longest leading legal form that may just as well be part of the name (SAS Institute).
+  private static final int SHORT_LEGAL_FORM_LENGTH = 3;
 
   private static final double SURNAME_WEIGHT = 2.0;
   private static final double FIRST_WEIGHT = 1.5;
@@ -58,14 +60,54 @@ final class NameComparator {
   private NameComparator() {}
 
   /**
+   * Compares two names. When the comparison is not already a match, a business name is compared
+   * again without a legal form written before it (SARL Boulangerie Martin), and the better score is
+   * used. A lookalike is never overridden.
+   */
+  static Result compare(ParsedName submitted, ParsedName registered, boolean personal, RulePack p, double matchThreshold) {
+    Result best = compareSpacing(submitted, registered, personal, p, matchThreshold);
+    if (personal || isSettled(best, matchThreshold)) {
+      return best;
+    }
+    ParsedName strippedSubmitted = NameParser.withoutLeadingLegalForm(submitted, p);
+    ParsedName strippedRegistered = NameParser.withoutLeadingLegalForm(registered, p);
+    if (strippedSubmitted == null && strippedRegistered == null) {
+      return best;
+    }
+    ParsedName s = strippedSubmitted == null ? submitted : strippedSubmitted;
+    ParsedName c = strippedRegistered == null ? registered : strippedRegistered;
+    Result stripped = compareSpacing(s, c, false, p, matchThreshold);
+    if (stripped.ceiling() == MatchOutcome.NO_MATCH || stripped.score() <= best.score()) {
+      return best;
+    }
+    EnumSet<ReasonCode> reasons = stripped.reasons().clone();
+    if (!reasons.contains(ReasonCode.LEGAL_FORM_MISMATCH)) {
+      reasons.add(ReasonCode.SUFFIX_NORMALIZED);
+    }
+    boolean mayBePartOfName = (strippedSubmitted != null && isShort(s.legalFormText())) || (strippedRegistered != null && isShort(c.legalFormText()));
+    boolean sameForm = s.legalFormText() != null && s.legalFormText().equals(c.legalFormText());
+    MatchOutcome ceiling = mayBePartOfName && !sameForm ? MatchOutcome.weaker(stripped.ceiling(), MatchOutcome.CLOSE_MATCH) : stripped.ceiling();
+    return new Result(stripped.score(), ceiling, reasons);
+  }
+
+  /** Whether no further reading of the names can improve the result: a lookalike, or a match. */
+  private static boolean isSettled(Result r, double matchThreshold) {
+    return r.ceiling() == MatchOutcome.NO_MATCH || (r.ceiling() == MatchOutcome.MATCH && r.score() >= matchThreshold);
+  }
+
+  private static boolean isShort(String legalFormText) {
+    return legalFormText.length() <= SHORT_LEGAL_FORM_LENGTH;
+  }
+
+  /**
    * Compares two names. When the plain comparison is not already a match, words that one side wrote
    * apart and the other as one word (Abdul Rahman and Abdulrahman) are joined and the names compared
    * again; if that scores better it is used, at most as a close match. A lookalike found by the
    * plain comparison is never overridden.
    */
-  static Result compare(ParsedName submitted, ParsedName registered, boolean personal, RulePack p, double matchThreshold) {
+  private static Result compareSpacing(ParsedName submitted, ParsedName registered, boolean personal, RulePack p, double matchThreshold) {
     Result best = compareHyphenated(submitted, registered, personal, p);
-    if (best.ceiling() == MatchOutcome.NO_MATCH || (best.ceiling() == MatchOutcome.MATCH && best.score() >= matchThreshold)) {
+    if (isSettled(best, matchThreshold)) {
       return best;
     }
     ParsedName joinedSubmitted = joinSplitWords(submitted, registered.tokens());

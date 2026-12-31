@@ -29,7 +29,8 @@ import java.util.regex.Pattern;
  * <p>Files (all optional except {@code pack.properties}): {@code honorifics.txt}, {@code
  * noise-words.txt}, {@code trading-markers.txt}, {@code joint-words.txt} (words joining the holders
  * of a joint account besides "and"; one entry per line), {@code legal-forms.csv}
- * (canonical,variant,...), {@code nicknames.csv} and {@code abbreviations.csv}
+ * (canonical,variant,...), {@code leading-legal-forms.txt} (the legal forms that may also stand before
+ * the name; one per line), {@code nicknames.csv} and {@code abbreviations.csv}
  * (canonical,variant,...), and {@code surname-endings.csv} (the endings of one surname's male and
  * female forms, such as {@code -,ova} for Novák and Nováková, where {@code -} is no ending). Lines
  * starting with {@code #} are comments.
@@ -59,6 +60,7 @@ public final class RulePack {
   private final Set<String> honorifics;
   private final Set<String> noiseWords;
   private final List<LegalForm> legalForms;
+  private final List<LegalForm> leadingLegalForms;
   private final Map<String, Set<String>> nicknames;
   private final Map<String, String> abbreviations;
   private final Pattern tradingMarker;
@@ -66,14 +68,15 @@ public final class RulePack {
   private final Pattern jointPattern;
   private final List<List<String>> surnameEndings;
 
-  private RulePack(String id, String version, Set<String> countries, Set<String> honorifics, Set<String> noiseWords, List<LegalForm> legalForms, Map<String, Set<String>> nicknames,
-      Map<String, String> abbreviations, Pattern tradingMarker, List<String> jointWords, List<List<String>> surnameEndings) {
+  private RulePack(String id, String version, Set<String> countries, Set<String> honorifics, Set<String> noiseWords, List<LegalForm> legalForms, List<LegalForm> leadingLegalForms,
+      Map<String, Set<String>> nicknames, Map<String, String> abbreviations, Pattern tradingMarker, List<String> jointWords, List<List<String>> surnameEndings) {
     this.id = id;
     this.version = version;
     this.countries = countries;
     this.honorifics = honorifics;
     this.noiseWords = noiseWords;
     this.legalForms = legalForms;
+    this.leadingLegalForms = leadingLegalForms;
     this.nicknames = nicknames;
     this.abbreviations = abbreviations;
     this.tradingMarker = tradingMarker;
@@ -88,7 +91,7 @@ public final class RulePack {
 
   /** A pack with no country data: only normalisation and scoring apply. */
   public static RulePack generic() {
-    return new RulePack("generic", "0", Set.of(), Set.of(), Set.of(), List.of(), Map.of(), Map.of(), null, List.of(DEFAULT_JOINT_WORD), List.of());
+    return new RulePack("generic", "0", Set.of(), Set.of(), Set.of(), List.of(), List.of(), Map.of(), Map.of(), null, List.of(DEFAULT_JOINT_WORD), List.of());
   }
 
   /** Loads a pack from the classpath using the context class loader. */
@@ -136,6 +139,7 @@ public final class RulePack {
     final Map<String, Set<String>> legalForms = new LinkedHashMap<>();
     final Map<String, Set<String>> nicknames = new LinkedHashMap<>();
     final Map<String, Set<String>> abbreviations = new LinkedHashMap<>();
+    final Set<String> leadingLegalForms = new LinkedHashSet<>();
     final Set<List<String>> surnameEndings = new LinkedHashSet<>();
   }
 
@@ -169,6 +173,11 @@ public final class RulePack {
 
   List<LegalForm> legalForms() {
     return legalForms;
+  }
+
+  /** The legal forms that may also stand before the name, longest first. */
+  List<LegalForm> leadingLegalForms() {
+    return leadingLegalForms;
   }
 
   /**
@@ -259,6 +268,9 @@ public final class RulePack {
     List<LegalForm> forms = new ArrayList<>();
     flatten(data.legalForms, "legal form").forEach((variant, canonical) -> forms.add(new LegalForm(canonical, List.of(variant.split(" ")))));
     forms.sort(Comparator.comparingInt((LegalForm f) -> f.tokens().size()).reversed());
+    Set<String> mayLead = new HashSet<>();
+    data.leadingLegalForms.forEach(form -> mayLead.add(String.join(" ", TextNormalizer.normalizedTokens(form))));
+    List<LegalForm> leading = forms.stream().filter(form -> mayLead.contains(String.join(" ", form.tokens()))).toList();
 
     StringBuilder alt = new StringBuilder();
     for (String marker : data.tradingMarkers) {
@@ -270,8 +282,8 @@ public final class RulePack {
     Pattern trading = alt.length() == 0 ? null : Pattern.compile("(?<![\\p{L}\\p{N}])(?:" + alt + ")(?![\\p{L}\\p{N}])", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     return new RulePack(String.join("+", ids), String.join("+", data.versions), Collections.unmodifiableSet(countries), Collections.unmodifiableSet(data.honorifics),
-        Collections.unmodifiableSet(data.noiseWords), List.copyOf(forms), Map.copyOf(overlapping(data.nicknames)), Collections.unmodifiableMap(flatten(data.abbreviations, "abbreviation")), trading,
-        List.copyOf(data.jointWords), List.copyOf(data.surnameEndings));
+        Collections.unmodifiableSet(data.noiseWords), List.copyOf(forms), leading, Map.copyOf(overlapping(data.nicknames)), Collections.unmodifiableMap(flatten(data.abbreviations, "abbreviation")),
+        trading, List.copyOf(data.jointWords), List.copyOf(data.surnameEndings));
   }
 
   /**
@@ -325,6 +337,7 @@ public final class RulePack {
     mergeMarkers(data.tradingMarkers, loader, dir + "trading-markers");
     mergeMarkers(data.jointWords, loader, dir + "joint-words");
     mergeGroups(data.legalForms, loader, dir + "legal-forms");
+    mergeMarkers(data.leadingLegalForms, loader, dir + "leading-legal-forms");
     mergeGroups(data.nicknames, loader, dir + "nicknames");
     mergeGroups(data.abbreviations, loader, dir + "abbreviations");
     mergeEndings(data.surnameEndings, loader, dir + "surname-endings");

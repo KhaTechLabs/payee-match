@@ -16,6 +16,10 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
   form with a man's (`Sam` for `Samantha`, `Alex` for `Alexandra`), spellings and abbreviations of
   `Mohammed` (`Md`, `Mohd`), common West African short forms (`Emeka` for `Chukwuemeka`) and `Univ` for
   `University`. The pack version is now `uk@0.2.0`.
+- **Legal forms written before the name** (EU pack): `SARL Boulangerie Martin`, `SA Dupont` and `UAB Baltic
+  Foods` are now read like `Boulangerie Martin SARL`. A form of up to three letters may be part of the name
+  (`SAS Institute`), so it gives a full match only when both names carry it, otherwise a close match. The
+  forms are listed in the new pack file `leading-legal-forms.txt`. The pack version is now `eu@0.2.0`.
 
 ## 0.1.0 (2026-12-28)
 

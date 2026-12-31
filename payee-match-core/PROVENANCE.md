@@ -59,6 +59,7 @@ the limited Latin character set (EPC217-08) before comparing, so the responder d
 | `abbreviations.csv` | Business word abbreviations | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
 | `honorifics.txt` | Titles ignored on personal names | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
 | `joint-words.txt` | Words joining the holders of a joint account | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
+| `leading-legal-forms.txt` | Legal forms that may stand before the name | Project-authored, public naming conventions | Apache-2.0 | 2026-12-31 |
 | `legal-forms.csv` | Company legal forms of EU, EEA and other SEPA countries | Project-authored, public naming conventions | Apache-2.0 | 2026-12-16 |
 | `nicknames.csv` | Short forms of given names | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |
 | `noise-words.txt` | Leading words ignored on business names | Project-authored, general knowledge | Apache-2.0 | 2026-12-16 |

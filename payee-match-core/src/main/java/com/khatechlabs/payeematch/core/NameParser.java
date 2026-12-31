@@ -80,6 +80,34 @@ final class NameParser {
     return out;
   }
 
+  /**
+   * The name without a legal form written before it (SARL Boulangerie Martin), or null if there is
+   * none. Only forms the pack lists as leading ones count, spelt in plain letters, and a name that
+   * already ends in a legal form keeps all its words.
+   */
+  static ParsedName withoutLeadingLegalForm(ParsedName name, RulePack pack) {
+    List<Token> tokens = name.tokens();
+    if (name.legalForm() != null) {
+      return null;
+    }
+    for (RulePack.LegalForm form : pack.leadingLegalForms()) {
+      int len = form.tokens().size();
+      if (tokens.size() > len && startsWith(tokens, form.tokens())) {
+        return new ParsedName(List.copyOf(tokens.subList(len, tokens.size())), name.honorificStripped(), form.canonical(), String.join(" ", form.tokens()), name.lookalikeWords());
+      }
+    }
+    return null;
+  }
+
+  private static boolean startsWith(List<Token> tokens, List<String> head) {
+    for (int i = 0; i < head.size(); i++) {
+      if (tokens.get(i).transliterated() || !tokens.get(i).norm().equals(head.get(i))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private static boolean hasLigature(String text) {
     return text.indexOf(0x0132) >= 0 || text.indexOf(0x0133) >= 0;
   }

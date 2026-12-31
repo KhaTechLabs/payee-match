@@ -1,4 +1,4 @@
-# canonical,variant,variant...   Longest variant wins. Variants are matched at the end of a name.
+# canonical,variant,variant...   Longest variant wins. Variants are matched at the end of a name; those also in leading-legal-forms.txt at the start too.
 # The canonical is itself a variant, so each one is a real form (ohg for general partnerships, eg for
 # cooperatives, ev for associations, ek for registered traders) rather than a word such as
 # "partnership" that also ends ordinary company names.

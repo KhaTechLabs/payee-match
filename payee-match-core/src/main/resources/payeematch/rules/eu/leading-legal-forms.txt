@@ -1,0 +1,28 @@
+# Legal forms that may also stand before the name (SARL Boulangerie Martin, UAB Baltic Foods).
+# Each must also be in legal-forms.csv. Only forms customarily written first are listed. Forms that
+# often start an ordinary name are left out on purpose: EV, PC, SpA, CV, AS, AB, AG, SE.
+# A form of up to three letters may be part of the name (SAS Institute), so unless both names carry
+# it the result is at most a close match.
+# French
+sarl
+eurl
+sas
+sasu
+sa
+snc
+societe a responsabilite limitee
+entreprise unipersonnelle a responsabilite limitee
+societe par actions simplifiee
+societe par actions simplifiee unipersonnelle
+societe anonyme
+societe en nom collectif
+# Italian and Romanian
+srl
+srls
+# Lithuanian, Latvian and Estonian
+uab
+uzdaroji akcine bendrove
+sia
+sabiedriba ar ierobezotu atbildibu
+ou
+osauhing
