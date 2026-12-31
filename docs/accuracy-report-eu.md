@@ -35,7 +35,7 @@ same after every fix below.
 | Dataset | Pairs | Names | Labels |
 |---|---|---|---|
 | Synthetic EU, seed 42 | 20,000 | Written by the project for 12 countries; 70% personal, 30% business | From the variation applied, following the EPC recommendations |
-| EU golden | 112 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; no known gaps left |
+| EU golden | 115 | Made up; personal and business, in about a dozen languages | Chosen pair by pair; no known gaps left |
 | GLEIF, Latin script | 109,914 | 57,064 active entity names, 2,000 per country (fewer where the register has fewer), from the golden copy of 22 December 2026 | Different entities: true by construction. Same entity: from the variation applied |
 | GLEIF, other scripts | 2,230 | Greek, Bulgarian and Cypriot entity names held in Greek or Cyrillic, with the ASCII name from the same record | Real: the same LEI record. Reported, not gated (see finding 6) |
 
@@ -47,14 +47,14 @@ one group, so the right answer is unclear.
 
 ## Results
 
-| Metric | Synthetic EU | EU golden (all 112) | GLEIF | Gate |
+| Metric | Synthetic EU | EU golden (all 115) | GLEIF | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
 | False rejection: same entity returned `NO_MATCH` | 0.35% | 0.00% | 0.16% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.08% | < 1% |
 | False close: different entity returned `CLOSE_MATCH` | 11.60% | 33.33% | 0.44% | reported |
-| Friction: same entity, not a clean `MATCH` | 37.76% | 27.37% | 41.40% | reported |
+| Friction: same entity, not a clean `MATCH` | 37.76% | 29.59% | 41.40% | reported |
 
 Every gate passes:
 - **Synthetic EU:** gated in every build.

@@ -7,6 +7,12 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
 
 ## Unreleased
 
+- **Names split or joined differently** (`payee-match-core`): a name written as two or three words on
+  one side and as one word on the other (`Abdul Rahman` and `Abdulrahman`, `De Souza` and `Desouza`,
+  `Green Wood Ltd` and `Greenwood Ltd`) is now a `CLOSE_MATCH` with the new reason code
+  `WORD_SPACING_DIFFERENT`. It was `NO_MATCH`. With the default disclosure policy, such a close match
+  returns the registered name.
+
 ## 0.1.0 (2026-12-28)
 
 The first release, for evaluation: test it on your own data and compare it with your current setup

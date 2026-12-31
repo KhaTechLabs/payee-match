@@ -57,6 +57,7 @@ decides.
 | `SECOND_SURNAME_OMITTED` | none; raises the outcome to `CLOSE_MATCH` | Only when `MatchConfig.secondSurnameOmittedIsCloseMatch` is set: a personal name that is the registered name without its last word, at least two words left and each the same. The score is raised to the close-match threshold. | `José García` vs `José García López` |
 | `SURNAME_ONLY` | none; raises the outcome to `CLOSE_MATCH` | Only when `MatchConfig.surnameAloneIsCloseMatch` is set: a personal name given as one word that is the registered surname (or one part of a double-barrelled surname) and nothing else. The score is raised to the close-match threshold. | `Dupont` vs `Jean Dupont` |
 | `SURNAME_GENDER_FORM` | none; raises the outcome to `CLOSE_MATCH` | A personal name that differs from the registered one only in its last word, given in the other gendered form of the same surname as the rule pack's `surname-endings.csv` defines it. Every other word is the same and in the same place. Also added when the spelling alone already made the result a close match. | `Jana Novák` vs `Jana Nováková` |
+| `WORD_SPACING_DIFFERENT` | `CLOSE_MATCH` | Two or three neighbouring words of one name are written as one word in the other, with exactly the same spelling once joined. Personal and business names, either way round. A different spelling (`Abdul Rahman` vs `Abdulrahim`) is not joined, and a lookalike is still `NO_MATCH`. | `Abdul Rahman Khan` vs `Abdulrahman Khan` |
 
 ## Reading a result
 

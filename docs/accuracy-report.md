@@ -22,7 +22,7 @@ updates. Each release gets a new version of this report.
 | Dataset | Pairs | Names | Labels |
 |---|---|---|---|
 | Synthetic, seed 42 | 20,000 | Written by the project; 70% personal, 30% business | From the variation applied |
-| Golden | 85 | Made up; personal and business | Chosen pair by pair; no known gaps left |
+| Golden | 92 | Made up; personal and business | Chosen pair by pair; no known gaps left |
 | Companies House | 97,793 | 50,000 live company names, snapshot of 23 December 2026 | Different companies: true by construction. Same company: from the variation applied |
 
 On Companies House names, 14 different-company pairs were left out because their names are the same
@@ -34,14 +34,14 @@ in one group, so the right answer is unclear.
 Account types as labelled. Forcing `UNKNOWN` gives the same figures to within 0.01 points on both
 generated datasets.
 
-| Metric | Synthetic | Golden (all 85) | Companies House | Gate |
+| Metric | Synthetic | Golden (all 92) | Companies House | Gate |
 |---|---|---|---|---|
 | False acceptance: different entity or spoof returned `MATCH` | 0.00% | 0.00% | 0.00% | < 0.1% |
 | False rejection: same entity returned `NO_MATCH` | 0.03% | 0.00% | 0.11% | < 1.5% |
 | Spoof leak: spoof not returned `NO_MATCH` | 0.00% | 0.00% | 0.00% | 0% |
 | Trivial miss: trivial difference not returned `MATCH` | 0.00% | 0.00% | 0.02% | < 1% |
-| False close: different entity returned `CLOSE_MATCH` | 10.64% | 23.53% | 0.06% | reported |
-| Friction: same entity, not a clean `MATCH` | 23.18% | 33.96% | 14.71% | reported |
+| False close: different entity returned `CLOSE_MATCH` | 10.64% | 22.22% | 0.06% | reported |
+| Friction: same entity, not a clean `MATCH` | 23.18% | 39.66% | 14.71% | reported |
 
 Every gate passes:
 - **Synthetic:** gated in every build.
@@ -189,7 +189,12 @@ to 14.71%) come from the newer snapshot, not from the new entries. All gates pas
 
 ## Known gaps in the golden set
 
-None. The three that were left (`Siobhan`/`Shivaun`, `St`/`Saint`, `1st`/`First`) are closed (finding 6).
+None. Names written split on one side and joined on the other (`Abdul Rahman` / `Abdulrahman`) were
+`NO_MATCH` until December 2026. No dataset tested them, so earlier figures did not show it. They are now a
+close match, with golden cases and a test by naming tradition (`SplitNamesAccuracyTest`). A split name that also
+has a typo is still `NO_MATCH`. The Companies House figures were measured before this change.
+
+The three that were left (`Siobhan`/`Shivaun`, `St`/`Saint`, `1st`/`First`) are closed (finding 6).
 
 `ABC Cleaning Ltd` against `A.B.C. Cleaning Ltd` was a known gap and is now `MATCH` (finding 5).
 One expected gap turned out not to be one: `Mohammed Khan` against `Muhammad Khan` is already a

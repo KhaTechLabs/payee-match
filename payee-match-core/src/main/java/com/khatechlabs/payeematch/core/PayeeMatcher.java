@@ -204,7 +204,7 @@ public final class PayeeMatcher {
     Scored best = null;
     for (Candidate cand : candidates) {
       ParsedName c = cand.parsed();
-      NameComparator.Result r = NameComparator.compare(s, c, personal, pack);
+      NameComparator.Result r = NameComparator.compare(s, c, personal, pack, config.matchThreshold());
       MatchOutcome ceiling = r.ceiling();
       EnumSet<ReasonCode> reasons = r.reasons();
       if (reasons.contains(ReasonCode.LEGAL_FORM_MISMATCH)) {

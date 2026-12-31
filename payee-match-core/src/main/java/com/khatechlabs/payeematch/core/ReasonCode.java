@@ -70,5 +70,10 @@ public enum ReasonCode {
    * The surname was given in its other gendered form, as the rule pack's surname endings define it
    * (Jana Novák for Jana Nováková, Ona Kazlauskas for Ona Kazlauskienė); reported as a close match.
    */
-  SURNAME_GENDER_FORM
+  SURNAME_GENDER_FORM,
+  /**
+   * Words that one name writes apart are written as one word in the other (Abdul Rahman and
+   * Abdulrahman, De Souza and Desouza); at most a close match.
+   */
+  WORD_SPACING_DIFFERENT
 }
