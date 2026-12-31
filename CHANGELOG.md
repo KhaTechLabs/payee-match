@@ -7,6 +7,11 @@ Breaking changes are allowed before 1.0 and are listed under **Breaking**. Put n
 
 ## Unreleased
 
+- **Security: Spring Boot 4.2.1 with Tomcat 11.0.30** (`payee-match-responder-spring-boot-starter`): 0.1.0
+  brings Tomcat 11.0.27, which has known vulnerabilities (among them GHSA-hjgg-fgrg-v37h), unless your
+  application manages a newer version. Tomcat 11.0.29 fixes only part of them. If you stay on 0.1.0, move
+  your application to Spring Boot 4.2.1, or set `tomcat.version` to 11.0.30 if it uses the Spring Boot
+  parent. Jackson is now 3.1.9 in every module that uses it.
 - **Names split or joined differently** (`payee-match-core`): a name written as two or three words on
   one side and as one word on the other (`Abdul Rahman` and `Abdulrahman`, `De Souza` and `Desouza`,
   `Green Wood Ltd` and `Greenwood Ltd`) is now a `CLOSE_MATCH` with the new reason code
